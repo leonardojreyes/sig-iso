@@ -233,7 +233,7 @@ export interface VersionDeclaracion {
 
 // ---- Riesgos y justificación de la Declaración (ADR 037)
 export type NivelRiesgo = 'bajo' | 'medio' | 'alto' | 'critico';
-export type DecisionTratamiento = 'mitigar' | 'aceptar' | 'transferir' | 'evitar';
+export type DecisionTratamiento = 'mitigar' | 'retener' | 'transferir' | 'evitar';
 export type TipoMotivo = 'legal' | 'contractual' | 'negocio' | 'otro';
 export type TipoReferencia = 'analisis' | 'plan';
 export type ViaRiesgo = 'control' | 'previsto';

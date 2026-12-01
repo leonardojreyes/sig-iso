@@ -68,10 +68,10 @@ describe('crear un riesgo', () => {
     expect(estado.eventos).toEqual([]);
   });
 
-  it('aceptar exige responsable', async () => {
+  it('retener exige responsable', async () => {
     const { crear } = montar();
-    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'aceptar' })).rejects.toMatchObject({ parametro: 'responsableId' });
-    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'aceptar', responsableId: OTRO })).resolves.toMatchObject({ decision: 'aceptar', responsableId: OTRO });
+    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'retener' })).rejects.toMatchObject({ parametro: 'responsableId' });
+    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'retener', responsableId: OTRO })).resolves.toMatchObject({ decision: 'retener', responsableId: OTRO });
   });
 
   it('si el número siguiente se pierde siempre en una carrera, termina en conflicto y no deja nada', async () => {
@@ -131,10 +131,10 @@ describe('cambiar un riesgo', () => {
     await expect(cambiar.ejecutar({ ...yo, id: 'eeeeeeee-9999-4999-8999-999999999999', versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
   });
 
-  it('un riesgo retirado no se cambia (conflicto) y aceptar sin responsable es parámetro inválido', async () => {
+  it('un riesgo retirado no se cambia (conflicto) y retener sin responsable es parámetro inválido', async () => {
     const { crear, cambiar, retirar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, decision: 'aceptar' })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, decision: 'retener' })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await retirar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
     await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, impacto: 1 })).rejects.toBeInstanceOf(ConflictoError);
   });

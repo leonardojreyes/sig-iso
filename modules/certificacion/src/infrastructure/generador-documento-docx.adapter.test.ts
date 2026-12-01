@@ -132,7 +132,7 @@ const justificada: JustificacionDocumento = {
   motivos: [{ libreriaCodigo: 'l', idEstable: 'a27-5-2', tipo: 'contractual', nota: 'Cláusula 7 del contrato con el cliente' }],
   riesgos: [
     { codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: '22222222-2222-4222-8222-222222222222', controles: ['C-001'] },
-    { codigo: 'R-002', titulo: 'Fuga de información', probabilidad: 5, impacto: 5, nivel: 'critico', decision: 'aceptar', responsableId: null, controles: [] },
+    { codigo: 'R-002', titulo: 'Fuga de información', probabilidad: 5, impacto: 5, nivel: 'critico', decision: 'retener', responsableId: null, controles: [] },
   ],
   riesgosPorFila: [
     { libreriaCodigo: 'l', idEstable: 'a27-5-1', riesgoCodigo: 'R-001', via: 'control' },
@@ -165,7 +165,7 @@ describe('GeneradorDocumentoDocx con justificación', () => {
   it('incluye la sección «Tratamiento de riesgos» con cada riesgo, su nivel en palabras, su decisión, su responsable y sus controles', async () => {
     const x = await texto(con());
     expect(x).toContain('Tratamiento de riesgos');
-    for (const t of ['R-001', 'Pérdida de portátiles', 'Alto', 'Mitigar', 'C-001', 'R-002', 'Fuga de información', 'Crítico', 'Aceptar', 'Sin asignar', 'Asignado']) expect(x, t).toContain(t);
+    for (const t of ['R-001', 'Pérdida de portátiles', 'Alto', 'Mitigar', 'C-001', 'R-002', 'Fuga de información', 'Crítico', 'Retener', 'Sin asignar', 'Asignado']) expect(x, t).toContain(t);
     expect(x).toContain('a27-5-1'); // el riesgo R-002 lo trata, como tratamiento previsto, el control a27-5-1
   });
 
@@ -266,7 +266,7 @@ describe('GeneradorDocumentoDocx tras la revisión', () => {
   it('con riesgos, la sección de tratamiento trae las equivalencias con los términos de la norma (a confirmar)', async () => {
     const x = await texto(con());
     expect(x).toContain('mitigar = modificar el riesgo');
-    expect(x).toContain('aceptar = retener');
+    expect(x).toContain('retener = aceptar');
     expect(x).toContain('transferir = compartir');
     expect(x).toContain('a confirmar con su ejemplar');
   });

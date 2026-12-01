@@ -1654,7 +1654,7 @@ paths:
       operationId: crearRiesgo
       summary: Crea un riesgo de la empresa
       description: |
-        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «aceptar» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
       tags: [riesgos]
       x-permiso: riesgos.gestionar
       requestBody:
@@ -6261,8 +6261,8 @@ components:
       description: Nivel inicial calculado de probabilidad por impacto con los cortes de `EscalaRiesgo`; la persona no lo escribe.
     DecisionTratamiento:
       type: string
-      enum: [mitigar, aceptar, transferir, evitar]
-      description: Equivale a modificar, retener, compartir o evitar el riesgo. «aceptar» exige responsable.
+      enum: [mitigar, retener, transferir, evitar]
+      description: Equivale a modificar, retener, compartir o evitar el riesgo. «retener» exige responsable.
     EstadoRiesgo:
       type: string
       enum: [vigente, retirado]

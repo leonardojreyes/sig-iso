@@ -14,7 +14,7 @@ describe('validarRiesgos', () => {
     expect(validarRiesgos([])).toEqual([]);
     expect(validarRiesgos([listado(), listado({ id: R2, codigo: 'R-002', controles: 0, tratamientosPrevistos: 0, sinTratamiento: true })])).toHaveLength(2);
     expect(validarRiesgos([listado({ controles: 0, estado: 'retirado' })])).not.toBeNull(); // retirado: nunca «sin tratamiento»
-    expect(validarRiesgos([listado({ decision: 'aceptar', responsableId: U, controles: 0 })])).not.toBeNull();
+    expect(validarRiesgos([listado({ decision: 'retener', responsableId: U, controles: 0 })])).not.toBeNull();
   });
 
   it.each([
@@ -29,7 +29,7 @@ describe('validarRiesgos', () => {
     ['un código mal formado', [listado({ codigo: 'riesgo 1' })]],
     ['un nivel o una decisión desconocidos', [listado({ nivel: 'extremo' })], ],
     ['una decisión desconocida', [listado({ decision: 'ignorar' })]],
-    ['«aceptar» sin responsable', [listado({ decision: 'aceptar', responsableId: null })]],
+    ['«retener» sin responsable', [listado({ decision: 'retener', responsableId: null })]],
     ['un responsable que no es un UUID', [listado({ responsableId: 'Ana Pérez' })]],
     ['un estado desconocido', [listado({ estado: 'borrado' })]],
     ['un título vacío o de más de 120', [listado({ titulo: '' })]],

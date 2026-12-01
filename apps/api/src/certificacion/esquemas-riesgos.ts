@@ -14,7 +14,7 @@ const CODIGO_RIESGO = texto(8, { pattern: '^R-[0-9]{3,6}$' });
 const CODIGO_CONTROL = texto(20, { pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$' });
 
 export const NIVELES = ['bajo', 'medio', 'alto', 'critico'];
-export const DECISIONES = ['mitigar', 'aceptar', 'transferir', 'evitar'];
+export const DECISIONES = ['mitigar', 'retener', 'transferir', 'evitar'];
 export const TIPOS_MOTIVO_API = ['legal', 'contractual', 'negocio', 'otro'];
 export const TIPOS_REFERENCIA_API = ['analisis', 'plan'];
 const VIAS = ['control', 'previsto'];

@@ -77,12 +77,12 @@ describe('Riesgo.crear', () => {
   });
 
   it('conoce las cuatro decisiones', () => {
-    expect([...DECISIONES_TRATAMIENTO]).toEqual(['mitigar', 'aceptar', 'transferir', 'evitar']);
+    expect([...DECISIONES_TRATAMIENTO]).toEqual(['mitigar', 'retener', 'transferir', 'evitar']);
   });
 
-  it('exige responsable al aceptar y no para las demás decisiones', () => {
-    expect(falla({ decision: 'aceptar' })?.campo).toBe('responsableId');
-    expect(Riesgo.crear({ ...base, decision: 'aceptar', responsableId: PERSONA.toUpperCase() }).responsableId).toBe(PERSONA);
+  it('exige responsable al retener y no para las demás decisiones', () => {
+    expect(falla({ decision: 'retener' })?.campo).toBe('responsableId');
+    expect(Riesgo.crear({ ...base, decision: 'retener', responsableId: PERSONA.toUpperCase() }).responsableId).toBe(PERSONA);
     for (const d of ['mitigar', 'transferir', 'evitar'] as const) expect(Riesgo.crear({ ...base, decision: d }).responsableId).toBeNull();
   });
 
@@ -118,10 +118,10 @@ describe('Riesgo.conCambios', () => {
     expect(r.conCambios({ titulo: 'Pérdida de portátiles', probabilidad: 3 })).toBe(r);
   });
 
-  it('pasar a aceptar sin responsable falla; quitar el responsable de uno aceptado también', () => {
+  it('pasar a retener sin responsable falla; quitar el responsable de uno retenido también', () => {
     const r = Riesgo.crear(base);
-    expect(() => r.conCambios({ decision: 'aceptar' })).toThrow(ErrorCertificacion);
-    const aceptado = r.conCambios({ decision: 'aceptar', responsableId: PERSONA });
+    expect(() => r.conCambios({ decision: 'retener' })).toThrow(ErrorCertificacion);
+    const aceptado = r.conCambios({ decision: 'retener', responsableId: PERSONA });
     expect(() => aceptado.conCambios({ responsableId: null })).toThrow(ErrorCertificacion);
     expect(aceptado.conCambios({ decision: 'transferir', responsableId: null }).responsableId).toBeNull();
   });

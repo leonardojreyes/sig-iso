@@ -513,7 +513,7 @@ const validarFilasDeclaracion = (filas: unknown): FilaDeclaracion[] | null => {
 
 // ---- Riesgos y justificación de la Declaración (ADR 037)
 const NIVELES_RIESGO: readonly string[] = ['bajo', 'medio', 'alto', 'critico'];
-const DECISIONES_RIESGO: readonly string[] = ['mitigar', 'aceptar', 'transferir', 'evitar'];
+const DECISIONES_RIESGO: readonly string[] = ['mitigar', 'retener', 'transferir', 'evitar'];
 const TIPOS_MOTIVO: readonly string[] = ['legal', 'contractual', 'negocio', 'otro'];
 const TIPOS_REFERENCIA: readonly string[] = ['analisis', 'plan'];
 const VIAS_RIESGO: readonly string[] = ['control', 'previsto'];
@@ -796,7 +796,7 @@ export const validarPersonas = (cuerpo: unknown): Personas | null => {
 // ---- Riesgos mínimos (ADR 037)
 const CAMPOS_RIESGO = ['id', 'codigo', 'titulo', 'descripcion', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'decision', 'responsableId', 'estado', 'version'] as const;
 
-/** Un riesgo: forma exacta, rangos del contrato y coherencia (puntaje = probabilidad × impacto; «aceptar» trae responsable). */
+/** Un riesgo: forma exacta, rangos del contrato y coherencia (puntaje = probabilidad × impacto; «retener» trae responsable). */
 const riesgoValido = (r: Record<string, unknown>): boolean =>
   texto(r.id, 36, UUID) &&
   texto(r.codigo, 8, CODIGO_RIESGO_RE) &&
@@ -810,7 +810,7 @@ const riesgoValido = (r: Record<string, unknown>): boolean =>
   (r.responsableId === null || texto(r.responsableId, 36, UUID)) &&
   (r.estado === 'vigente' || r.estado === 'retirado') &&
   entero(r.version, 1) &&
-  (r.decision !== 'aceptar' || r.responsableId !== null);
+  (r.decision !== 'retener' || r.responsableId !== null);
 
 export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
   if (!Array.isArray(cuerpo) || cuerpo.length > 500) return null;

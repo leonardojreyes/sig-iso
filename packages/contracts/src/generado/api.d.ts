@@ -869,7 +869,7 @@ export interface paths {
         put?: never;
         /**
          * Crea un riesgo de la empresa
-         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «aceptar» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
          */
         post: operations["crearRiesgo"];
         delete?: never;
@@ -2861,10 +2861,10 @@ export interface components {
          */
         NivelRiesgo: "bajo" | "medio" | "alto" | "critico";
         /**
-         * @description Equivale a modificar, retener, compartir o evitar el riesgo. «aceptar» exige responsable.
+         * @description Equivale a modificar, retener, compartir o evitar el riesgo. «retener» exige responsable.
          * @enum {string}
          */
-        DecisionTratamiento: "mitigar" | "aceptar" | "transferir" | "evitar";
+        DecisionTratamiento: "mitigar" | "retener" | "transferir" | "evitar";
         /** @enum {string} */
         EstadoRiesgo: "vigente" | "retirado";
         /**

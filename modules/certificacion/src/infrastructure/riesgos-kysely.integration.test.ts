@@ -153,12 +153,12 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     expect((await obtenerRiesgo().ejecutar({ ...yo, id: r.id })).version).toBe(3);
   });
 
-  it('un responsable de otra empresa o «aceptar» sin responsable se rechazan y no dejan nada a medias', async () => {
+  it('un responsable de otra empresa o «retener» sin responsable se rechazan y no dejan nada a medias', async () => {
     const antes = (await hechos(A)).length;
-    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'aceptar', responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'aceptar' })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    const ok = await crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'aceptar', responsableId: UA });
-    expect(ok).toMatchObject({ decision: 'aceptar', responsableId: UA });
+    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener' })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    const ok = await crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: UA });
+    expect(ok).toMatchObject({ decision: 'retener', responsableId: UA });
     await expect(cambiarRiesgo().ejecutar({ ...yo, id: ok.id, versionEsperada: 1, responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
     expect((await hechos(A)).length).toBe(antes + 1); // solo la creación válida
   });

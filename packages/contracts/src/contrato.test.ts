@@ -580,7 +580,7 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
   it('las listas cerradas coinciden con las del dominio', () => {
     const e = (n: string) => doc.components.schemas[n]!.enum;
     expect(e('NivelRiesgo')).toEqual(['bajo', 'medio', 'alto', 'critico']);
-    expect(e('DecisionTratamiento')).toEqual(['mitigar', 'aceptar', 'transferir', 'evitar']);
+    expect(e('DecisionTratamiento')).toEqual(['mitigar', 'retener', 'transferir', 'evitar']);
     expect(e('TipoMotivo')).toEqual(['legal', 'contractual', 'negocio', 'otro']); // «riesgo» se deriva: no se registra
     expect(e('TipoReferencia')).toEqual(['analisis', 'plan']);
     expect(e('ViaRiesgo')).toEqual(['control', 'previsto']);

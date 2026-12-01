@@ -133,9 +133,9 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
       expect(JSON.stringify(estado.eventos)).not.toMatch(/TITULO-RIESGO|DESCRIPCION-PRIVADA/);
     });
 
-    it('400 con datos inválidos: no escribe nada ni repite el valor; «aceptar» exige responsable', async () => {
+    it('400 con datos inválidos: no escribe nada ni repite el valor; «retener» exige responsable', async () => {
       const t = await tAdmin();
-      for (const malo of [{ titulo: '' }, { probabilidad: 9 }, { impacto: 0 }, { decision: 'ignorar' }, { decision: 'aceptar' }, { descripcion: 'x'.repeat(1001) }, { responsableId: 'x' }, { probabilidad: '3' }]) {
+      for (const malo of [{ titulo: '' }, { probabilidad: 9 }, { impacto: 0 }, { decision: 'ignorar' }, { decision: 'retener' }, { descripcion: 'x'.repeat(1001) }, { responsableId: 'x' }, { probabilidad: '3' }]) {
         const r = await pedir('/riesgos', t, 'POST', { ...RIESGO, ...malo });
         await problema(r, 400, 'parametro_invalido');
       }

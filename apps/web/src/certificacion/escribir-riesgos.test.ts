@@ -68,12 +68,12 @@ describe('escrituras de riesgos y vínculos desde la web', () => {
     expect(llamadas).toEqual([{ metodo: 'POST', ruta: '/riesgos', autorizacion: 'Bearer acceso-inicial', cuerpo: { titulo: 'Pérdida de portátiles', descripcion: null, probabilidad: 3, impacto: 4, decision: 'mitigar', responsableId: null } }]);
   });
 
-  it('crear con responsable lo manda; «aceptar» sin responsable lo decide la API, no la web', async () => {
+  it('crear con responsable lo manda; «retener» sin responsable lo decide la API, no la web', async () => {
     const { enviar, llamadas } = await montar(201);
-    await enviar(crearRiesgo, 'crear', { ...nuevo, decision: 'aceptar', responsableId: PERSONA.toUpperCase() });
-    expect(llamadas[0]?.cuerpo).toMatchObject({ decision: 'aceptar', responsableId: PERSONA.toUpperCase() });
+    await enviar(crearRiesgo, 'crear', { ...nuevo, decision: 'retener', responsableId: PERSONA.toUpperCase() });
+    expect(llamadas[0]?.cuerpo).toMatchObject({ decision: 'retener', responsableId: PERSONA.toUpperCase() });
     const { enviar: e2, llamadas: l2 } = await montar(400);
-    expect(aviso(await e2(crearRiesgo, 'crear', { ...nuevo, decision: 'aceptar' }))).toBe('no_valido'); // la API respondió 400
+    expect(aviso(await e2(crearRiesgo, 'crear', { ...nuevo, decision: 'retener' }))).toBe('no_valido'); // la API respondió 400
     expect(l2).toHaveLength(1);
   });
 

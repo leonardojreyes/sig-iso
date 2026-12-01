@@ -204,9 +204,9 @@ try {
     'una probabilidad fuera de 1 a 5 se rechaza («no_valido») y no se crea nada',
     malo1.estado === 303 && malo1.parametros.get('aviso') === 'no_valido',
   );
-  const malo2 = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: { ...datos, decision: 'aceptar' } });
+  const malo2 = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: { ...datos, decision: 'retener' } });
   comprobar(
-    '«aceptar» sin responsable lo rechaza la API («no_valido»)',
+    '«retener» sin responsable lo rechaza la API («no_valido»)',
     malo2.estado === 303 && malo2.parametros.get('aviso') === 'no_valido',
   );
   const c1 = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: datos });
@@ -233,13 +233,13 @@ try {
       cuerpo: {
         ...datos,
         titulo: `${MARCA} Fuga de información`,
-        decision: 'aceptar',
+        decision: 'retener',
         probabilidad: '2',
         impacto: '2',
         responsableId: personaId,
       },
     });
-    comprobar('«aceptar» CON responsable se crea', c2.estado === 303 && c2.parametros.get('aviso') === 'riesgo_creado');
+    comprobar('«retener» CON responsable se crea', c2.estado === 303 && c2.parametros.get('aviso') === 'riesgo_creado');
     const r2 = riesgoDeLaLista((await ver('adminA', `${A}/riesgos`)).texto, `${MARCA} Fuga de información`);
     if (r2?.id) creados.riesgos.push(r2.id);
     comprobar(

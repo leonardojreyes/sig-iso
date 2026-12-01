@@ -802,7 +802,7 @@ const versionRiesgo = (f: FormData): number | null => {
   const v = campo(f, 'version');
   return v !== null && /^\d{1,9}$/.test(v) && Number(v) >= 1 ? Number(v) : null;
 };
-const DECISIONES = ['mitigar', 'aceptar', 'transferir', 'evitar'];
+const DECISIONES = ['mitigar', 'retener', 'transferir', 'evitar'];
 /** Un valor de 1 a 5 (probabilidad o impacto). */
 const unoACinco = (f: FormData, nombre: string): number | null => {
   const v = campo(f, nombre);

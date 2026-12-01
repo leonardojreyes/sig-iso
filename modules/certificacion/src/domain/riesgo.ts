@@ -49,7 +49,7 @@ export const escalaVigente = (): { readonly escalaMax: number; readonly corteMed
   corteCritico: (CORTES_NIVEL.find((c) => c.nivel === 'critico') as CorteNivel).desde,
 });
 
-export const DECISIONES_TRATAMIENTO = Object.freeze(['mitigar', 'aceptar', 'transferir', 'evitar'] as const);
+export const DECISIONES_TRATAMIENTO = Object.freeze(['mitigar', 'retener', 'transferir', 'evitar'] as const);
 export type DecisionTratamiento = (typeof DECISIONES_TRATAMIENTO)[number];
 
 export type EstadoRiesgo = 'vigente' | 'retirado';
@@ -118,7 +118,7 @@ const decisionValida = (v: unknown): DecisionTratamiento => {
 
 /**
  * Riesgo mínimo de la empresa (ADR 037): probabilidad e impacto de 1 a 5, nivel inicial calculado, decisión de tratamiento y
- * responsable (obligatorio al aceptar). No se borra: se retira, y un riesgo retirado ya no se cambia ni cuenta como vigente.
+ * responsable (obligatorio al retener). No se borra: se retira, y un riesgo retirado ya no se cambia ni cuenta como vigente.
  * Sin riesgo residual ni su aceptación formal.
  */
 export class Riesgo {
@@ -149,7 +149,7 @@ export class Riesgo {
     const descripcion = texto(d.descripcion, 'descripcion', DESCRIPCION_RIESGO_MAX, false);
     const decision = decisionValida(d.decision);
     const responsableId = persona(d.responsableId);
-    if (decision === 'aceptar' && responsableId === null) throw new ErrorCertificacion('responsableId', ['aceptar_exige_responsable']);
+    if (decision === 'retener' && responsableId === null) throw new ErrorCertificacion('responsableId', ['retener_exige_responsable']);
     const estado = d.estado ?? 'vigente';
     if (estado !== 'vigente' && estado !== 'retirado') throw new ErrorCertificacion('estado');
     const version = d.version ?? 1;
@@ -182,7 +182,7 @@ export class Riesgo {
     const impacto = c.impacto === undefined ? this.impacto : enEscala(c.impacto, 'impacto');
     const decision = c.decision === undefined ? this.decision : decisionValida(c.decision);
     const responsableId = c.responsableId === undefined ? this.responsableId : persona(c.responsableId);
-    if (decision === 'aceptar' && responsableId === null) throw new ErrorCertificacion('responsableId', ['aceptar_exige_responsable']);
+    if (decision === 'retener' && responsableId === null) throw new ErrorCertificacion('responsableId', ['retener_exige_responsable']);
     if (
       titulo === this.titulo &&
       descripcion === this.descripcion &&

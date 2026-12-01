@@ -127,7 +127,8 @@ export class DeclaracionKysely implements DeclaracionRepositoryPort {
       select tipo, titulo, version_doc, to_char(fecha, 'YYYY-MM-DD') as fecha, ubicacion from declaracion_referencia
       where empresa_id = ${this.empresaId} and version_id = ${versionId} order by tipo`.execute(this.db);
     return {
-      riesgos: riesgos.rows.map((r) => ({ codigo: r.codigo, titulo: r.titulo, probabilidad: r.probabilidad, impacto: r.impacto, nivel: r.nivel as NivelRiesgo, decision: r.decision as DecisionTratamiento, responsableId: r.responsable_id, controles: r.controles })),
+      // Las versiones anteriores a la 0028 congelaron «aceptar»: se muestra como «retener» (la fila congelada no cambia).
+      riesgos: riesgos.rows.map((r) => ({ codigo: r.codigo, titulo: r.titulo, probabilidad: r.probabilidad, impacto: r.impacto, nivel: r.nivel as NivelRiesgo, decision: (r.decision === 'aceptar' ? 'retener' : r.decision) as DecisionTratamiento, responsableId: r.responsable_id, controles: r.controles })),
       motivos: motivos.rows.map((m) => ({ libreriaCodigo: m.libreria_codigo, idEstable: m.id_estable, tipo: m.tipo as TipoMotivo, nota: m.nota })),
       riesgosPorFila: vinculos.rows.map((x) => ({ libreriaCodigo: x.libreria_codigo, idEstable: x.id_estable, riesgoCodigo: x.riesgo_codigo, via: x.via as ViaRiesgo })),
       referencias: referencias.rows.map((f) => ({ tipo: f.tipo as TipoReferencia, titulo: f.titulo, versionDoc: f.version_doc, fecha: f.fecha, ubicacion: f.ubicacion })),

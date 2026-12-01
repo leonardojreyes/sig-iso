@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 // Cuerpos de entrada del contrato (packages/contracts/openapi.yaml) de los riesgos y la justificación de la Declaración (ADR 037). Solo
 // documentan: la lectura es tolerante (`cuerpos.ts`) y lo válido lo decide el caso de uso después del permiso (401 → 403 → 400 → 404).
 
-const DECISIONES = ['mitigar', 'aceptar', 'transferir', 'evitar'];
+const DECISIONES = ['mitigar', 'retener', 'transferir', 'evitar'];
 const TIPOS_MOTIVO = ['legal', 'contractual', 'negocio', 'otro'];
 const TIPOS_REFERENCIA = ['analisis', 'plan'];
 const LIBRERIA = { type: String, pattern: '^[a-z0-9][a-z0-9-]{0,63}$', maxLength: 64 } as const;

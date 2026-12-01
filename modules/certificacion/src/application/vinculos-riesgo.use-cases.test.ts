@@ -211,7 +211,7 @@ describe('ver los vínculos (H2.4 y H2.5)', () => {
   it('la lista señala los «mitigar» sin ningún control vigente ni tratamiento previsto', async () => {
     const { vincular, preverTratamiento, retirarControl, crearRiesgo, crearControl, listar, r, c } = await escenario();
     const r2 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Con previsto' });
-    const r3 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Aceptado', decision: 'aceptar', responsableId: ADMIN });
+    const r3 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Aceptado', decision: 'retener', responsableId: ADMIN });
     const r4 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Solo control retirado' });
     const c2 = await crearControl.ejecutar({ ...yo, codigo: 'C-002', nombre: 'Copias' });
     await vincular.ejecutar({ ...yo, riesgoId: r.id, controlId: c.id });
@@ -225,6 +225,6 @@ describe('ver los vínculos (H2.4 y H2.5)', () => {
       ['R-003', 0, 0, false], // aceptado: no exige control
       ['R-004', 0, 0, true], // su único control está retirado
     ]);
-    expect(r3.decision).toBe('aceptar');
+    expect(r3.decision).toBe('retener');
   });
 });
