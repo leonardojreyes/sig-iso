@@ -24,3 +24,12 @@ export const restarMeses = (fecha: string, meses: number): string => {
   const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
   return `${String(anio).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
 };
+
+/** Suma `meses` a una fecha `AAAA-MM-DD` (ajusta el día si el mes destino es más corto: 29 de febrero + 12 meses = 28 de febrero). */
+export const sumarMeses = (fecha: string, meses: number): string => restarMeses(fecha, -meses);
+
+/** Suma `dias` a una fecha `AAAA-MM-DD`. */
+export const sumarDias = (fecha: string, dias: number): string => {
+  const [a, m, d] = fecha.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+};
