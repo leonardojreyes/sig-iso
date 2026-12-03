@@ -109,13 +109,13 @@ const evaluar = async (
     let nuevo: Riesgo;
     try {
       evaluacion = await construir(historial, c, ahora, usuarioId, empresaId);
-      nuevo = previo.conCambios({ probabilidad: evaluacion.probabilidad, impacto: evaluacion.impacto, proximaRevision: proximaRevision(entrada.proximaRevision, ahora) });
+      nuevo = previo.conEvaluacion({ probabilidad: evaluacion.probabilidad, impacto: evaluacion.impacto, proximaRevision: proximaRevision(entrada.proximaRevision, ahora) });
     } catch (e) {
       return traducir(e);
     }
     if (!(await c.evaluacionesRiesgo.agregar(evaluacion))) throw new ConflictoError('evaluacion_repetida');
-    // Si nada cambió (misma fecha y mismos valores) no se sube la versión del riesgo, pero la evaluación sí queda en el historial.
-    if (nuevo !== previo && !(await c.riesgos.actualizar(nuevo, usuarioId, ahora, previo.version))) throw new ConflictoDeVersionError();
+    // Siempre se escribe el riesgo (sube la versión): si otra persona lo cambió o lo retiró en medio, se revierte también la evaluación.
+    if (!(await c.riesgos.actualizar(nuevo, usuarioId, ahora, previo.version))) throw new ConflictoDeVersionError();
     await c.bitacora.registrar({
       empresaId,
       actor: { tipo: 'usuario', usuarioId },

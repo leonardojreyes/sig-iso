@@ -3,9 +3,11 @@ import { crearEmpresaId } from '@sig/tenancy';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AutorizacionPort } from '../application/autorizacion.port.js';
-import { ConflictoDeVersionError, EntradaNoEncontradaError } from '../application/errores.js';
+import type { ContextoCertificacion } from '../application/contexto.js';
+import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError } from '../application/errores.js';
 import { ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase } from '../application/evaluaciones-riesgo.use-cases.js';
-import { CambiarRiesgoUseCase, CrearRiesgoUseCase, ObtenerRiesgoUseCase } from '../application/riesgos.use-cases.js';
+import { CambiarRiesgoUseCase, CrearRiesgoUseCase, RetirarRiesgoUseCase } from '../application/riesgos.use-cases.js';
+import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { crearUnidadDeTrabajoCertificacion } from './unidad-de-trabajo-certificacion.js';
 
 // Con PostgreSQL real: historial de evaluaciones de riesgos (ADR 038, migración 0028): el análisis vigente del riesgo coincide con la última
@@ -24,8 +26,13 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
   let n = 0;
   const reloj = () => new Date(Date.UTC(2026, 10, 25, 15, 0, t++)); // 25 de noviembre de 2026, 10:00 en Ecuador
   const nuevoId = () => `eeeeeeee-0000-4000-8000-${String(Date.now() % 1_000_000).padStart(6, '0')}${String(++n).padStart(6, '0')}`;
-  const casos = () => {
-    const u = crearUnidadDeTrabajoCertificacion(pools.db('app'));
+  const unidad = () => crearUnidadDeTrabajoCertificacion(pools.db('app'));
+  type Unidad = ReturnType<typeof unidad>;
+  /** Unidad real a la que se le altera el contexto: para tumbar la bitácora o meter otra escritura en medio. */
+  const alterada = (alterar: (c: ContextoCertificacion) => ContextoCertificacion) =>
+    ({ ejecutar: <T>(empresa: typeof A, fn: (c: ContextoCertificacion) => Promise<T>) => unidad().ejecutar(empresa, async (c) => fn(alterar(c))) }) as Unidad;
+  const sinBitacora = () => alterada((c) => ({ ...c, bitacora: { registrar: async () => { throw new Error('bitácora caída'); } } }));
+  const casos = (u: Unidad = unidad()) => {
     return {
       crear: new CrearRiesgoUseCase(u, permitir, reloj, nuevoId),
       cambiar: new CambiarRiesgoUseCase(u, permitir, reloj),
@@ -33,7 +40,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
       revisar: new RevisarRiesgoUseCase(u, permitir, reloj, nuevoId),
       listar: new ListarEvaluacionesRiesgoUseCase(u, permitir),
       migradas: new RegistrarEvaluacionesMigradasUseCase(u),
-      obtener: new ObtenerRiesgoUseCase(u, permitir, { listarEntradasVigentes: async () => [] } as never),
+      retirar: new RetirarRiesgoUseCase(u, permitir, reloj),
     };
   };
   const limpiar = async (id: typeof A) => {
@@ -52,6 +59,15 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
     conTenant(owner(), id, async (trx) => (await sql<{ probabilidad: number; impacto: number; proxima: string | null; escenario: string | null; version: number }>`select probabilidad, impacto, to_char(proxima_revision, 'YYYY-MM-DD') as proxima, escenario, version from riesgo where id = ${riesgoId}`.execute(trx)).rows[0]!);
   const ultima = (id: typeof A, riesgoId: string) =>
     conTenant(owner(), id, async (trx) => (await sql<{ numero: number; probabilidad: number; impacto: number }>`select numero, probabilidad, impacto from riesgo_evaluacion where riesgo_id = ${riesgoId} order by numero desc limit 1`.execute(trx)).rows[0]!);
+  /** Riesgos de A cuyo análisis NO coincide con la última evaluación (no residual). Debe estar siempre vacío. */
+  const incoherentes = () =>
+    conTenant(owner(), A, async (trx) =>
+      (await sql<{ codigo: string }>`select r.codigo from riesgo r
+        left join lateral (select probabilidad, impacto from riesgo_evaluacion e where e.empresa_id = r.empresa_id and e.riesgo_id = r.id and e.tipo <> 'residual' order by numero desc limit 1) u on true
+        where r.empresa_id = ${A} and (u.probabilidad is distinct from r.probabilidad or u.impacto is distinct from r.impacto)`.execute(trx)).rows,
+    );
+  const total = (tabla: 'riesgo' | 'riesgo_evaluacion') => conTenant(owner(), A, async (trx) => Number((await sql<{ n: string }>`select count(*) as n from ${sql.table(tabla)} where empresa_id = ${A}`.execute(trx)).rows[0]!.n));
+  const nuevoRiesgo = () => casos().crear.ejecutar({ ...yo, titulo: 'Riesgo de prueba', probabilidad: 3, impacto: 3, decision: 'mitigar' });
   const yo = { empresaId: A, usuarioId: UA };
   const yoB = { empresaId: B, usuarioId: UB };
 
@@ -118,5 +134,96 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
     expect(await hechos()).toEqual([{ actor_tipo: 'sistema', objeto: `evaluacion_riesgo:${codigo}.E1`, usuario_id: null }]);
     expect(await c.migradas.ejecutar(yo)).toEqual({ registradas: 0 });
     expect(await hechos()).toHaveLength(1);
+  });
+
+  describe('coherencia, rollback, carreras y aislamiento (tarea 16)', () => {
+    it('después de CADA operación el análisis del riesgo coincide con su última evaluación', async () => {
+      const c = casos();
+      const r = await nuevoRiesgo();
+      expect(await incoherentes()).toEqual([]);
+      await c.cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'Otro título' });
+      expect(await incoherentes()).toEqual([]);
+      const a = await c.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, probabilidad: 4, impacto: 5, motivo: 'incidente' });
+      expect(await incoherentes()).toEqual([]);
+      const b = await c.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: a.riesgo.version });
+      expect(await incoherentes()).toEqual([]);
+      await c.retirar.ejecutar({ ...yo, id: r.id, versionEsperada: b.riesgo.version });
+      expect(await incoherentes()).toEqual([]);
+    });
+
+    it('si falla la bitácora no queda nada: ni riesgo ni evaluación ni cambio de análisis', async () => {
+      const r = await nuevoRiesgo();
+      const antes = [await total('riesgo'), await total('riesgo_evaluacion'), await columnas(A, r.id)];
+      const roto = casos(sinBitacora());
+      await expect(roto.crear.ejecutar({ ...yo, titulo: 'No debe quedar', probabilidad: 1, impacto: 1, decision: 'mitigar' })).rejects.toThrow('bitácora caída');
+      await expect(roto.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente' })).rejects.toThrow('bitácora caída');
+      await expect(roto.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toThrow('bitácora caída');
+      expect([await total('riesgo'), await total('riesgo_evaluacion'), await columnas(A, r.id)]).toEqual(antes);
+      expect(await incoherentes()).toEqual([]);
+    });
+
+    it('cada evaluación sube la versión del riesgo, también una revisión el mismo día: la segunda con la versión vieja recibe 409', async () => {
+      const c = casos();
+      const r = await nuevoRiesgo();
+      const primera = await c.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
+      expect(primera.riesgo.version).toBe(2);
+      await expect(c.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toBeInstanceOf(ConflictoDeVersionError);
+    });
+
+    it.each(['revaluar', 'revisar'] as const)('dos personas a la vez (%s): exactamente una gana y no queda nada a medias', async (operacion) => {
+      for (let vuelta = 0; vuelta < 5; vuelta++) {
+        const r = await nuevoRiesgo();
+        const hacer = (p: number) =>
+          operacion === 'revaluar'
+            ? casos().revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: p, impacto: p, motivo: 'periodica' })
+            : casos().revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
+        const res = await Promise.allSettled([hacer(1), hacer(5)]);
+        expect(res.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+        const rechazo = res.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+        expect(rechazo.reason instanceof ConflictoError || rechazo.reason instanceof ConflictoDeVersionError).toBe(true);
+        expect((await casos().listar.ejecutar({ ...yo, id: r.id })).map((e) => e.numero)).toEqual([1, 2]);
+        expect(await incoherentes()).toEqual([]);
+      }
+    });
+
+    it.each(['revaluar', 'revisar'] as const)('si el riesgo se retira mientras se está por %s, no queda ninguna evaluación sobre el retirado', async (operacion) => {
+      const r = await nuevoRiesgo();
+      // Entre la lectura y la escritura de la evaluación, OTRA transacción retira el riesgo y confirma.
+      const conRetiroEnMedio = casos(
+        alterada((c) => ({
+          ...c,
+          evaluacionesRiesgo: {
+            listar: (id) => c.evaluacionesRiesgo.listar(id),
+            migradasSinHecho: () => c.evaluacionesRiesgo.migradasSinHecho(),
+            agregar: async (e) => {
+              await casos().retirar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
+              return c.evaluacionesRiesgo.agregar(e);
+            },
+          },
+        })),
+      );
+      const intento =
+        operacion === 'revaluar'
+          ? conRetiroEnMedio.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente' })
+          : conRetiroEnMedio.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
+      await expect(intento).rejects.toBeInstanceOf(ConflictoDeVersionError);
+      expect((await casos().listar.ejecutar({ ...yo, id: r.id })).map((e) => e.numero)).toEqual([1]);
+      expect(await incoherentes()).toEqual([]);
+    });
+
+    it('el adaptador: un número repetido devuelve «falso» y no pisa la evaluación existente', async () => {
+      const r = await nuevoRiesgo();
+      const repetida = EvaluacionRiesgo.inicial({ id: nuevoId(), empresaId: A, riesgoId: r.id, creadoPor: UA, creadoEn: reloj(), probabilidad: 1, impacto: 1 });
+      expect(await unidad().ejecutar(A, (c) => c.evaluacionesRiesgo.agregar(repetida))).toBe(false);
+      expect(await ultima(A, r.id)).toMatchObject({ numero: 1, probabilidad: 3, impacto: 3 });
+    });
+
+    it('el adaptador de la empresa B no lee ni escribe el historial de un riesgo de A', async () => {
+      const r = await nuevoRiesgo();
+      expect(await unidad().ejecutar(B, (c) => c.evaluacionesRiesgo.listar(r.id))).toEqual([]);
+      const intrusa = EvaluacionRiesgo.reconstruir({ id: nuevoId(), empresaId: B, riesgoId: r.id, numero: 2, tipo: 'revision', probabilidad: 1, impacto: 1, creadoPor: UB, creadoEn: reloj() });
+      await expect(unidad().ejecutar(B, (c) => c.evaluacionesRiesgo.agregar(intrusa))).rejects.toThrow();
+      expect(await ultima(A, r.id)).toMatchObject({ numero: 1 });
+    });
   });
 });

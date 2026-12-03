@@ -4,8 +4,8 @@
 
 ## Resumen (2026-11-25)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 15 de 39 hechas** (fases 1 y 2 cerradas; fase 3 en curso: migración `0028`, dominio de evaluación y casos de uso de revaluar, revisar y cambiar el riesgo; el contrato y la web llegan en las tareas 17 y 18). Rama `feature/gestion-riesgos-completa` (empujada, sin PR todavía). Migraciones usadas: `0026` (activos), `0027` (criterios) y `0028` (evaluaciones).
-- **Siguiente:** tarea 16 de 39 (fase 3 de 7: adaptadores y pruebas de coherencia, carrera y rollback). El hito A cierra en la tarea 18 con su PR; luego el hito B (19 a 30) y el C (31 a 39).
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 16 de 39 hechas** (fases 1 y 2 cerradas; fase 3 en curso: migración `0028`, dominio de evaluación y casos de uso de revaluar, revisar y cambiar el riesgo; el contrato y la web llegan en las tareas 17 y 18). Rama `feature/gestion-riesgos-completa` (empujada, sin PR todavía). Migraciones usadas: `0026` (activos), `0027` (criterios) y `0028` (evaluaciones).
+- **Siguiente:** tarea 17 de 39 (fase 3 de 7: contrato y API de evaluaciones, `PUT /riesgos` sin probabilidad ni impacto, y `Riesgo.nuevo` con escenario y responsable obligatorios). El hito A cierra en la tarea 18 con su PR; luego el hito B (19 a 30) y el C (31 a 39).
 - **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29) y Auditoría interna (#31). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Pendiente del responsable:** decidir qué hacer con los PR #13, #14, #16, #17 y #25 (0.7, 0.8 y 0.9, fuera del MVP) y cerrar el #24 (ya entró en `main`); decisiones de producto de los «Límites conocidos» de los ADR 039 y 040.

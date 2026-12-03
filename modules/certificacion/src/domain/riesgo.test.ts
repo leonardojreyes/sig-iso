@@ -211,3 +211,19 @@ describe('escenario, próxima revisión y riesgo incompleto (ADR 038)', () => {
     expect(Riesgo.crear({ ...base, escenario, responsableId: PERSONA, proximaRevision: '2027-11-25' }).retirar()).toMatchObject({ escenario, proximaRevision: '2027-11-25' });
   });
 });
+
+describe('Riesgo.conEvaluacion (cada evaluación del historial deja rastro en el riesgo)', () => {
+  const r = Riesgo.crear({ ...base, escenario: 'Se pierde un portátil', responsableId: PERSONA, proximaRevision: '2027-11-25' });
+
+  it('toma el análisis y la próxima revisión de la evaluación y sube la versión', () => {
+    expect(r.conEvaluacion({ probabilidad: 1, impacto: 2, proximaRevision: '2028-01-01' })).toMatchObject({ probabilidad: 1, impacto: 2, puntaje: 2, proximaRevision: '2028-01-01', version: 2, escenario: 'Se pierde un portátil' });
+  });
+  it('sube la versión AUNQUE nada cambie (una revisión el mismo día): así dos escrituras a la vez no pasan las dos', () => {
+    expect(r.conEvaluacion({ probabilidad: r.probabilidad, impacto: r.impacto, proximaRevision: '2027-11-25' })).toMatchObject({ version: 2, probabilidad: r.probabilidad });
+  });
+  it('un riesgo retirado no se evalúa, y los valores se validan', () => {
+    expect(() => r.retirar().conEvaluacion({ probabilidad: 1, impacto: 1, proximaRevision: '2027-11-25' })).toThrow(ErrorCertificacion);
+    expect(() => r.conEvaluacion({ probabilidad: 6, impacto: 1, proximaRevision: '2027-11-25' })).toThrow(ErrorCertificacion);
+    expect(() => r.conEvaluacion({ probabilidad: 1, impacto: 1, proximaRevision: '2026-02-31' })).toThrow(ErrorCertificacion);
+  });
+});

@@ -114,7 +114,6 @@ describe('revaluar un riesgo', () => {
   it('siempre hay coherencia: el análisis vigente del riesgo es el de la última evaluación', async () => {
     const { crear, revaluar, revisar, listar, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    // La versión del riesgo solo sube si algo del riesgo cambia (una revisión el mismo día no cambia la fecha), así que se encadena la devuelta.
     const a = await revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente' });
     const b = await revisar.ejecutar({ ...yo, id: r.id, versionEsperada: a.riesgo.version });
     await revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: b.riesgo.version, probabilidad: 1, impacto: 2, motivo: 'periodica' });
@@ -136,6 +135,12 @@ describe('registrar una revisión sin cambio', () => {
     expect(res.proximaRevision).toBe('2027-11-17');
     expect(estado.eventos).toEqual([expect.objectContaining({ accion: 'evaluacion.registrada', objeto: 'evaluacion_riesgo:R-001.E2', despues: { tipo: 'revision' } })]);
     expect(JSON.stringify(estado.eventos)).not.toMatch(/NOTA-PRIVADA/);
+  });
+  it('sube la versión del riesgo aunque sea el mismo día: repetirla con la versión vieja es 409', async () => {
+    const { crear, revisar } = montar();
+    const r = await crear.ejecutar({ ...yo, ...nuevo });
+    expect((await revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).riesgo.version).toBe(2);
+    await expect(revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toBeInstanceOf(ConflictoDeVersionError);
   });
   it('permiso, empresa, versión y reversión como al revaluar', async () => {
     const { crear, revisar, estado } = montar();

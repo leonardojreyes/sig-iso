@@ -254,6 +254,30 @@ export class Riesgo {
     );
   }
 
+  /**
+   * El riesgo tras registrar una evaluación: toma su análisis y la próxima revisión. A diferencia de `conCambios`, SIEMPRE sube la versión,
+   * aunque los valores coincidan: así toda evaluación escribe en el riesgo y la concurrencia optimista la protege (por ejemplo, de que otra
+   * persona lo retire a la vez).
+   */
+  conEvaluacion(e: { readonly probabilidad: number; readonly impacto: number; readonly proximaRevision: string }): Riesgo {
+    if (!this.vigente) throw new ErrorCertificacion('riesgo', ['retirado']);
+    return Riesgo.crear({
+      id: this.id,
+      empresaId: this.empresaId,
+      codigo: this.codigo,
+      titulo: this.titulo,
+      descripcion: this.descripcion,
+      probabilidad: e.probabilidad,
+      impacto: e.impacto,
+      decision: this.decision,
+      responsableId: this.responsableId,
+      escenario: this.escenario,
+      proximaRevision: e.proximaRevision,
+      estado: this.estado,
+      version: this.version + 1,
+    });
+  }
+
   retirar(): Riesgo {
     if (!this.vigente) throw new ErrorCertificacion('riesgo', ['ya_retirado']);
     return new Riesgo(
