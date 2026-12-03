@@ -2,6 +2,8 @@
 // pero NO emulan las claves foráneas ni la RLS: eso lo demuestran las pruebas con PostgreSQL real.
 import type { EmpresaId } from '@sig/tenancy';
 import type { Activo } from '../../domain/activo.js';
+import type { EvaluacionRiesgo } from '../../domain/evaluacion-riesgo.js';
+import type { EvaluacionRiesgoRepositoryPort } from '../evaluaciones-riesgo.port.js';
 import type { CriteriosRepositoryPort, FilaCriterios } from '../criterios.port.js';
 import type { ActivoRepositoryPort, LigaRiesgoActivoFila, RiesgoActivoRepositoryPort } from '../activos.port.js';
 
@@ -12,24 +14,34 @@ export class EstadoRiesgosFalso {
   ligasActivo = new Set<string>();
   /** `empresa|versión` → criterios. */
   criterios = new Map<string, FilaCriterios>();
+  /** `id` → evaluación de riesgo (cada una lleva su empresa). */
+  evaluacionesRiesgo = new Map<string, EvaluacionRiesgo>();
   /** Si se pone, la próxima escritura de activo devuelve «falso» (otra persona escribió en medio). */
   carrera = false;
 
   copiar(): EstadoRiesgosFalso['__copia'] {
-    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios) };
+    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo) };
   }
-  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios> };
+  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo> };
   restaurar(c: EstadoRiesgosFalso['__copia']): void {
     this.activos = c.a;
     this.ligasActivo = c.la;
     this.criterios = c.cr;
+    this.evaluacionesRiesgo = c.er;
   }
+}
+
+/** Lo que el repositorio de evaluaciones toma prestado del resto del estado falso: el código de un riesgo y los hechos ya registrados. */
+export interface AyudasEvaluacionFalsas {
+  readonly codigoDeRiesgo: (riesgoId: string) => string | null;
+  readonly objetosMigradaRegistrados: () => readonly string[];
 }
 
 export const crearRepositoriosRiesgosFalsos = (
   estado: EstadoRiesgosFalso,
   empresaId: EmpresaId,
-): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort } => {
+  ayudas: AyudasEvaluacionFalsas,
+): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort; evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort } => {
   const propios = (): Activo[] => [...estado.activos.values()].filter((a) => a.empresaId === empresaId);
   const activos: ActivoRepositoryPort = {
     listar: async () => propios().sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true })),
@@ -73,5 +85,22 @@ export const crearRepositoriosRiesgosFalsos = (
       return true;
     },
   };
-  return { activos, ligasActivo, criterios };
+  const propiasEv = (): EvaluacionRiesgo[] => [...estado.evaluacionesRiesgo.values()].filter((e) => e.empresaId === empresaId);
+  const evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort = {
+    listar: async (riesgoId) => propiasEv().filter((e) => e.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero),
+    agregar: async (e) => {
+      if (estado.carrera || propiasEv().some((x) => x.riesgoId === e.riesgoId && x.numero === e.numero)) return false;
+      estado.evaluacionesRiesgo.set(e.id, e);
+      return true;
+    },
+    migradasSinHecho: async () => {
+      const hechos = new Set(ayudas.objetosMigradaRegistrados());
+      return propiasEv()
+        .filter((e) => e.migrada)
+        .map((e) => ({ riesgoCodigo: ayudas.codigoDeRiesgo(e.riesgoId) ?? '', numero: e.numero }))
+        .filter((m) => m.riesgoCodigo !== '' && !hechos.has(`evaluacion_riesgo:${m.riesgoCodigo}.E${m.numero}`))
+        .sort((a, b) => a.riesgoCodigo.localeCompare(b.riesgoCodigo, 'es', { numeric: true }) || a.numero - b.numero);
+    },
+  };
+  return { activos, ligasActivo, criterios, evaluacionesRiesgo };
 };

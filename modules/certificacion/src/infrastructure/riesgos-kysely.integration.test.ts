@@ -61,7 +61,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   const guardarRef = () => new GuardarReferenciaUseCase(unidad(), permitir, reloj);
   const riesgo = { titulo: 'TITULO-RIESGO Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 
-  const TABLAS = ['declaracion_fila_riesgo', 'declaracion_motivo', 'declaracion_referencia', 'declaracion_riesgo', 'declaracion_fila', 'declaracion_version', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo_entrada', 'riesgo_control', 'riesgo', 'control_mapeo', 'control', 'evaluacion'];
+  const TABLAS = ['declaracion_fila_riesgo', 'declaracion_motivo', 'declaracion_referencia', 'declaracion_riesgo', 'declaracion_fila', 'declaracion_version', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo_entrada', 'riesgo_control', 'riesgo_evaluacion', 'riesgo', 'control_mapeo', 'control', 'evaluacion'];
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
       for (const tabla of TABLAS) await sql`delete from ${sql.table(tabla)} where empresa_id = ${id}`.execute(trx);
@@ -80,7 +80,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   const hechos = (empresa: typeof A) =>
     conTenant(owner(), empresa, async (trx) =>
       (await sql<{ accion: string; objeto: string; usuario_id: string; antes: unknown; despues: unknown }>`select accion, objeto, usuario_id, antes, despues from bitacora
-        where empresa_id = ${empresa} and id > ${base}::bigint and (accion like 'riesgo.%' or accion like 'vinculo.%' or accion like 'motivo.%' or accion like 'referencia.%') order by id`.execute(trx)).rows,
+        where empresa_id = ${empresa} and id > ${base}::bigint and (accion like 'riesgo.%' or accion like 'evaluacion.%' or accion like 'vinculo.%' or accion like 'motivo.%' or accion like 'referencia.%') order by id`.execute(trx)).rows,
     );
   /** La misma unidad de trabajo, pero con una bitácora que falla: la acción entera debe revertirse. */
   const conBitacoraCaida = () => ({
@@ -110,14 +110,14 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   it('crea, cambia y retira un riesgo, con el hecho de cada paso en la bitácora (sin texto ni valores)', async () => {
     const r = await crearRiesgo().ejecutar({ ...yo, ...riesgo });
     expect(r).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1 });
-    const c = await cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, titulo: 'TITULO-NUEVO' });
-    expect(c).toMatchObject({ puntaje: 25, nivel: 'critico', version: 2 });
+    const c = await cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
+    expect(c).toMatchObject({ puntaje: 12, nivel: 'alto', version: 2 });
     expect((await obtenerRiesgo().ejecutar({ ...yo, id: r.id })).titulo).toBe('TITULO-NUEVO');
     await retirarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 2 });
     expect((await listarRiesgos().ejecutar(yo)).map((x) => x.codigo)).toEqual([]);
     expect((await listarRiesgos().ejecutar({ ...yo, incluirRetirados: true })).map((x) => [x.codigo, x.estado])).toEqual([['R-001', 'retirado']]);
     const h = await hechos(A);
-    expect(h.map((x) => [x.accion, x.objeto, x.usuario_id])).toEqual([['riesgo.creado', 'riesgo:R-001', UA], ['riesgo.cambiado', 'riesgo:R-001', UA], ['riesgo.retirado', 'riesgo:R-001', UA]]);
+    expect(h.map((x) => [x.accion, x.objeto, x.usuario_id])).toEqual([['riesgo.creado', 'riesgo:R-001', UA], ['evaluacion.registrada', 'evaluacion_riesgo:R-001.E1', UA], ['riesgo.cambiado', 'riesgo:R-001', UA], ['riesgo.retirado', 'riesgo:R-001', UA]]);
     expect(JSON.stringify(h)).not.toMatch(/TITULO|DESCRIPCION|portátiles/);
   });
 
@@ -142,11 +142,11 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
 
   it('una versión vieja no pisa lo guardado; dos cambios simultáneos: gana uno y el otro recibe conflicto', async () => {
     const r = await crearRiesgo().ejecutar({ ...yo, ...riesgo });
-    await cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 5 });
-    await expect(cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(ConflictoDeVersionError);
+    await cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'uno' });
+    await expect(cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'dos' })).rejects.toBeInstanceOf(ConflictoDeVersionError);
     const res = await Promise.allSettled([
-      cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 2, probabilidad: 1 }),
-      cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 2, probabilidad: 2 }),
+      cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 2, descripcion: 'a' }),
+      cambiarRiesgo().ejecutar({ ...yo, id: r.id, versionEsperada: 2, descripcion: 'b' }),
     ]);
     expect(res.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
     for (const x of res) if (x.status === 'rejected') expect(x.reason).toBeInstanceOf(ConflictoDeVersionError);
@@ -160,7 +160,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     const ok = await crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: UA });
     expect(ok).toMatchObject({ decision: 'retener', responsableId: UA });
     await expect(cambiarRiesgo().ejecutar({ ...yo, id: ok.id, versionEsperada: 1, responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    expect((await hechos(A)).length).toBe(antes + 1); // solo la creación válida
+    expect((await hechos(A)).length).toBe(antes + 2); // solo la creación válida: el riesgo y su evaluación inicial
   });
 
   it('si falla la bitácora, no queda el riesgo ni el cambio ni el retiro (una sola transacción)', async () => {
@@ -168,7 +168,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     await expect(new CrearRiesgoUseCase(conBitacoraCaida(), permitir, reloj, nuevoId).ejecutar({ ...yo, ...riesgo })).rejects.toThrow('bitácora caída');
     expect(await contar('riesgo')).toBe(antes);
     const r = await crearRiesgo().ejecutar({ ...yo, ...riesgo });
-    await expect(new CambiarRiesgoUseCase(conBitacoraCaida(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 1 })).rejects.toThrow('bitácora caída');
+    await expect(new CambiarRiesgoUseCase(conBitacoraCaida(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'x' })).rejects.toThrow('bitácora caída');
     await expect(new RetirarRiesgoUseCase(conBitacoraCaida(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toThrow('bitácora caída');
     expect(await obtenerRiesgo().ejecutar({ ...yo, id: r.id })).toMatchObject({ version: 1, estado: 'vigente', impacto: 4 });
   });
@@ -302,7 +302,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     // Por los casos de uso: la lista de B no trae nada de A, y lo de A es 404 indistinguible de inexistente.
     expect((await listarRiesgos().ejecutar({ ...yoB, incluirRetirados: true })).every((x) => x.id !== rA.id)).toBe(true);
     await expect(obtenerRiesgo().ejecutar({ ...yoB, id: rA.id })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
-    await expect(cambiarRiesgo().ejecutar({ ...yoB, id: rA.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
+    await expect(cambiarRiesgo().ejecutar({ ...yoB, id: rA.id, versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(retirarRiesgo().ejecutar({ ...yoB, id: rA.id, versionEsperada: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     const rB = await crearRiesgo().ejecutar({ ...yoB, ...riesgo });
     const cB = await crearControl().ejecutar({ ...yoB, codigo: 'C-120', nombre: 'De B' }); // el mismo código se puede usar en B

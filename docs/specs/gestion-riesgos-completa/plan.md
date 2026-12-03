@@ -49,7 +49,7 @@ Todas en la misma transacción, `despues` solo enums/números/uuid/fechas, prueb
 
 - Activos: `activo.creado|cambiado|retirado` (`activo:A-001`); `activo.ligado|desligado` (`vinculo:R-001.A-001`).
 - Criterios: `criterios.cambiados` (`criterios:v3`).
-- Evaluación: `evaluacion.registrada` (`evaluacion:R-001.E2`, tipo en `despues`), `evaluacion.migrada`; `riesgo.cambiado` ya cubre escenario, responsable y `proxima_revision` (solo qué campos cambiaron).
+- Evaluación: `evaluacion.registrada` (`evaluacion_riesgo:R-001.E2`, tipo y motivo en `despues`; el prefijo `evaluacion:` ya es el del diagnóstico), `evaluacion.migrada`; `riesgo.cambiado` ya cubre escenario, responsable y `proxima_revision` (solo qué campos cambiaron).
 - Acciones: `accion.creada|cambiada|estado_cambiado|verificada` (`accion:R-001.T1`).
 - Plan: `plan.aprobado` (con `constancia_tipo`), `plan.devuelto_a_borrador` (actor = quien cambió; motivo enum).
 - Residual/aceptación: `residual.registrado`, `riesgo.aceptado` (nivel enum, `excepcional` bool, `autoriza` como bool de presencia), `evitar.confirmado`.

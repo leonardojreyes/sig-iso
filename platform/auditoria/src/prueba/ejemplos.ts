@@ -72,6 +72,8 @@ export const ejemplos: Record<AccionBitacora, EventoBitacora> = {
   'activo.retirado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'activo.retirado', resultado: 'ok', objeto: 'activo:A-001' },
   'activo.ligado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'activo.ligado', resultado: 'ok', objeto: 'vinculo:R-001.A-001' },
   'activo.desligado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'activo.desligado', resultado: 'ok', objeto: 'vinculo:R-001.A-001' },
+  'evaluacion.registrada': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'evaluacion.registrada', resultado: 'ok', objeto: 'evaluacion_riesgo:R-001.E2', despues: { tipo: 'revaluacion', motivo: 'periodica' } },
+  'evaluacion.migrada': { empresaId: EMPRESA, actor: { tipo: 'sistema' }, accion: 'evaluacion.migrada', resultado: 'ok', objeto: 'evaluacion_riesgo:R-001.E1' },
   'criterios.cambiados': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'criterios.cambiados', resultado: 'ok', objeto: 'criterios:v3' },
   'proceso.creado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'proceso.creado', resultado: 'ok', objeto: 'proceso:PR-001' },
   'proceso.cambiado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'proceso.cambiado', resultado: 'ok', objeto: 'proceso:PR-001' },

@@ -30,3 +30,6 @@ export const validarNorma = (norma: unknown): string => {
   if (typeof norma !== 'string' || norma.length < 1 || norma.length > 60 || !PATRON_NORMA.test(norma)) throw new ParametroInvalidoError('norma');
   return norma;
 };
+
+/** Objeto de la bitácora de una evaluación de riesgo: el código del riesgo y el número (`evaluacion_riesgo:R-001.E2`), nunca texto. */
+export const objetoDeEvaluacion = (riesgoCodigo: string, numero: number): string => `evaluacion_riesgo:${riesgoCodigo}.E${numero}`;

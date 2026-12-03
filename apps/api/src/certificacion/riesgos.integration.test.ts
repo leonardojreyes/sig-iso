@@ -183,14 +183,17 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
     it('cambia con la versión que se vio (200), sin cambios no sube la versión, y una versión vieja es 409', async () => {
       const t = await tAdmin();
       const r = await crearRiesgo();
-      const c = await json(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, probabilidad: 5, impacto: 5 }));
+      const c = await json(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, descripcion: 'otra descripción' }));
       valida('Riesgo', c);
-      expect(c).toMatchObject({ puntaje: 25, nivel: 'critico', version: 2 });
-      expect((await json(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 2, probabilidad: 5 }))).version).toBe(2);
-      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, impacto: 1 }), 409, 'conflicto');
-      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { impacto: 1 }), 400, 'parametro_invalido'); // sin versión
+      expect(c).toMatchObject({ puntaje: 12, nivel: 'alto', version: 2 });
+      expect((await json(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 2, descripcion: 'otra descripción' }))).version).toBe(2);
+      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, titulo: 'x' }), 409, 'conflicto');
+      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { titulo: 'x' }), 400, 'parametro_invalido'); // sin versión
+      // Cambio incompatible (ADR 038): la probabilidad y el impacto ya no se cambian aquí, se revalúa.
+      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 2, probabilidad: 1 }), 400, 'parametro_invalido');
+      await problema(await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 2, impacto: 1 }), 400, 'parametro_invalido');
       await problema(await pedir(`/riesgos/${ID_FALSO}`, t, 'PUT', { versionEsperada: 1 }), 404, 'no_encontrado');
-      await problema(await pedir(`/riesgos/${r.id}`, await tAdminB(), 'PUT', { versionEsperada: 2, impacto: 1 }), 404, 'no_encontrado');
+      await problema(await pedir(`/riesgos/${r.id}`, await tAdminB(), 'PUT', { versionEsperada: 2, titulo: 'x' }), 404, 'no_encontrado');
     });
 
     it('aviso previo y retiro: el aviso lista los controles que quedarían sin motivo; retirar es 200 y repetir es 409', async () => {
@@ -209,7 +212,7 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
       expect(await json(retiro)).toMatchObject({ estado: 'retirado', version: 2 });
       await problema(await pedir(`/riesgos/${r.id}/retiro`, t, 'POST', { versionEsperada: 2 }), 409, 'conflicto');
       await problema(await pedir(`/riesgos/${ID_FALSO}/aviso-retiro`, t), 404, 'no_encontrado');
-      expect(estado.eventos.map((e) => e.accion)).toEqual(['riesgo.creado', 'vinculo.creado', 'riesgo.retirado']);
+      expect(estado.eventos.map((e) => e.accion)).toEqual(['riesgo.creado', 'evaluacion.registrada', 'vinculo.creado', 'riesgo.retirado']);
     });
 
     it('si falla la bitácora responde 500 y no queda el riesgo', async () => {
@@ -235,7 +238,7 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
       expect(q.status).toBe(204);
       expect(q.headers.get('cache-control')).toBe('no-store');
       await problema(await pedir(`/riesgos/${r.id}/controles/eliminacion`, t, 'POST', { controlId: c.id }), 404, 'no_encontrado');
-      expect(estado.eventos.map((e) => [e.accion, e.objeto])).toEqual([['riesgo.creado', 'riesgo:R-001'], ['control.creado', 'control:C-001'], ['vinculo.creado', 'vinculo:R-001.C-001'], ['vinculo.eliminado', 'vinculo:R-001.C-001']]);
+      expect(estado.eventos.map((e) => [e.accion, e.objeto])).toEqual([['riesgo.creado', 'riesgo:R-001'], ['evaluacion.registrada', 'evaluacion_riesgo:R-001.E1'], ['control.creado', 'control:C-001'], ['vinculo.creado', 'vinculo:R-001.C-001'], ['vinculo.eliminado', 'vinculo:R-001.C-001']]);
     });
 
     it('un riesgo o un control de otra empresa es 404 indistinguible; uno retirado es 409; un id mal formado, 400', async () => {
@@ -378,7 +381,7 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
         referencias: [{ tipo: 'plan', titulo: REF.titulo, fecha: '2026-11-01' }],
       });
       const antes = JSON.stringify(congelada);
-      await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, titulo: 'OTRO-TITULO', probabilidad: 1, impacto: 1 });
+      await pedir(`/riesgos/${r.id}`, t, 'PUT', { versionEsperada: 1, titulo: 'OTRO-TITULO' });
       await pedir('/declaracion/motivos', t, 'PUT', { ...POL, tipo: 'contractual', nota: 'NOTA-CAMBIADA', versionEsperada: 1 });
       expect(JSON.stringify(await json(await pedir(`/declaracion/versiones/${v.id}`, t)))).toBe(antes);
       // Una versión de otra empresa responde igual que una inexistente.

@@ -10,6 +10,7 @@ import { DeclaracionKysely } from './declaracion-kysely.adapter.js';
 import { CriteriosKysely } from './criterios-kysely.adapter.js';
 import { DestinatarioKysely, DirectorioPersonasKysely, DocumentoKysely, LecturaKysely, RetencionKysely, VersionDocumentoKysely, VinculoDocumentoKysely } from './documento-kysely.adapter.js';
 import { EvaluacionKysely } from './evaluacion-kysely.adapter.js';
+import { EvaluacionRiesgoKysely } from './evaluacion-riesgo-kysely.adapter.js';
 import { EvidenciaKysely } from './evidencia-kysely.adapter.js';
 import { MapeoKysely } from './mapeo-kysely.adapter.js';
 import { MotivoKysely } from './motivo-kysely.adapter.js';
@@ -36,6 +37,7 @@ export const crearUnidadDeTrabajoCertificacion = (db: Kysely<unknown>): UnidadDe
     activos: new ActivoKysely(trx, empresaId),
     ligasActivo: new RiesgoActivoKysely(trx, empresaId),
     criterios: new CriteriosKysely(trx, empresaId),
+    evaluacionesRiesgo: new EvaluacionRiesgoKysely(trx, empresaId),
     documentos: new DocumentoKysely(trx, empresaId),
     versionesDocumento: new VersionDocumentoKysely(trx, empresaId),
     destinatarios: new DestinatarioKysely(trx, empresaId),

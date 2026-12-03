@@ -28,7 +28,7 @@ describe.skipIf(!hayBase)('criterios de evaluación sobre PostgreSQL real', () =
   };
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
-      for (const tabla of ['criterios_version', 'riesgo', 'usuario']) await sql`delete from ${sql.table(tabla)} where empresa_id = ${id}`.execute(trx);
+      for (const tabla of ['criterios_version', 'riesgo_evaluacion', 'riesgo', 'usuario']) await sql`delete from ${sql.table(tabla)} where empresa_id = ${id}`.execute(trx);
       await sql`delete from empresa where id = ${id}`.execute(trx);
     });
   };

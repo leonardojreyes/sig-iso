@@ -41,7 +41,7 @@ describe.skipIf(!hayBase)('aislamiento entre empresas: activos de información (
   };
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
-      for (const t of ['riesgo_activo', 'activo', 'riesgo', 'usuario']) await sql`delete from ${sql.table(t)} where empresa_id = ${id}`.execute(trx);
+      for (const t of ['riesgo_activo', 'activo', 'riesgo_evaluacion', 'riesgo', 'usuario']) await sql`delete from ${sql.table(t)} where empresa_id = ${id}`.execute(trx);
       await sql`delete from empresa where id = ${id}`.execute(trx);
     });
   };

@@ -252,7 +252,10 @@ export const crearUnidadFalsa = (estado: EstadoFalso): UnidadDeTrabajoPort<Conte
       declaraciones,
       ...crearRepositoriosDocumentosFalsos(estado.documentosEstado, empresaId),
       ...crearRepositoriosAuditoriaFalsos(estado.auditoriaEstado, empresaId),
-      ...crearRepositoriosRiesgosFalsos(estado.riesgosEstado, empresaId),
+      ...crearRepositoriosRiesgosFalsos(estado.riesgosEstado, empresaId, {
+        codigoDeRiesgo: (id) => estado.riesgos.get(id)?.codigo ?? null,
+        objetosMigradaRegistrados: () => estado.eventos.filter((e) => e.accion === 'evaluacion.migrada').map((e) => e.objeto ?? ''),
+      }),
       evidencias,
       evaluaciones,
       alcances,

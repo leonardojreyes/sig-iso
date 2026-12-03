@@ -34,7 +34,11 @@ describe('crear un riesgo', () => {
     const { crear, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
     expect(r).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1, responsableId: null });
-    expect(estado.eventos).toEqual([expect.objectContaining({ accion: 'riesgo.creado', objeto: 'riesgo:R-001', resultado: 'ok' })]);
+    expect(estado.eventos).toEqual([
+      expect.objectContaining({ accion: 'riesgo.creado', objeto: 'riesgo:R-001', resultado: 'ok' }),
+      expect.objectContaining({ accion: 'evaluacion.registrada', objeto: 'evaluacion_riesgo:R-001.E1', despues: { tipo: 'inicial' } }),
+    ]);
+    expect(estado.riesgosEstado.evaluacionesRiesgo.size).toBe(1);
     expect(JSON.stringify(estado.eventos)).not.toMatch(/DESCRIPCION-PRIVADA|portátiles/);
   });
 
@@ -91,11 +95,11 @@ describe('crear un riesgo', () => {
 });
 
 describe('cambiar un riesgo', () => {
-  it('cambia, recalcula el nivel, sube la versión y registra el hecho sin valores', async () => {
+  it('cambia, sube la versión y registra el hecho sin valores', async () => {
     const { crear, cambiar, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    const c = await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 1, impacto: 2, titulo: 'TITULO-NUEVO' });
-    expect(c).toMatchObject({ puntaje: 2, nivel: 'bajo', version: 2, titulo: 'TITULO-NUEVO' });
+    const c = await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
+    expect(c).toMatchObject({ puntaje: 12, nivel: 'alto', version: 2, titulo: 'TITULO-NUEVO' });
     expect(estado.eventos.at(-1)).toMatchObject({ accion: 'riesgo.cambiado', objeto: 'riesgo:R-001' });
     expect(JSON.stringify(estado.eventos)).not.toMatch(/TITULO-NUEVO/);
   });
@@ -104,31 +108,31 @@ describe('cambiar un riesgo', () => {
     const { crear, cambiar, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
     const antes = estado.eventos.length;
-    expect(await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 3 })).toMatchObject({ version: 1 });
+    expect(await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: nuevo.titulo })).toMatchObject({ version: 1 });
     expect(estado.eventos).toHaveLength(antes);
   });
 
   it('si otra persona lo cambió antes (versión vieja) recibe conflicto y no pisa el cambio', async () => {
     const { crear, cambiar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 5 });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(ConflictoDeVersionError);
+    await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'uno' });
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'dos' })).rejects.toBeInstanceOf(ConflictoDeVersionError);
   });
 
   it('exige la versión, el permiso y un identificador válido, en ese orden de decisión', async () => {
     const { crear, cambiar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, usuarioId: COLAB, id: 'x', impacto: 1 })).rejects.toBeInstanceOf(SinPermisoError);
+    await expect(cambiar.ejecutar({ ...yo, usuarioId: COLAB, id: 'x', titulo: 'x' })).rejects.toBeInstanceOf(SinPermisoError);
     await expect(cambiar.ejecutar({ ...yo, id: 'x', versionEsperada: 1 })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await expect(cambiar.ejecutar({ ...yo, id: r.id })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 9 })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'x'.repeat(121) })).rejects.toBeInstanceOf(ParametroInvalidoError);
   });
 
   it('un riesgo inexistente o de otra empresa es 404 indistinguible', async () => {
     const { crear, cambiar } = montar();
     const deB = await crear.ejecutar({ empresaId: B, usuarioId: ADMIN_B, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, id: deB.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
-    await expect(cambiar.ejecutar({ ...yo, id: 'eeeeeeee-9999-4999-8999-999999999999', versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
+    await expect(cambiar.ejecutar({ ...yo, id: deB.id, versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
+    await expect(cambiar.ejecutar({ ...yo, id: 'eeeeeeee-9999-4999-8999-999999999999', versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
   });
 
   it('un riesgo retirado no se cambia (conflicto) y retener sin responsable es parámetro inválido', async () => {
@@ -136,7 +140,7 @@ describe('cambiar un riesgo', () => {
     const r = await crear.ejecutar({ ...yo, ...nuevo });
     await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, decision: 'retener' })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await retirar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, impacto: 1 })).rejects.toBeInstanceOf(ConflictoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, titulo: 'x' })).rejects.toBeInstanceOf(ConflictoError);
   });
 });
 

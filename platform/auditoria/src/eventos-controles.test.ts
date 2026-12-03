@@ -157,3 +157,28 @@ describe("el objeto de un activo (ADR 038) solo es su código o la liga con un r
     expect(() => validarEvento({ ...ejemplos["activo.retirado"], motivo: "otro" } as never)).toThrow();
   });
 });
+
+describe("el historial de evaluaciones de un riesgo (ADR 038) solo deja su código, el tipo y el motivo, nunca los valores ni la nota", () => {
+  it.each(["evaluacion_riesgo:R-001.E1", "evaluacion_riesgo:R-012.E2", "evaluacion_riesgo:R-1000.E1234"])("acepta el objeto %s", (objeto) => {
+    expect(() => validarEvento({ ...ejemplos["evaluacion.registrada"], objeto })).not.toThrow();
+    expect(() => validarEvento({ ...ejemplos["evaluacion.migrada"], objeto })).not.toThrow();
+  });
+  it.each(["evaluacion_riesgo:R-001", "evaluacion_riesgo:R-001.E", "evaluacion_riesgo:R-001.E12345", "evaluacion_riesgo:Pérdida.E1", "evaluacion_riesgo:A-001.E1", "evaluacion_riesgo:"])("rechaza el objeto %s", (objeto) => {
+    expect(() => validarEvento({ ...ejemplos["evaluacion.registrada"], objeto })).toThrow();
+  });
+  it("el tipo y el motivo son de listas cerradas; no admite ni valores ni nota", () => {
+    expect(() => validarEvento({ ...ejemplos["evaluacion.registrada"], despues: { tipo: "residual" } } as never)).toThrow(); // la residual tiene su propia acción
+    expect(() => validarEvento({ ...ejemplos["evaluacion.registrada"], despues: { tipo: "revaluacion", motivo: "porque sí" } } as never)).toThrow();
+    for (const clave of ["probabilidad", "impacto", "nota", "nivel", "puntaje"])
+      expect(() => validarEvento({ ...ejemplos["evaluacion.registrada"], despues: { [clave]: 3 } } as never), clave).toThrow();
+  });
+  it("la evaluación migrada la deja el sistema, no una persona, y no lleva datos", () => {
+    expect(() => validarEvento({ ...ejemplos["evaluacion.migrada"], actor: { tipo: "usuario", usuarioId: "11111111-1111-4111-8111-111111111111" } } as never)).toThrow();
+    expect(() => validarEvento({ ...ejemplos["evaluacion.migrada"], despues: { tipo: "inicial" } } as never)).toThrow();
+  });
+  it("riesgo.cambiado solo admite banderas de qué campos cambiaron, nunca valores", () => {
+    expect(() => validarEvento({ ...ejemplos["riesgo.cambiado"], despues: { escenario_cambiado: true, proxima_revision_cambiada: false, responsable_cambiado: true } })).not.toThrow();
+    for (const mala of [{ escenario: "texto" }, { escenario_cambiado: "texto" }, { probabilidad: 3 }, { titulo: "x" }, { responsable: "x" }])
+      expect(() => validarEvento({ ...ejemplos["riesgo.cambiado"], despues: mala } as never), JSON.stringify(mala)).toThrow();
+  });
+});

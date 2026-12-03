@@ -13,11 +13,14 @@ interface Fila {
   impacto: number;
   decision: string;
   responsable_id: string | null;
+  escenario: string | null;
+  proxima_revision: string | null;
   estado: string;
   version: number;
 }
 
-const COLUMNAS = sql`id, codigo, titulo, descripcion, probabilidad, impacto, decision, responsable_id, estado, version`;
+// La fecha sale como texto `AAAA-MM-DD`: `pg` la devolvería como un Date de la zona del servidor.
+const COLUMNAS = sql`id, codigo, titulo, descripcion, probabilidad, impacto, decision, responsable_id, escenario, to_char(proxima_revision, 'YYYY-MM-DD') as proxima_revision, estado, version`;
 /** 23503 = violación de clave foránea: el responsable no es una persona de esta empresa (clave compuesta con `empresa_id`). */
 const esClaveForanea = (e: unknown): boolean => typeof e === 'object' && e !== null && (e as { code?: unknown }).code === '23503';
 
@@ -42,6 +45,8 @@ export class RiesgoKysely implements RiesgoRepositoryPort {
       impacto: f.impacto,
       decision: f.decision as DecisionTratamiento,
       responsableId: f.responsable_id,
+      escenario: f.escenario,
+      proximaRevision: f.proxima_revision,
       estado: f.estado as EstadoRiesgo,
       version: f.version,
     });
@@ -64,8 +69,8 @@ export class RiesgoKysely implements RiesgoRepositoryPort {
 
   async crear(r: Riesgo, usuarioId: string, ahora: Date): Promise<boolean> {
     try {
-      const x = await sql`insert into riesgo (id, empresa_id, numero, titulo, descripcion, probabilidad, impacto, decision, responsable_id, estado, version, creado_por, creado_en, actualizado_por, actualizado_en)
-                            values (${r.id}, ${this.empresaId}, ${numeroDeRiesgo(r.codigo)}, ${r.titulo}, ${r.descripcion}, ${r.probabilidad}, ${r.impacto}, ${r.decision}, ${r.responsableId}, ${r.estado}, ${r.version}, ${usuarioId}, ${ahora}, ${usuarioId}, ${ahora})
+      const x = await sql`insert into riesgo (id, empresa_id, numero, titulo, descripcion, probabilidad, impacto, decision, responsable_id, escenario, proxima_revision, estado, version, creado_por, creado_en, actualizado_por, actualizado_en)
+                            values (${r.id}, ${this.empresaId}, ${numeroDeRiesgo(r.codigo)}, ${r.titulo}, ${r.descripcion}, ${r.probabilidad}, ${r.impacto}, ${r.decision}, ${r.responsableId}, ${r.escenario}, ${r.proximaRevision}::date, ${r.estado}, ${r.version}, ${usuarioId}, ${ahora}, ${usuarioId}, ${ahora})
                             on conflict (empresa_id, numero) do nothing`.execute(this.db);
       return (x.numAffectedRows ?? 0n) === 1n;
     } catch (e) {
@@ -77,7 +82,7 @@ export class RiesgoKysely implements RiesgoRepositoryPort {
   async actualizar(r: Riesgo, usuarioId: string, ahora: Date, versionEsperada: number): Promise<boolean> {
     try {
       const x = await sql`update riesgo set titulo = ${r.titulo}, descripcion = ${r.descripcion}, probabilidad = ${r.probabilidad}, impacto = ${r.impacto}, decision = ${r.decision},
-                            responsable_id = ${r.responsableId}, estado = ${r.estado}, version = ${r.version}, actualizado_por = ${usuarioId}, actualizado_en = ${ahora}
+                            responsable_id = ${r.responsableId}, escenario = ${r.escenario}, proxima_revision = ${r.proximaRevision}::date, estado = ${r.estado}, version = ${r.version}, actualizado_por = ${usuarioId}, actualizado_en = ${ahora}
                           where empresa_id = ${this.empresaId} and id = ${r.id} and version = ${versionEsperada}`.execute(this.db);
       return (x.numAffectedRows ?? 0n) === 1n;
     } catch (e) {

@@ -1,7 +1,9 @@
 import { ErrorCertificacion } from '../domain/errores.js';
+import { EvaluacionRiesgo, proximaRevisionPorOmision } from '../domain/evaluacion-riesgo.js';
+import { hoyEnEcuador } from '../domain/fechas.js';
 import { codigoDeRiesgo, Riesgo, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from '../domain/riesgo.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
-import { exigirPermiso, identificar, validarUuid } from './comunes.js';
+import { exigirPermiso, identificar, objetoDeEvaluacion, validarUuid } from './comunes.js';
 import type { CatalogoLecturaPort } from './catalogo-lectura.port.js';
 import type { NuevoId } from './controles.use-cases.js';
 import type { ContextoCertificacion, Reloj } from './contexto.js';
@@ -69,6 +71,10 @@ export interface DatosRiesgoEntrada {
   readonly impacto: number;
   readonly decision: DecisionTratamiento;
   readonly responsableId?: string | null;
+  /** Qué puede pasar y con qué consecuencia (obligatorio desde la tarea 17, cuando el contrato lo pida; ver `Riesgo.nuevo`). */
+  readonly escenario?: string | null;
+  /** Por omisión, un año después de hoy (fecha de Ecuador). */
+  readonly proximaRevision?: string | null;
 }
 
 /** Crea un riesgo de la empresa (solo administradores). El código «R-001» es correlativo, lo asigna el sistema y no se reutiliza. */
@@ -79,10 +85,12 @@ export class CrearRiesgoUseCase {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
     await exigirPermiso(this.autorizacion, usuarioId, 'riesgos.gestionar', empresaId);
     const id = this.nuevoId();
+    const ahora = this.reloj();
+    const proximaRevision = entrada.proximaRevision ?? proximaRevisionPorOmision(hoyEnEcuador(ahora));
     // Se valida con un código provisional para responder 400 antes de tocar la base; el definitivo sale del siguiente número.
     const armar = (codigo: string): Riesgo => {
       try {
-        return Riesgo.crear({ id, empresaId, codigo, titulo: entrada.titulo, descripcion: entrada.descripcion, probabilidad: entrada.probabilidad, impacto: entrada.impacto, decision: entrada.decision, responsableId: entrada.responsableId });
+        return Riesgo.crear({ id, empresaId, codigo, titulo: entrada.titulo, descripcion: entrada.descripcion, probabilidad: entrada.probabilidad, impacto: entrada.impacto, decision: entrada.decision, responsableId: entrada.responsableId, escenario: entrada.escenario, proximaRevision });
       } catch (e) {
         return traducir(e);
       }
@@ -93,8 +101,12 @@ export class CrearRiesgoUseCase {
       if ((await c.riesgos.listar()).length >= TOPE_RIESGOS) throw new ConflictoError('tope_de_riesgos');
       for (let intento = 0; intento < INTENTOS_NUMERO; intento++) {
         const riesgo = armar(codigoDeRiesgo(await c.riesgos.siguienteNumero()));
-        if (!(await c.riesgos.crear(riesgo, usuarioId, this.reloj()))) continue;
+        if (!(await c.riesgos.crear(riesgo, usuarioId, ahora))) continue;
+        // El análisis inicial es la evaluación 1 del historial; el riesgo guarda el análisis vigente, que hoy es ese.
+        const inicial = EvaluacionRiesgo.inicial({ id: this.nuevoId(), empresaId, riesgoId: riesgo.id, creadoPor: usuarioId, creadoEn: ahora, probabilidad: riesgo.probabilidad, impacto: riesgo.impacto, criteriosVersion: (await c.criterios.vigente())?.version ?? null });
+        await c.evaluacionesRiesgo.agregar(inicial);
         await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'riesgo.creado', resultado: 'ok', objeto: `riesgo:${riesgo.codigo}` });
+        await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'evaluacion.registrada', resultado: 'ok', objeto: objetoDeEvaluacion(riesgo.codigo, inicial.numero), despues: { tipo: 'inicial' } });
         return aDtoRiesgo(riesgo);
       }
       throw new ConflictoError('codigo_repetido');
@@ -102,13 +114,14 @@ export class CrearRiesgoUseCase {
   }
 }
 
+/** La probabilidad y el impacto ya NO se cambian aquí: se revalúa (`RevaluarRiesgoUseCase`), y queda el historial (ADR 038). */
 export interface CambiosRiesgoEntrada {
   readonly titulo?: string;
   readonly descripcion?: string | null;
-  readonly probabilidad?: number;
-  readonly impacto?: number;
   readonly decision?: DecisionTratamiento;
   readonly responsableId?: string | null;
+  readonly escenario?: string | null;
+  readonly proximaRevision?: string | null;
 }
 
 /** Cambia un riesgo vigente (solo administradores). Concurrencia optimista por versión: la segunda persona recibe 409. */
@@ -119,6 +132,8 @@ export class CambiarRiesgoUseCase {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
     await exigirPermiso(this.autorizacion, usuarioId, 'riesgos.gestionar', empresaId);
     const id = validarUuid(entrada.id, 'id');
+    // Cambio incompatible del contrato: quien aún mande probabilidad o impacto recibe 400 en vez de que se ignoren en silencio.
+    if ('probabilidad' in entrada || 'impacto' in entrada) throw new ParametroInvalidoError('probabilidad');
     const esperada = versionEsperada(entrada.versionEsperada);
     return this.unidad.ejecutar(empresaId, async (c) => {
       const previo = await c.riesgos.obtener(id);
@@ -129,10 +144,10 @@ export class CambiarRiesgoUseCase {
         nuevo = previo.conCambios({
           ...(entrada.titulo !== undefined ? { titulo: entrada.titulo } : {}),
           ...(entrada.descripcion !== undefined ? { descripcion: entrada.descripcion } : {}),
-          ...(entrada.probabilidad !== undefined ? { probabilidad: entrada.probabilidad } : {}),
-          ...(entrada.impacto !== undefined ? { impacto: entrada.impacto } : {}),
           ...(entrada.decision !== undefined ? { decision: entrada.decision } : {}),
           ...(entrada.responsableId !== undefined ? { responsableId: entrada.responsableId } : {}),
+          ...(entrada.escenario !== undefined ? { escenario: entrada.escenario } : {}),
+          ...(entrada.proximaRevision !== undefined ? { proximaRevision: entrada.proximaRevision } : {}),
         });
       } catch (e) {
         return traducir(e);
@@ -140,7 +155,9 @@ export class CambiarRiesgoUseCase {
       // Sin cambios no hay escritura, versión nueva ni hecho de bitácora.
       if (nuevo === previo) return aDtoRiesgo(previo);
       if (!(await c.riesgos.actualizar(nuevo, usuarioId, this.reloj(), previo.version))) throw new ConflictoDeVersionError();
-      await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'riesgo.cambiado', resultado: 'ok', objeto: `riesgo:${nuevo.codigo}` });
+      await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'riesgo.cambiado', resultado: 'ok', objeto: `riesgo:${nuevo.codigo}`,
+        // Solo QUÉ campos cambiaron, nunca los valores.
+        despues: { titulo_cambiado: nuevo.titulo !== previo.titulo, descripcion_cambiada: nuevo.descripcion !== previo.descripcion, decision_cambiada: nuevo.decision !== previo.decision, responsable_cambiado: nuevo.responsableId !== previo.responsableId, escenario_cambiado: nuevo.escenario !== previo.escenario, proxima_revision_cambiada: nuevo.proximaRevision !== previo.proximaRevision } });
       return aDtoRiesgo(nuevo);
     });
   }
