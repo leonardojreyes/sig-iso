@@ -15,6 +15,7 @@
     "@sig/auditoria": "workspace:*",
     "@sig/autenticacion": "workspace:*",
     "@sig/autorizacion": "workspace:*",
+    "@sig/certificacion": "workspace:*",
     "@sig/db": "workspace:*",
     "@sig/normas-schema": "workspace:*",
     "@sig/tenancy": "workspace:*",
