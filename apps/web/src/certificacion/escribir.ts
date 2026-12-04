@@ -39,6 +39,8 @@ export type AvisoEscritura =
   | 'referencia_quitada'
   | 'riesgo_creado'
   | 'riesgo_retirado'
+  | 'riesgo_revaluado'
+  | 'riesgo_revisado'
   | 'vinculado'
   | 'desvinculado'
   | 'tratamiento_previsto'
@@ -119,6 +121,8 @@ const AVISOS: readonly string[] = [
   'referencia_quitada',
   'riesgo_creado',
   'riesgo_retirado',
+  'riesgo_revaluado',
+  'riesgo_revisado',
   'vinculado',
   'desvinculado',
   'tratamiento_previsto',
@@ -876,6 +880,40 @@ export const retirarRiesgo = (peticion: Request, entrada: Entrada): Promise<Resp
       return version === null ? null : { versionEsperada: version };
     },
   });
+
+const MOTIVOS_REVALUACION = ['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'];
+/** Lo común de revaluar y revisar: la versión vista y, solo si se escribieron, la nota y la próxima revisión. */
+const datosEvaluacion = (f: FormData): Record<string, unknown> | null => {
+  const version = versionRiesgo(f);
+  const nota = opcional(f, 'nota');
+  const proximaRevision = opcional(f, 'proximaRevision');
+  if (version === null || (nota !== null && nota.length > 500) || (proximaRevision !== null && !/^\d{4}-\d{2}-\d{2}$/.test(proximaRevision))) return null;
+  return { versionEsperada: version, ...(nota === null ? {} : { nota }), ...(proximaRevision === null ? {} : { proximaRevision }) };
+};
+const evaluar = (peticion: Request, entrada: Entrada, recurso: 'evaluaciones' | 'revisiones', exito: AvisoEscritura, cuerpo: Operacion['cuerpo']): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverARiesgo,
+    metodoApi: 'POST',
+    rutaApi: (f) => {
+      const id = idRiesgo(f);
+      return id ? `/riesgos/${id}/${recurso}` : null;
+    },
+    exito,
+    cuerpo,
+  });
+
+export const revaluarRiesgo = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  evaluar(peticion, entrada, 'evaluaciones', 'riesgo_revaluado', (f) => {
+    const datos = datosEvaluacion(f);
+    const probabilidad = unoACinco(f, 'probabilidad');
+    const impacto = unoACinco(f, 'impacto');
+    const motivo = campo(f, 'motivo');
+    if (datos === null || probabilidad === null || impacto === null || motivo === null || !MOTIVOS_REVALUACION.includes(motivo)) return null;
+    return { ...datos, probabilidad, impacto, motivo };
+  });
+
+export const revisarRiesgo = (peticion: Request, entrada: Entrada): Promise<Response> => evaluar(peticion, entrada, 'revisiones', 'riesgo_revisado', datosEvaluacion);
 
 const controlDeVinculo = (f: FormData): { controlId: string } | null => {
   const id = campo(f, 'controlId');

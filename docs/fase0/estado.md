@@ -2,10 +2,10 @@
 
 **Léelo primero al iniciar cualquier sesión.** Este bloque es el resumen; lo que sigue debajo es el historial detallado (no hace falta releerlo para trabajar).
 
-## Resumen (2026-11-25)
+## Resumen (2026-12-04)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 17 de 39 hechas** (fases 1 y 2 cerradas; fase 3 en curso: migración `0028`, dominio, casos de uso, contrato y API de evaluaciones e historial; falta la web, tarea 18). Rama `feature/gestion-riesgos-completa` (sin PR todavía). Migraciones usadas: `0026` (activos), `0027` (criterios) y `0028` (evaluaciones).
-- **Siguiente:** tarea 18 de 39 (fase 3 de 7: web para evaluar y revaluar, historial, marcas de revisión, «incompleto» y «migrada»; cierra el hito A con su PR). El hecho `evaluacion.migrada` lo deja `pnpm riesgos:registrar-migradas`, que se corre después de `pnpm db:migrate` (guía de ejecución). Luego el hito B (19 a 30) y el C (31 a 39).
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 18 de 39 hechas** (fases 1 a 3 cerradas: **hito A completo, falta su PR**). Rama `feature/gestion-riesgos-completa`. Migraciones usadas: `0026` (activos), `0027` (criterios) y `0028` (evaluaciones).
+- **Siguiente:** PR del hito A (antes, correr `pnpm web:verify-riesgos` con todo real y revisar las pantallas) y luego el hito B desde la tarea 19 de 39 (fase 4 de 7: plan de tratamiento). Después el C (31 a 39). Al actualizar una base con riesgos: `pnpm db:migrate` y `pnpm riesgos:registrar-migradas` (guía de ejecución).
 - **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29) y Auditoría interna (#31). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Pendiente del responsable:** decidir qué hacer con los PR #13, #14, #16, #17 y #25 (0.7, 0.8 y 0.9, fuera del MVP) y cerrar el #24 (ya entró en `main`); decisiones de producto de los «Límites conocidos» de los ADR 039 y 040.

@@ -6,6 +6,7 @@ import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 import { AvisoDeEscritura } from './aviso-escritura';
 import { MarcoApp } from './marco';
+import { MarcaRevision } from './riesgo-evaluaciones';
 
 /** Una persona de la empresa que puede responder por un riesgo (solo la ve quien administra). */
 export interface OpcionPersona {
@@ -30,7 +31,7 @@ export const InsigniaNivel = ({ nivel, probabilidad, impacto, puntaje }: { nivel
   <Badge tono={TONO_NIVEL[nivel]}>{es.riesgos.nivelDetalle(es.riesgos.niveles[nivel], probabilidad, impacto, puntaje)}</Badge>
 );
 
-const Opciones15 = () => (
+export const Opciones15 = () => (
   <>
     {[1, 2, 3, 4, 5].map((n) => (
       <option key={n} value={n}>
@@ -177,6 +178,7 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
               <tr>
                 <Th scope="col">{t.columnas.riesgo}</Th>
                 <Th scope="col">{t.columnas.nivel}</Th>
+                <Th scope="col">{t.columnas.revision}</Th>
                 <Th scope="col">{t.columnas.decision}</Th>
                 <Th scope="col">{t.columnas.tratamiento}</Th>
               </tr>
@@ -196,12 +198,14 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
                   <Td>
                     <InsigniaNivel nivel={r.nivel} probabilidad={r.probabilidad} impacto={r.impacto} puntaje={r.puntaje} />
                   </Td>
+                  <Td>{r.estado === 'vigente' ? <MarcaRevision estado={r.estadoRevision} fecha={r.proximaRevision} /> : t.revisionNoAplica}</Td>
                   <Td>{t.decisiones[r.decision]}</Td>
                   <Td>
                     <p className="text-sm text-fg">{t.tratamientoResumen(r.controles, r.tratamientosPrevistos)}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {r.estado === 'retirado' ? <Badge>{t.estadoRetirado}</Badge> : <Badge tono="success">{t.estadoVigente}</Badge>}
                       {r.sinTratamiento && <Badge tono="warning">{t.sinTratamiento}</Badge>}
+                      {r.estado === 'vigente' && r.incompleto && <Badge tono="warning">{t.incompleto}</Badge>}
                     </div>
                   </Td>
                 </tr>

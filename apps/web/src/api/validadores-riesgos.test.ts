@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validarAvisoRetiroRiesgo, validarRiesgoDetalle, validarRiesgos } from './validadores';
+import { validarAvisoRetiroRiesgo, validarRiesgoDetalle, validarRiesgos, validarEvaluacionesRiesgo } from './validadores';
 
 const R1 = 'eeeeeeee-1111-4111-8111-111111111111';
 const R2 = 'eeeeeeee-2222-4222-8222-222222222222';
@@ -87,4 +87,26 @@ describe('validarAvisoRetiroRiesgo', () => {
     ['un control repetido', aviso({ controlesSinMotivo: [{ libreriaCodigo: 'iso', idEstable: 'a27-5-1', titulo: 'x' }, { libreriaCodigo: 'iso', idEstable: 'a27-5-1', titulo: 'y' }] })],
     ['más de 500 controles', aviso({ controlesSinMotivo: Array.from({ length: 501 }, (_, i) => ({ libreriaCodigo: 'iso', idEstable: `a${i}`, titulo: 'x' })) })],
   ])('rechaza %s', (_n, cuerpo) => expect(validarAvisoRetiroRiesgo(cuerpo)).toBeNull());
+});
+
+describe('validarEvaluacionesRiesgo', () => {
+  const e = { id: 'ffffffff-1111-4111-8111-111111111111', numero: 1, tipo: 'inicial', probabilidad: 2, impacto: 5, puntaje: 10, nivel: 'alto', motivo: null, nota: null, criteriosVersion: null, migrada: true, creadoPor: '11111111-1111-4111-8111-1111111111a1', creadoEn: '2026-11-25T03:00:00.000Z' };
+  const e2 = { ...e, id: 'ffffffff-2222-4222-8222-222222222222', numero: 2, tipo: 'revaluacion', motivo: 'incidente', migrada: false };
+
+  it('acepta un historial con la forma del contrato', () => {
+    expect(validarEvaluacionesRiesgo([e, e2])).toEqual([e, e2]);
+  });
+
+  it.each([
+    ['no es una lista', { }],
+    ['sobra un campo', [{ ...e, empresaId: 'x' }]],
+    ['puntaje incoherente', [{ ...e, puntaje: 9 }]],
+    ['tipo desconocido', [{ ...e, tipo: 'otro' }]],
+    ['revaluación sin motivo', [{ ...e2, numero: 1, motivo: null }]],
+    ['motivo fuera de la lista', [{ ...e2, numero: 1, motivo: 'otro' }]],
+    ['fecha mal formada', [{ ...e, creadoEn: 'ayer' }]],
+    ['números desordenados', [e2, e]],
+  ])('rechaza: %s', (_n, cuerpo) => {
+    expect(validarEvaluacionesRiesgo(cuerpo)).toBeNull();
+  });
 });

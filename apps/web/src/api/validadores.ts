@@ -37,7 +37,7 @@ import type {
   MotivoDeclaracion,
   Riesgo,
   RiesgoDetalle,
-  RiesgoListado,
+  RiesgoListado, EvaluacionRiesgo,
 } from './tipos';
 import { UUID } from '../validacion/patrones';
 import type { Personas, PersonaDeLaEmpresa, SolicitudDeAcceso } from './tipos';
@@ -817,6 +817,27 @@ const riesgoValido = (r: Record<string, unknown>): boolean =>
   (r.proximaRevision === null || texto(r.proximaRevision, 10, FECHA)) &&
   r.incompleto === (r.escenario === null || r.responsableId === null) &&
   (r.decision !== 'retener' || r.responsableId !== null);
+
+const CAMPOS_EVALUACION = ['id', 'numero', 'tipo', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'motivo', 'nota', 'criteriosVersion', 'migrada', 'creadoPor', 'creadoEn'] as const;
+const TIPOS_EVALUACION: readonly string[] = ['inicial', 'revaluacion', 'revision', 'residual'];
+const MOTIVOS_REVALUACION: readonly string[] = ['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'];
+
+/** El historial de un riesgo: forma exacta, en orden de número, puntaje coherente y motivo en toda revaluación. */
+export const validarEvaluacionesRiesgo = (cuerpo: unknown): EvaluacionRiesgo[] | null => {
+  if (!Array.isArray(cuerpo) || cuerpo.length > 500) return null;
+  let anterior = 0;
+  for (const item of cuerpo) {
+    const e = objeto(item);
+    if (!e || !claves(e, CAMPOS_EVALUACION)) return null;
+    if (!texto(e.id, 36, UUID) || !entero(e.numero, anterior + 1) || e.numero > 500 || !enLista(e.tipo, TIPOS_EVALUACION)) return null;
+    if (!entero(e.probabilidad, 1) || e.probabilidad > 5 || !entero(e.impacto, 1) || e.impacto > 5 || e.puntaje !== e.probabilidad * e.impacto || !enLista(e.nivel, NIVELES_RIESGO)) return null;
+    if (!(e.motivo === null ? e.tipo !== 'revaluacion' : enLista(e.motivo, MOTIVOS_REVALUACION))) return null;
+    if (!(e.nota === null || texto(e.nota, 500)) || !(e.criteriosVersion === null || entero(e.criteriosVersion, 1))) return null;
+    if (typeof e.migrada !== 'boolean' || !texto(e.creadoPor, 36, UUID) || !texto(e.creadoEn, 40, FECHA_HORA)) return null;
+    anterior = e.numero;
+  }
+  return cuerpo as EvaluacionRiesgo[];
+};
 
 export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
   if (!Array.isArray(cuerpo) || cuerpo.length > 500) return null;

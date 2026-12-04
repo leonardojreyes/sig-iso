@@ -2,7 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import { cargarActivos, cargarActivosDeRiesgo } from '../../../../../../src/activos/cargar';
 import type { Activo } from '../../../../../../src/activos/tipos';
 import { crearDependencias } from '../../../../../../src/auth/dependencias';
-import { cargarAvisoRetiroRiesgo, cargarControles, cargarDiagnostico, cargarRiesgo } from '../../../../../../src/certificacion/cargar';
+import { cargarDirectorio } from '../../../../../../src/documentos/cargar';
+import { cargarAvisoRetiroRiesgo, cargarControles, cargarDiagnostico, cargarEvaluacionesRiesgo, cargarRiesgo } from '../../../../../../src/certificacion/cargar';
 import { leerAvisoEscritura } from '../../../../../../src/certificacion/escribir';
 import { contextoActual } from '../../../../../../src/marca/servidor';
 import { cargarPersonas } from '../../../../../../src/personas/cargar';
@@ -69,5 +70,10 @@ export default async function Page({
       if (todos.tipo === 'ok') activosDisponibles = todos.datos.filter((x) => x.estado === 'vigente');
     }
   }
-  return <PantallaRiesgoDetalle empresa={empresa} persona={persona} riesgo={r.datos} aviso={aviso} controlesDisponibles={controlesDisponibles} opcionesAnexo={opcionesAnexo} personas={personas} avisoEscritura={leerAvisoEscritura(parametros)} activosLigados={activosLigados} activosDisponibles={activosDisponibles} />;
+  // Historial y nombres de quienes evaluaron (los ve también quien solo consulta). Si fallan, la pantalla lo dice.
+  const ev = await cargarEvaluacionesRiesgo({ ...base, id });
+  if (ev.tipo === 'ingresar') redirect(retorno);
+  const dir = await cargarDirectorio(base);
+  if (dir.tipo === 'ingresar') redirect(retorno);
+  return <PantallaRiesgoDetalle evaluaciones={ev.tipo === 'ok' ? ev.datos : undefined} directorio={dir.tipo === 'ok' ? dir.datos : []} empresa={empresa} persona={persona} riesgo={r.datos} aviso={aviso} controlesDisponibles={controlesDisponibles} opcionesAnexo={opcionesAnexo} personas={personas} avisoEscritura={leerAvisoEscritura(parametros)} activosLigados={activosLigados} activosDisponibles={activosDisponibles} />;
 }

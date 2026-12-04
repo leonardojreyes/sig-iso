@@ -1,7 +1,7 @@
 import { render, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
-import type { AvisoRetiroRiesgo, RiesgoDetalle, RiesgoListado } from '../api/tipos';
+import type { AvisoRetiroRiesgo, EvaluacionRiesgo, RiesgoDetalle, RiesgoListado } from '../api/tipos';
 import { PantallaRiesgoDetalle } from './riesgo-detalle';
 import { PantallaRiesgos, type OpcionPersona } from './riesgos';
 
@@ -249,6 +249,67 @@ describe('accesibilidad tras la revisión del hito', () => {
       const d = container.querySelector(`#${id}`)?.getAttribute('aria-describedby');
       expect(d).toBe('nuevo-escala');
       expect(container.querySelector(`#${d}`)?.textContent).toContain('probabilidad por impacto');
+    }
+  });
+});
+
+const evaluacion = (o: Partial<EvaluacionRiesgo> = {}): EvaluacionRiesgo => ({
+  id: 'ffffffff-1111-4111-8111-111111111111', numero: 1, tipo: 'inicial', probabilidad: 2, impacto: 5, puntaje: 10, nivel: 'alto', motivo: null, nota: null, criteriosVersion: null, migrada: true, creadoPor: U, creadoEn: '2026-11-25T03:00:00.000Z', ...o,
+});
+const historial = (): EvaluacionRiesgo[] => [
+  evaluacion(),
+  evaluacion({ id: 'ffffffff-2222-4222-8222-222222222222', numero: 2, tipo: 'revaluacion', probabilidad: 3, impacto: 4, puntaje: 12, motivo: 'incidente', nota: 'Se perdió un equipo', criteriosVersion: 2, migrada: false, creadoPor: '99999999-9999-4999-8999-999999999999', creadoEn: '2026-12-01T15:00:00.000Z' }),
+];
+const conHistorial = { ...det, evaluaciones: historial(), directorio: personas };
+
+describe('evaluaciones y revisiones (ADR 038)', () => {
+  it('la lista marca con palabras la revisión vencida, la que vence pronto y el riesgo incompleto', () => {
+    const { container } = render(<PantallaRiesgos {...base} riesgos={[listado({ estadoRevision: 'vencida', proximaRevision: '2026-01-05' }), listado({ id: R2, codigo: 'R-002', estadoRevision: 'vence_pronto', proximaRevision: '2026-12-20', escenario: 'x', responsableId: U, incompleto: false })]} />);
+    for (const t of ['Revisión vencida', '2026-01-05', 'Vence en 30 días o menos', '2026-12-20']) expect(container.textContent, t).toContain(t);
+    expect(container.textContent?.split('Incompleto').length).toBe(2); // solo el primero
+    expect(container.textContent).toContain('Nivel vigente');
+  });
+
+  it('el historial es de solo lectura, dice quién y cuándo (hora de Ecuador) y marca la evaluación migrada', () => {
+    const { getByRole } = render(<PantallaRiesgoDetalle {...conHistorial} />);
+    const tabla = getByRole('region', { name: /Historial de evaluaciones/ });
+    for (const t of ['Inicial', 'Migrada', 'Revaluación', 'Incidente', 'Se perdió un equipo', 'Laura Mena', 'Persona no disponible', '2026-11-24', '2026-12-01', 'Criterios por omisión', 'versión 2', 'Alto (3 × 4 = 12)']) expect(tabla.textContent, t).toContain(t);
+    expect(tabla.querySelector('form, button, input')).toBeNull();
+  });
+
+  it('el administrador revalúa y registra revisiones con la versión que vio', () => {
+    const { container, getByRole } = render(<PantallaRiesgoDetalle {...conHistorial} />);
+    const revaluar = container.querySelector('form[action="/e/empresa-a/riesgos/revaluar"]') as HTMLFormElement;
+    expect([...revaluar.querySelectorAll('[name]')].map((e) => e.getAttribute('name')).sort()).toEqual(['impacto', 'motivo', 'nota', 'probabilidad', 'proximaRevision', 'riesgoId', 'version']);
+    expect((revaluar.querySelector('[name="motivo"]') as HTMLSelectElement).required).toBe(true);
+    expect((revaluar.querySelector('[name="probabilidad"]') as HTMLSelectElement).value).toBe('3');
+    const revisar = container.querySelector('form[action="/e/empresa-a/riesgos/revisar"]') as HTMLFormElement;
+    expect([...revisar.querySelectorAll('[name]')].map((e) => e.getAttribute('name')).sort()).toEqual(['nota', 'proximaRevision', 'riesgoId', 'version']);
+    expect(revisar.querySelector('[name="version"]')?.getAttribute('value')).toBe('2');
+    expect(getByRole('form', { name: 'Revaluar el riesgo' })).toBe(revaluar);
+  });
+
+  it('quien consulta y un riesgo retirado ven el historial sin formularios', () => {
+    for (const e of [<PantallaRiesgoDetalle key="a" {...conHistorial} persona={colaborador} />, <PantallaRiesgoDetalle key="b" {...conHistorial} riesgo={detalle({ estado: 'retirado' })} />]) {
+      const { container, unmount } = render(e);
+      expect(container.querySelector('form[action$="/revaluar"], form[action$="/revisar"]')).toBeNull();
+      expect(container.textContent).toContain('Historial de evaluaciones');
+      unmount();
+    }
+  });
+
+  it('dice la próxima revisión, avisa el riesgo incompleto y el historial que no se pudo cargar; sin violaciones de axe', async () => {
+    const estados = [
+      <PantallaRiesgoDetalle key="a" {...conHistorial} riesgo={detalle({ estadoRevision: 'vencida', proximaRevision: '2026-01-05' })} />,
+      <PantallaRiesgoDetalle key="b" {...det} />,
+      <PantallaRiesgoDetalle key="c" {...conHistorial} avisoEscritura="riesgo_revaluado" />,
+    ];
+    const textos = [['Revisión vencida', '2026-01-05', 'Este riesgo está incompleto'], ['No se pudo cargar el historial'], ['Riesgo revaluado']];
+    for (const [i, e] of estados.entries()) {
+      const { container, unmount } = render(e);
+      for (const t of textos[i]!) expect(container.textContent, t).toContain(t);
+      expect(await axe(container)).toHaveNoViolations();
+      unmount();
     }
   });
 });

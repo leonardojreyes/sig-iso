@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 17** (2026-11-25; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 18** (hito A completo, PR pendiente, 2026-12-04; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
@@ -44,7 +44,7 @@
 | 15  | ✅ Casos de uso: revaluar, registrar revisión sin cambio, cambiar riesgo sin probabilidad ni impacto (cambio incompatible); `riesgo.probabilidad/impacto` = análisis vigente en la misma transacción; bitácora `evaluacion.registrada`, `evaluacion.migrada` (actor de sistema), `riesgo.cambiado` ampliado                                                                                                 | 13, 14    |
 | 16  | ✅ Adaptadores y **prueba de coherencia** tras cada operación (vigente = última evaluación); carrera, rollback si falla la bitácora, aislamiento                                                                                                                                                                                                                                                            | 15        |
 | 17  | ✅ Contrato y API: `/riesgos/{id}/evaluaciones`, `PUT /riesgos/{id}` sin probabilidad ni impacto, `retener`; guarda de privacidad; tipos; conformidad; ajustar `web:verify-riesgos` y `web:verify-declaracion` al contrato                                                                                                                                                                                  | 16        |
-| 18  | Web: evaluar y revaluar desde el detalle, historial de solo lectura, marcas de revisión en la lista, «incompleto» para riesgos viejos, «migrada» visible; textos es-EC; axe. **Cierre del hito A:** PR                                                                                                                                                                                                   | 17, 8, 12 |
+| 18  | ✅ Web: evaluar y revaluar desde el detalle, historial de solo lectura, marcas de revisión en la lista, «incompleto» para riesgos viejos, «migrada» visible; textos es-EC; axe. **Cierre del hito A:** PR                                                                                                                                                                                                   | 17, 8, 12 |
 
 ## Fase 4 — Acciones y plan de tratamiento (hito B)
 

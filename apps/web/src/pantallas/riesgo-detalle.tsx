@@ -1,11 +1,12 @@
 import { Alert, Badge, Button, Card, CardTitle, Label, Select } from '@sig/ui';
 import type { Activo } from '../activos/tipos';
-import type { AvisoRetiroRiesgo, Rol, RiesgoDetalle } from '../api/tipos';
+import type { AvisoRetiroRiesgo, EvaluacionRiesgo, Rol, RiesgoDetalle } from '../api/tipos';
 import type { AvisoEscritura } from '../certificacion/escribir';
 import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 import { AvisoDeEscritura } from './aviso-escritura';
 import { MarcoApp } from './marco';
+import { FormulariosEvaluacion, HistorialEvaluaciones, MarcaRevision } from './riesgo-evaluaciones';
 import { CamposRiesgo, InsigniaNivel, type OpcionPersona } from './riesgos';
 
 /** Un control vigente de la empresa con el que se puede vincular el riesgo. */
@@ -35,9 +36,13 @@ export interface PropsRiesgoDetalle {
   readonly activosLigados?: readonly Activo[];
   /** Activos vigentes que se pueden ligar (solo quien administra). */
   readonly activosDisponibles?: readonly Activo[];
+  /** Historial de evaluaciones; ausente = no se pudo cargar. */
+  readonly evaluaciones?: readonly EvaluacionRiesgo[];
+  /** Nombres de las personas de la empresa, para decir quién evaluó. */
+  readonly directorio?: readonly OpcionPersona[];
 }
 
-export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, controlesDisponibles, opcionesAnexo, personas, avisoEscritura = null, activosLigados, activosDisponibles = [] }: PropsRiesgoDetalle) => {
+export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, controlesDisponibles, opcionesAnexo, personas, avisoEscritura = null, activosLigados, activosDisponibles = [], evaluaciones, directorio = [] }: PropsRiesgoDetalle) => {
   const t = es.riesgos;
   const puedeGestionar = persona.roles.includes('administrador_sig');
   const editable = puedeGestionar && riesgo.estado === 'vigente';
@@ -63,10 +68,18 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
         <InsigniaNivel nivel={riesgo.nivel} probabilidad={riesgo.probabilidad} impacto={riesgo.impacto} puntaje={riesgo.puntaje} />
         <Badge tono="info">{t.decisiones[riesgo.decision]}</Badge>
         {riesgo.estado === 'vigente' ? <Badge tono="success">{t.estadoVigente}</Badge> : <Badge>{t.estadoRetirado}</Badge>}
+        {riesgo.estado === 'vigente' && <MarcaRevision estado={riesgo.estadoRevision} fecha={riesgo.proximaRevision} />}
       </div>
       <AvisoDeEscritura aviso={avisoEscritura} />
       {riesgo.estado === 'retirado' && <p className="mb-4 text-sm text-fg-muted">{t.retiradoAviso}</p>}
       {!puedeGestionar && <p className="mb-4 text-sm text-fg-muted">{t.soloLectura}</p>}
+      {riesgo.estado === 'vigente' && riesgo.incompleto && (
+        <div className="mb-4 max-w-3xl">
+          <Alert anunciar={false} tono="warning" titulo={t.incompletoTitulo}>
+            {t.incompletoDetalle}
+          </Alert>
+        </div>
+      )}
       {riesgo.descripcion && <p className="mb-4 max-w-3xl text-fg">{riesgo.descripcion}</p>}
 
       <div className="flex flex-col gap-6">
@@ -85,6 +98,9 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
             </form>
           </Card>
         )}
+
+        {editable && <FormulariosEvaluacion empresa={empresa} riesgo={riesgo} />}
+        <HistorialEvaluaciones evaluaciones={evaluaciones} directorio={directorio} />
 
         <Card aria-labelledby="controles-riesgo">
           <CardTitle id="controles-riesgo">{t.controlesTitulo}</CardTitle>

@@ -394,6 +394,25 @@ export interface Riesgo {
   readonly incompleto: boolean;
 }
 export type EstadoRevisionRiesgo = 'sin_fecha' | 'vencida' | 'vence_pronto' | 'al_dia';
+export type TipoEvaluacionRiesgo = 'inicial' | 'revaluacion' | 'revision' | 'residual';
+export type MotivoRevaluacion = 'periodica' | 'cambio_significativo' | 'incidente' | 'cambio_criterios_contexto';
+/** Una evaluación del historial de un riesgo (ADR 038): solo se lee. */
+export interface EvaluacionRiesgo {
+  readonly id: string;
+  readonly numero: number;
+  readonly tipo: TipoEvaluacionRiesgo;
+  readonly probabilidad: number;
+  readonly impacto: number;
+  readonly puntaje: number;
+  readonly nivel: NivelRiesgo;
+  readonly motivo: MotivoRevaluacion | null;
+  readonly nota: string | null;
+  /** Nula = escala por omisión de la herramienta. */
+  readonly criteriosVersion: number | null;
+  readonly migrada: boolean;
+  readonly creadoPor: string;
+  readonly creadoEn: string;
+}
 /** Un riesgo de la lista, con cuánto tratamiento tiene. */
 export interface RiesgoListado extends Riesgo {
   readonly estadoRevision: EstadoRevisionRiesgo;

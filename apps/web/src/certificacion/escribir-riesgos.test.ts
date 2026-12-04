@@ -5,7 +5,7 @@ import { AlmacenAcceso } from '../auth/almacen-acceso';
 import { leerConfiguracion } from '../auth/configuracion';
 import type { ResultadoCallback } from '../auth/flujo';
 import { crearServicioSesion } from '../auth/sesion';
-import { cambiarRiesgo, crearRiesgo, desvincularRiesgoControl, preverTratamientoRiesgo, quitarTratamientoRiesgo, retirarRiesgo, vincularRiesgoControl } from './escribir';
+import { cambiarRiesgo, crearRiesgo, desvincularRiesgoControl, preverTratamientoRiesgo, quitarTratamientoRiesgo, retirarRiesgo, revaluarRiesgo, revisarRiesgo, vincularRiesgoControl } from './escribir';
 
 // Riesgos y sus vínculos desde la web (ADR 037): la web no decide nada; reenvía a la API con el token y una lista cerrada de campos.
 const config = leerConfiguracion({ OIDC_CLIENT_SECRET: randomBytes(18).toString('base64url'), SESSION_SEALING_KEY: randomBytes(32).toString('base64url') });
@@ -180,5 +180,47 @@ describe('escrituras de riesgos y vínculos desde la web', () => {
     const { enviar } = await montar(409);
     const r = await enviar(cambiarRiesgo, 'cambiar', { riesgoId: '../../admin', version: '1', ...nuevo });
     expect(destino(r).pathname).toBe('/e/empresa-a/riesgos'); // vuelve a la lista, no a una ruta armada con lo recibido
+  });
+});
+
+describe('evaluaciones de un riesgo desde la web (ADR 038)', () => {
+  const revaluacion = { riesgoId: RIESGO, version: '2', probabilidad: '4', impacto: '5', motivo: 'incidente', nota: '  Se perdió uno  ', proximaRevision: '2027-02-01' };
+
+  it('revaluar reenvía SOLO los campos conocidos y vuelve al detalle', async () => {
+    const { enviar, llamadas } = await montar(201);
+    const r = await enviar(revaluarRiesgo, 'revaluar', { ...revaluacion, empresaId: 'otra', nivel: 'bajo', tipo: 'residual' });
+    expect(destino(r).pathname).toBe(`/e/empresa-a/riesgos/${RIESGO}`);
+    expect(aviso(r)).toBe('riesgo_revaluado');
+    expect(llamadas).toEqual([{ metodo: 'POST', ruta: `/riesgos/${RIESGO}/evaluaciones`, autorizacion: 'Bearer acceso-inicial', cuerpo: { versionEsperada: 2, probabilidad: 4, impacto: 5, motivo: 'incidente', nota: 'Se perdió uno', proximaRevision: '2027-02-01' } }]);
+  });
+
+  it('revisar sin cambio: sin nota ni fecha se envía solo la versión', async () => {
+    const { enviar, llamadas } = await montar(201);
+    const r = await enviar(revisarRiesgo, 'revisar', { riesgoId: RIESGO, version: '3', nota: '  ', proximaRevision: '', probabilidad: '1' });
+    expect(aviso(r)).toBe('riesgo_revisado');
+    expect(llamadas[0]).toMatchObject({ ruta: `/riesgos/${RIESGO}/revisiones`, cuerpo: { versionEsperada: 3 } });
+    expect(Object.keys(llamadas[0]!.cuerpo as object)).toEqual(['versionEsperada']);
+  });
+
+  it.each([
+    ['sin motivo', { motivo: '' }],
+    ['motivo fuera de la lista', { motivo: 'otro' }],
+    ['probabilidad fuera de rango', { probabilidad: '6' }],
+    ['versión ausente', { version: '' }],
+    ['riesgo que no es un UUID', { riesgoId: 'x' }],
+    ['nota demasiado larga', { nota: 'a'.repeat(501) }],
+    ['fecha mal escrita', { proximaRevision: '01/02/2027' }],
+  ])('revaluar con %s no llega a la API', async (_n, cambio) => {
+    const { enviar, llamadas } = await montar(201);
+    expect(aviso(await enviar(revaluarRiesgo, 'revaluar', { ...revaluacion, ...cambio }))).toBe('no_valido');
+    expect(llamadas).toEqual([]);
+  });
+
+  it('un Origin ajeno o un GET no escriben, y un 409 se avisa como conflicto', async () => {
+    const { enviar, llamadas } = await montar(409);
+    expect((await enviar(revaluarRiesgo, 'revaluar', revaluacion, { origen: 'https://otro.example' })).status).toBe(403);
+    expect((await enviar(revisarRiesgo, 'revisar', revaluacion, { metodo: 'GET' })).status).toBe(405);
+    expect(llamadas).toEqual([]);
+    expect(aviso(await enviar(revaluarRiesgo, 'revaluar', revaluacion))).toBe('conflicto');
   });
 });
