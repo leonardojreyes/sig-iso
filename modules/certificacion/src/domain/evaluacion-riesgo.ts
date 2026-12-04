@@ -12,12 +12,11 @@ export const NOTA_EVALUACION_MAX = 500;
 export const TIPOS_EVALUACION = Object.freeze(['inicial', 'revaluacion', 'revision', 'residual'] as const);
 export type TipoEvaluacionRiesgo = (typeof TIPOS_EVALUACION)[number];
 
-/** Por qué se revalúa. «Tras el tratamiento» y «cambio de criterios o de contexto» son motivos como los demás. */
+/** Por qué se revalúa el análisis. Lo que queda tras tratar no es un motivo: se registra como residual (plan, ajuste 3). */
 export const MOTIVOS_REVALUACION = Object.freeze([
   'periodica',
   'cambio_significativo',
   'incidente',
-  'tras_tratamiento',
   'cambio_criterios_contexto',
 ] as const);
 export type MotivoRevaluacion = (typeof MOTIVOS_REVALUACION)[number];

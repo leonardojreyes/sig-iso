@@ -41,8 +41,10 @@ const Opciones15 = () => (
 );
 
 /** Los campos de un riesgo, para crearlo o cambiarlo. `id` distingue los formularios de la misma página. */
-export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: readonly OpcionPersona[]; valores?: { titulo: string; descripcion: string | null; probabilidad: number; impacto: number; decision: string; responsableId: string | null } }) => {
+export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: readonly OpcionPersona[]; valores?: { titulo: string; descripcion: string | null; escenario: string | null; decision: string; responsableId: string | null } }) => {
   const t = es.riesgos;
+  // Sin valores = riesgo nuevo: pide el análisis inicial y exige escenario y responsable. Al cambiar, el análisis se revalúa aparte.
+  const nuevo = valores === undefined;
   const actual = valores?.responsableId ?? '';
   const hayActual = actual === '' || personas.some((p) => p.id === actual);
   return (
@@ -58,18 +60,29 @@ export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: 
           {t.descripcionAyuda} {t.advertencia}
         </p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-probabilidad`}>{t.probabilidad}</Label>
-        <Select id={`${id}-probabilidad`} name="probabilidad" required aria-describedby={`${id}-escala`} defaultValue={String(valores?.probabilidad ?? 3)}>
-          <Opciones15 />
-        </Select>
+      <div className="flex flex-col gap-1.5 md:col-span-3">
+        <Label htmlFor={`${id}-escenario`}>{t.escenario}</Label>
+        <Textarea id={`${id}-escenario`} name="escenario" required={nuevo} maxLength={500} defaultValue={valores?.escenario ?? ''} aria-describedby={`${id}-escenario-ayuda`} className="min-h-20" />
+        <p id={`${id}-escenario-ayuda`} className="text-sm text-fg-muted">
+          {t.escenarioAyuda}
+        </p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-impacto`}>{t.impacto}</Label>
-        <Select id={`${id}-impacto`} name="impacto" required aria-describedby={`${id}-escala`} defaultValue={String(valores?.impacto ?? 3)}>
-          <Opciones15 />
-        </Select>
-      </div>
+      {nuevo && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-probabilidad`}>{t.probabilidad}</Label>
+            <Select id={`${id}-probabilidad`} name="probabilidad" required aria-describedby={`${id}-escala`} defaultValue="3">
+              <Opciones15 />
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-impacto`}>{t.impacto}</Label>
+            <Select id={`${id}-impacto`} name="impacto" required aria-describedby={`${id}-escala`} defaultValue="3">
+              <Opciones15 />
+            </Select>
+          </div>
+        </>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-decision`}>{t.decision}</Label>
         <Select id={`${id}-decision`} name="decision" required defaultValue={valores?.decision ?? 'mitigar'}>
@@ -82,8 +95,10 @@ export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: 
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-responsable`}>{t.responsable}</Label>
-        <Select id={`${id}-responsable`} name="responsableId" defaultValue={actual} aria-describedby={`${id}-responsable-ayuda`}>
-          <option value="">{t.sinResponsable}</option>
+        <Select id={`${id}-responsable`} name="responsableId" required={nuevo} defaultValue={actual} aria-describedby={`${id}-responsable-ayuda`}>
+          <option value="" disabled={nuevo}>
+            {nuevo ? t.elegirResponsable : t.sinResponsable}
+          </option>
           {!hayActual && <option value={actual}>{t.sinResponsableAsignado}</option>}
           {personas.map((p) => (
             <option key={p.id} value={p.id}>

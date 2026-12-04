@@ -77,7 +77,6 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
               <input type="hidden" name="riesgoId" value={riesgo.id} />
               <input type="hidden" name="version" value={riesgo.version} />
               <CamposRiesgo id="cambiar" personas={personas} valores={riesgo} />
-              <p id="cambiar-escala" className="text-sm text-fg-muted md:col-span-3">{t.escalaAyuda}</p>
               <div className="md:col-span-3">
                 <Button type="submit" aria-label={t.guardarAria(riesgo.codigo)}>
                   {t.guardar}

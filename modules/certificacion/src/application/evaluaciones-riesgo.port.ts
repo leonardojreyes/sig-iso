@@ -15,6 +15,8 @@ export interface EvaluacionRiesgoRepositoryPort {
   listar(riesgoId: string): Promise<readonly EvaluacionRiesgo[]>;
   /** Agrega una evaluación. Falso si ya existe ese número para el riesgo (otra persona evaluó entre la lectura y la escritura). */
   agregar(evaluacion: EvaluacionRiesgo): Promise<boolean>;
+  /** Cuándo fue la última evaluación no residual de cada riesgo de la empresa (para derivar la próxima revisión de los que no la tienen). */
+  ultimasFechas(): Promise<ReadonlyMap<string, Date>>;
   /** Evaluaciones migradas que aún no dejaron su hecho en la bitácora, en orden de código y número. */
   migradasSinHecho(): Promise<readonly EvaluacionMigradaPendiente[]>;
 }

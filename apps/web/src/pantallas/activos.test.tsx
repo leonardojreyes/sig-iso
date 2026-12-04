@@ -111,7 +111,7 @@ describe('PantallaActivoDetalle', () => {
 });
 
 describe('activos en el detalle del riesgo', () => {
-  const riesgo: RiesgoDetalle = { id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: null, probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', version: 1, controles: [], tratamientosPrevistos: [] };
+  const riesgo: RiesgoDetalle = { id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: null, probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', escenario: null, proximaRevision: null, incompleto: true, estadoRevision: 'sin_fecha', version: 1, controles: [], tratamientosPrevistos: [] };
   const props = { empresa, persona: admin, riesgo, aviso: null, controlesDisponibles: [], opcionesAnexo: [], personas: [] };
   const sencillo = (o: Partial<ActivoListado> = {}) => {
     const a: Record<string, unknown> = { ...activo(o) };

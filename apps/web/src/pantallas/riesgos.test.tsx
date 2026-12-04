@@ -16,7 +16,7 @@ const U = '11111111-1111-4111-8111-1111111111a1';
 const personas: OpcionPersona[] = [{ id: U, nombre: 'Laura Mena' }];
 
 const listado = (o: Partial<RiesgoListado> = {}): RiesgoListado => ({
-  id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: 'Robo o extravío.', probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', version: 2,
+  id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: 'Robo o extravío.', probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', version: 2, escenario: 'Robo en un viaje', proximaRevision: '2027-11-17', incompleto: true, estadoRevision: 'al_dia',
   controles: 1, tratamientosPrevistos: 0, sinTratamiento: false, ...o,
 });
 const lista = (): RiesgoListado[] => [
@@ -68,7 +68,7 @@ describe('PantallaRiesgos', () => {
     expect(form).not.toBeNull();
     expect(form?.getAttribute('method')).toBe('post');
     const dentro = within(form as HTMLElement);
-    for (const n of ['Título', 'Descripción', 'Probabilidad (1 a 5)', 'Impacto (1 a 5)', 'Decisión de tratamiento', 'Responsable']) expect(dentro.getByLabelText(n), n).toBeTruthy();
+    for (const n of ['Título', 'Descripción', 'Escenario', 'Probabilidad (1 a 5)', 'Impacto (1 a 5)', 'Decisión de tratamiento', 'Responsable']) expect(dentro.getByLabelText(n), n).toBeTruthy();
     expect(a.container.textContent).toContain('probabilidad por impacto');
     a.unmount();
     const b = render(<PantallaRiesgos {...base} persona={colaborador} />);
@@ -79,18 +79,20 @@ describe('PantallaRiesgos', () => {
   it('el formulario no tiene campos de empresa, nivel, código ni estado: los decide el sistema', () => {
     const { container } = render(<PantallaRiesgos {...base} />);
     const nombres = [...container.querySelectorAll('form[action$="/riesgos/crear"] [name]')].map((e) => e.getAttribute('name'));
-    expect(nombres.sort()).toEqual(['decision', 'descripcion', 'impacto', 'probabilidad', 'responsableId', 'titulo']);
+    expect(nombres.sort()).toEqual(['decision', 'descripcion', 'escenario', 'impacto', 'probabilidad', 'responsableId', 'titulo']);
   });
 
   it('avisa que los textos no deben llevar datos personales ni texto de las normas', () => {
     expect(render(<PantallaRiesgos {...base} />).container.textContent).toContain('No escriba datos personales ni texto de las normas');
   });
 
-  it('la lista de responsables trae «Sin responsable» y las personas; la decisión «Aceptar» explica por qué se pide responsable', () => {
+  it('un riesgo nuevo exige escenario y responsable: ambos campos son obligatorios', () => {
     const { container } = render(<PantallaRiesgos {...base} />);
     const sel = container.querySelector('#nuevo-responsable') as HTMLSelectElement;
-    expect([...sel.options].map((o) => o.textContent)).toEqual(['Sin responsable', 'Laura Mena']);
-    expect(container.textContent).toContain('Obligatorio si la decisión es «Aceptar»');
+    expect([...sel.options].map((o) => o.textContent)).toEqual(['Elija una persona', 'Laura Mena']);
+    expect(sel.required).toBe(true);
+    expect((container.querySelector('#nuevo-escenario') as HTMLTextAreaElement).required).toBe(true);
+    expect(container.textContent).toContain('responde por el riesgo');
   });
 
   it('sin riesgos muestra el estado vacío según el rol', () => {
@@ -160,6 +162,14 @@ describe('PantallaRiesgoDetalle', () => {
     expect([...controles.options].map((o) => o.value).filter(Boolean)).toEqual(['cccccccc-3333-4333-8333-333333333333']); // C-001 ya lo trata
     const previstos = container.querySelector('#prever-entrada') as HTMLSelectElement;
     expect([...previstos.options].map((o) => o.value).filter(Boolean)).toEqual(['iso-27001-2022-anexo-a|a27-5-2']); // a27-5-1 ya está previsto
+  });
+
+  it('el formulario de cambio no pide probabilidad ni impacto (se revalúa) y no obliga a completar un riesgo anterior', () => {
+    const { container } = render(<PantallaRiesgoDetalle {...det} riesgo={detalle({ escenario: null })} />);
+    const nombres = [...container.querySelectorAll('form[action$="/riesgos/cambiar"] [name]')].map((e) => e.getAttribute('name'));
+    expect(nombres.sort()).toEqual(['decision', 'descripcion', 'escenario', 'responsableId', 'riesgoId', 'titulo', 'version']);
+    expect((container.querySelector('#cambiar-escenario') as HTMLTextAreaElement).required).toBe(false);
+    expect((container.querySelector('#cambiar-responsable') as HTMLSelectElement).required).toBe(false);
   });
 
   it('los formularios llevan el riesgo y la versión que se vio, y nunca la empresa', () => {

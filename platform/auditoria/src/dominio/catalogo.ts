@@ -291,7 +291,7 @@ export const CATALOGO: Readonly<Record<AccionBitacora, DefinicionAccion>> = {
     empresa: 'obligatoria',
     resultados: ['ok'],
     objeto: 'obligatorio',
-    despues: { tipo: { estado: ['inicial', 'revaluacion', 'revision'] }, motivo: { estado: ['periodica', 'cambio_significativo', 'incidente', 'tras_tratamiento', 'cambio_criterios_contexto'] } },
+    despues: { tipo: { estado: ['inicial', 'revaluacion', 'revision'] }, motivo: { estado: ['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'] } },
   },
   'evaluacion.migrada': { ...nada, actores: ['sistema'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   'proceso.creado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },

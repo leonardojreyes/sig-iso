@@ -869,7 +869,7 @@ export interface paths {
         put?: never;
         /**
          * Crea un riesgo de la empresa
-         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía; el análisis queda como la primera evaluación del historial. El escenario y el responsable son obligatorios. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
          */
         post: operations["crearRiesgo"];
         delete?: never;
@@ -892,10 +892,54 @@ export interface paths {
         get: operations["obtenerRiesgo"];
         /**
          * Cambia un riesgo vigente
-         * @description Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción o el responsable. Orden de evaluación: 401, 403, 400, 404, 409.
+         * @description La probabilidad y el impacto no se cambian aquí (400 si se envían): se revalúa en `/riesgos/{id}/evaluaciones`. Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción, el responsable o la próxima revisión. Orden de evaluación: 401, 403, 400, 404, 409.
          */
         put: operations["cambiarRiesgo"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/evaluaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de evaluaciones de un riesgo
+         * @description De la primera a la última. Es de solo lectura: una evaluación no se cambia ni se borra. Un riesgo de otra empresa responde 404. Orden de evaluación: 401, 403, 400, 404.
+         */
+        get: operations["listarEvaluacionesRiesgo"];
+        put?: never;
+        /**
+         * Revalúa un riesgo vigente
+         * @description Registra un análisis nuevo con su motivo; pasa a ser el vigente. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. La nota es texto de la empresa: sin datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["revaluarRiesgo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/revisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra una revisión sin cambio del análisis
+         * @description Deja quién revisó y cuándo, con la probabilidad y el impacto vigentes, y fija la próxima revisión. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["revisarRiesgo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2898,6 +2942,15 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description Fecha guardada de la próxima revisión; nula si el riesgo aún no la tiene.
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
         };
         RiesgoListado: {
             /** Format: uuid */
@@ -2914,6 +2967,16 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
+            estadoRevision: components["schemas"]["EstadoRevisionRiesgo"];
             /** @description Controles VIGENTES de la empresa que lo tratan. */
             controles: number;
             /** @description Controles del Anexo A vinculados directo. */
@@ -2949,6 +3012,16 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
+            estadoRevision: components["schemas"]["EstadoRevisionRiesgo"];
             /** @description Controles de la empresa que lo tratan; los retirados se marcan y el vínculo se conserva. */
             controles: components["schemas"]["ControlDeRiesgo"][];
             tratamientosPrevistos: components["schemas"]["TratamientoPrevisto"][];
@@ -2959,18 +3032,88 @@ export interface components {
             probabilidad: number;
             impacto: number;
             decision: components["schemas"]["DecisionTratamiento"];
-            /** Format: uuid */
-            responsableId?: string | null;
+            /**
+             * Format: uuid
+             * @description Persona de la empresa que responde por el riesgo; obligatoria en un riesgo nuevo.
+             */
+            responsableId: string;
+            escenario: string;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
         };
         RiesgoCambios: {
             versionEsperada: number;
+            escenario?: string;
+            /** Format: date */
+            proximaRevision?: string | null;
             titulo?: string;
             descripcion?: string | null;
-            probabilidad?: number;
-            impacto?: number;
             decision?: components["schemas"]["DecisionTratamiento"];
             /** Format: uuid */
             responsableId?: string | null;
+        };
+        /**
+         * @description «revision» es una revisión sin cambio del análisis. «residual» se usará con el plan de tratamiento.
+         * @enum {string}
+         */
+        TipoEvaluacionRiesgo: "inicial" | "revaluacion" | "revision" | "residual";
+        /** @enum {string} */
+        MotivoRevaluacion: "periodica" | "cambio_significativo" | "incidente" | "cambio_criterios_contexto";
+        /**
+         * @description «vencida» si la fecha ya pasó y «vence_pronto» si es hoy o en los próximos 30 días (fecha de Ecuador).
+         * @enum {string}
+         */
+        EstadoRevisionRiesgo: "sin_fecha" | "vencida" | "vence_pronto" | "al_dia";
+        EvaluacionRiesgo: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
+            tipo: components["schemas"]["TipoEvaluacionRiesgo"];
+            probabilidad: number;
+            impacto: number;
+            puntaje: number;
+            nivel: components["schemas"]["NivelRiesgo"];
+            /** @enum {string|null} */
+            motivo: "periodica" | "cambio_significativo" | "incidente" | "cambio_criterios_contexto" | null;
+            nota: string | null;
+            /** @description Versión de criterios con que se evaluó; nula = escala por omisión de la herramienta. */
+            criteriosVersion: number | null;
+            /** @description Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva. */
+            migrada: boolean;
+            /** Format: uuid */
+            creadoPor: string;
+            /** Format: date-time */
+            creadoEn: string;
+        };
+        RevaluacionEntrada: {
+            versionEsperada: number;
+            probabilidad: number;
+            impacto: number;
+            motivo: components["schemas"]["MotivoRevaluacion"];
+            nota?: string | null;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
+        };
+        RevisionEntrada: {
+            versionEsperada: number;
+            nota?: string | null;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
+        };
+        RiesgoEvaluado: {
+            riesgo: components["schemas"]["Riesgo"];
+            evaluacion: components["schemas"]["EvaluacionRiesgo"];
+            /** Format: date */
+            proximaRevision: string;
         };
         RiesgoVersion: {
             versionEsperada: number;
@@ -5736,6 +5879,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Riesgo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    listarEvaluacionesRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las evaluaciones del riesgo. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluacionRiesgo"][];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    revaluarRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevaluacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description El riesgo con su análisis vigente y la evaluación registrada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiesgoEvaluado"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    revisarRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionEntrada"];
+            };
+        };
+        responses: {
+            /** @description El riesgo con su análisis vigente y la evaluación registrada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiesgoEvaluado"];
                 };
             };
             400: components["responses"]["ParametrosInvalidos"];

@@ -54,7 +54,7 @@ describe.skipIf(!hayBase)('activos sobre PostgreSQL real', () => {
   const crearRiesgo = () => new CrearRiesgoUseCase(unidad(), permitir, reloj, nuevoId);
   const retirarRiesgo = () => new RetirarRiesgoUseCase(unidad(), permitir, reloj);
   const activo = { nombre: 'NOMBRE-ACTIVO Base de clientes', descripcion: 'DESCRIPCION-PRIVADA', tipo: 'informacion' as const, clasificacion: 'confidencial' as const, responsableId: UA2 };
-  const riesgo = { titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+  const riesgo = { titulo: 'Pérdida de portátiles', escenario: 'Robo en un viaje', responsableId: UA, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 
   const TABLAS = ['riesgo_activo', 'activo', 'riesgo_entrada', 'riesgo_control', 'riesgo_evaluacion', 'riesgo'];
   const limpiar = async (id: typeof A) => {

@@ -1,5 +1,5 @@
 import { ErrorCertificacion } from '../domain/errores.js';
-import { EvaluacionRiesgo, proximaRevisionPorOmision } from '../domain/evaluacion-riesgo.js';
+import { EvaluacionRiesgo, estadoDeRevisionRiesgo, proximaRevisionPorOmision, type EstadoRevisionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { hoyEnEcuador } from '../domain/fechas.js';
 import { codigoDeRiesgo, Riesgo, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from '../domain/riesgo.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
@@ -32,7 +32,24 @@ export interface RiesgoDto {
   readonly responsableId: string | null;
   readonly estado: EstadoRiesgo;
   readonly version: number;
+  /** Nulo solo en riesgos anteriores a la migración 0028. */
+  readonly escenario: string | null;
+  /** La fecha guardada; en la lista y el detalle, la efectiva (ver `conRevision`). */
+  readonly proximaRevision: string | null;
+  /** Falta el escenario o el responsable. */
+  readonly incompleto: boolean;
 }
+
+export interface RevisionDeRiesgoDto {
+  readonly proximaRevision: string | null;
+  readonly estadoRevision: EstadoRevisionRiesgo;
+}
+
+/** Fecha efectiva de la próxima revisión (la guardada o un año tras la última evaluación) y su marca, con la fecha de Ecuador. */
+const conRevision = (r: Riesgo, ultima: Date | undefined, ahora: Date): RevisionDeRiesgoDto => {
+  const proximaRevision = r.proximaRevision ?? (ultima ? proximaRevisionPorOmision(hoyEnEcuador(ultima)) : null);
+  return { proximaRevision, estadoRevision: estadoDeRevisionRiesgo(proximaRevision, hoyEnEcuador(ahora)) };
+};
 
 export const aDtoRiesgo = (r: Riesgo): RiesgoDto => ({
   id: r.id,
@@ -47,6 +64,9 @@ export const aDtoRiesgo = (r: Riesgo): RiesgoDto => ({
   responsableId: r.responsableId,
   estado: r.estado,
   version: r.version,
+  escenario: r.escenario,
+  proximaRevision: r.proximaRevision,
+  incompleto: r.incompleto,
 });
 
 const versionEsperada = (v: unknown): number => {
@@ -71,7 +91,7 @@ export interface DatosRiesgoEntrada {
   readonly impacto: number;
   readonly decision: DecisionTratamiento;
   readonly responsableId?: string | null;
-  /** Qué puede pasar y con qué consecuencia (obligatorio desde la tarea 17, cuando el contrato lo pida; ver `Riesgo.nuevo`). */
+  /** Qué puede pasar y con qué consecuencia; obligatorio en un riesgo nuevo, igual que el responsable (`Riesgo.nuevo`). */
   readonly escenario?: string | null;
   /** Por omisión, un año después de hoy (fecha de Ecuador). */
   readonly proximaRevision?: string | null;
@@ -90,7 +110,7 @@ export class CrearRiesgoUseCase {
     // Se valida con un código provisional para responder 400 antes de tocar la base; el definitivo sale del siguiente número.
     const armar = (codigo: string): Riesgo => {
       try {
-        return Riesgo.crear({ id, empresaId, codigo, titulo: entrada.titulo, descripcion: entrada.descripcion, probabilidad: entrada.probabilidad, impacto: entrada.impacto, decision: entrada.decision, responsableId: entrada.responsableId, escenario: entrada.escenario, proximaRevision });
+        return Riesgo.nuevo({ id, empresaId, codigo, titulo: entrada.titulo, descripcion: entrada.descripcion, probabilidad: entrada.probabilidad, impacto: entrada.impacto, decision: entrada.decision, responsableId: entrada.responsableId, escenario: entrada.escenario, proximaRevision });
       } catch (e) {
         return traducir(e);
       }
@@ -193,7 +213,7 @@ export class RetirarRiesgoUseCase {
 }
 
 /** Un riesgo de la lista, con cuánto tratamiento tiene (H2.5). */
-export interface RiesgoListadoDto extends RiesgoDto {
+export interface RiesgoListadoDto extends RiesgoDto, RevisionDeRiesgoDto {
   /** Controles VIGENTES de la empresa que lo tratan. */
   readonly controles: number;
   /** Controles del Anexo A vinculados directo (tratamiento previsto). */
@@ -204,18 +224,20 @@ export interface RiesgoListadoDto extends RiesgoDto {
 
 /** Lista los riesgos de la empresa (administrador y colaborador consultan). Por omisión solo los vigentes. */
 export class ListarRiesgosUseCase {
-  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort) {}
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly reloj: Reloj) {}
 
   async ejecutar(entrada: { empresaId: string; usuarioId: string; incluirRetirados?: boolean }): Promise<readonly RiesgoListadoDto[]> {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
     await exigirPermiso(this.autorizacion, usuarioId, 'riesgos.ver', empresaId);
     if (entrada.incluirRetirados !== undefined && typeof entrada.incluirRetirados !== 'boolean') throw new ParametroInvalidoError('incluirRetirados');
-    const { riesgos, controles, vinculosControl, vinculosEntrada } = await this.unidad.ejecutar(empresaId, async (c) => ({
+    const { riesgos, controles, vinculosControl, vinculosEntrada, ultimas } = await this.unidad.ejecutar(empresaId, async (c) => ({
       riesgos: await c.riesgos.listar(),
       controles: await c.controles.listar(),
       vinculosControl: await c.vinculosRiesgo.listarControles(),
       vinculosEntrada: await c.vinculosRiesgo.listarEntradas(),
+      ultimas: await c.evaluacionesRiesgo.ultimasFechas(),
     }));
+    const ahora = this.reloj();
     const vigentes = new Set(controles.filter((x) => x.vigente).map((x) => x.id));
     const cuenta = (riesgoId: string) => ({
       controles: vinculosControl.filter((v) => v.riesgoId === riesgoId && vigentes.has(v.controlId)).length,
@@ -225,7 +247,7 @@ export class ListarRiesgosUseCase {
       .filter((r) => entrada.incluirRetirados === true || r.vigente)
       .map((r): RiesgoListadoDto => {
         const n = cuenta(r.id);
-        return { ...aDtoRiesgo(r), ...n, sinTratamiento: r.vigente && r.decision === 'mitigar' && n.controles === 0 && n.tratamientosPrevistos === 0 };
+        return { ...aDtoRiesgo(r), ...conRevision(r, ultimas.get(r.id), ahora), ...n, sinTratamiento: r.vigente && r.decision === 'mitigar' && n.controles === 0 && n.tratamientosPrevistos === 0 };
       });
     if (filas.length > TOPE_RIESGOS) throw new Error(`El resultado supera el tope de ${TOPE_RIESGOS} riesgos del contrato`);
     return filas;
@@ -246,14 +268,14 @@ export interface TratamientoPrevistoDto {
   readonly titulo: string | null;
 }
 /** H2.4: el riesgo con los controles que lo tratan (de la empresa y del Anexo A previstos). */
-export interface RiesgoDetalleDto extends RiesgoDto {
+export interface RiesgoDetalleDto extends RiesgoDto, RevisionDeRiesgoDto {
   readonly controles: readonly ControlDeRiesgoDto[];
   readonly tratamientosPrevistos: readonly TratamientoPrevistoDto[];
 }
 
 /** Un riesgo por su identificador, con sus controles. Uno de otra empresa responde igual que uno que no existe (404). */
 export class ObtenerRiesgoUseCase {
-  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort) {}
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort, private readonly reloj: Reloj) {}
 
   async ejecutar(entrada: { empresaId: string; usuarioId: string; id: string }): Promise<RiesgoDetalleDto> {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
@@ -265,6 +287,7 @@ export class ObtenerRiesgoUseCase {
       const idsControl = new Set((await c.vinculosRiesgo.listarControles()).filter((v) => v.riesgoId === id).map((v) => v.controlId));
       return {
         riesgo,
+        ultima: (await c.evaluacionesRiesgo.ultimasFechas()).get(id),
         controles: (await c.controles.listar()).filter((x) => idsControl.has(x.id)),
         previstos: (await c.vinculosRiesgo.listarEntradas()).filter((v) => v.riesgoId === id),
       };
@@ -274,6 +297,7 @@ export class ObtenerRiesgoUseCase {
     const titulos = new Map(entradas.map((e) => [`${e.libreriaCodigo}|${e.idEstable}`, e.titulo]));
     return {
       ...aDtoRiesgo(datos.riesgo),
+      ...conRevision(datos.riesgo, datos.ultima, this.reloj()),
       controles: datos.controles.map((x) => ({ id: x.id, codigo: x.codigo, nombre: x.nombre, estado: x.estado })),
       tratamientosPrevistos: datos.previstos.map((v) => ({ libreriaCodigo: v.libreriaCodigo, idEstable: v.idEstable, titulo: titulos.get(`${v.libreriaCodigo}|${v.idEstable}`) ?? null })),
     };

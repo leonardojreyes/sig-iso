@@ -387,9 +387,16 @@ export interface Riesgo {
   readonly responsableId: string | null;
   readonly estado: 'vigente' | 'retirado';
   readonly version: number;
+  /** Nulo solo en riesgos anteriores a la gestión completa. */
+  readonly escenario: string | null;
+  /** En la lista y el detalle es la efectiva (la guardada o la derivada de la última evaluación). */
+  readonly proximaRevision: string | null;
+  readonly incompleto: boolean;
 }
+export type EstadoRevisionRiesgo = 'sin_fecha' | 'vencida' | 'vence_pronto' | 'al_dia';
 /** Un riesgo de la lista, con cuánto tratamiento tiene. */
 export interface RiesgoListado extends Riesgo {
+  readonly estadoRevision: EstadoRevisionRiesgo;
   readonly controles: number;
   readonly tratamientosPrevistos: number;
   readonly sinTratamiento: boolean;
@@ -407,6 +414,7 @@ export interface TratamientoPrevisto {
   readonly titulo: string | null;
 }
 export interface RiesgoDetalle extends Riesgo {
+  readonly estadoRevision: EstadoRevisionRiesgo;
   readonly controles: readonly ControlDeRiesgo[];
   readonly tratamientosPrevistos: readonly TratamientoPrevisto[];
 }

@@ -87,6 +87,8 @@ export const crearRepositoriosRiesgosFalsos = (
   };
   const propiasEv = (): EvaluacionRiesgo[] => [...estado.evaluacionesRiesgo.values()].filter((e) => e.empresaId === empresaId);
   const evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort = {
+    ultimasFechas: async () =>
+      new Map(propiasEv().filter((e) => e.tipo !== 'residual').sort((a, b) => a.numero - b.numero).map((e) => [e.riesgoId, e.creadoEn])),
     listar: async (riesgoId) => propiasEv().filter((e) => e.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero),
     agregar: async (e) => {
       if (estado.carrera || propiasEv().some((x) => x.riesgoId === e.riesgoId && x.numero === e.numero)) return false;

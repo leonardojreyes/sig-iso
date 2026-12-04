@@ -50,6 +50,13 @@ export class EvaluacionRiesgoKysely implements EvaluacionRiesgoRepositoryPort {
     );
   }
 
+  async ultimasFechas(): Promise<ReadonlyMap<string, Date>> {
+    const r = await sql<{ riesgo_id: string; creado_en: Date }>`
+      select distinct on (riesgo_id) riesgo_id, creado_en from riesgo_evaluacion
+      where empresa_id = ${this.empresaId} and tipo <> 'residual' order by riesgo_id, numero desc`.execute(this.db);
+    return new Map(r.rows.map((f) => [f.riesgo_id, f.creado_en]));
+  }
+
   async agregar(e: EvaluacionRiesgo): Promise<boolean> {
     const r = await sql`insert into riesgo_evaluacion (id, empresa_id, riesgo_id, numero, tipo, probabilidad, impacto, motivo, nota, criterios_version, migrada, creado_por, creado_en)
                         values (${e.id}, ${this.empresaId}, ${e.riesgoId}, ${e.numero}, ${e.tipo}, ${e.probabilidad}, ${e.impacto}, ${e.motivo}, ${e.nota}, ${e.criteriosVersion}, ${e.migrada}, ${e.creadoPor}, ${e.creadoEn})

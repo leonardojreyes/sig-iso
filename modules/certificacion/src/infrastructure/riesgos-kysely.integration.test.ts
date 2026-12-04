@@ -50,8 +50,8 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   const crearRiesgo = () => new CrearRiesgoUseCase(unidad(), permitir, reloj, nuevoId);
   const cambiarRiesgo = () => new CambiarRiesgoUseCase(unidad(), permitir, reloj);
   const retirarRiesgo = () => new RetirarRiesgoUseCase(unidad(), permitir, reloj);
-  const listarRiesgos = () => new ListarRiesgosUseCase(unidad(), permitir);
-  const obtenerRiesgo = () => new ObtenerRiesgoUseCase(unidad(), permitir, catalogo);
+  const listarRiesgos = () => new ListarRiesgosUseCase(unidad(), permitir, reloj);
+  const obtenerRiesgo = () => new ObtenerRiesgoUseCase(unidad(), permitir, catalogo, reloj);
   const crearControl = () => new CrearControlUseCase(unidad(), permitir, reloj, nuevoId);
   const vincular = () => new VincularRiesgoControlUseCase(unidad(), permitir, reloj);
   const desvincular = () => new DesvincularRiesgoControlUseCase(unidad(), permitir);
@@ -59,7 +59,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   const quitarPrevisto = () => new QuitarTratamientoPrevistoUseCase(unidad(), permitir);
   const motivo = () => new RegistrarMotivoUseCase(unidad(), permitir, catalogo, reloj);
   const guardarRef = () => new GuardarReferenciaUseCase(unidad(), permitir, reloj);
-  const riesgo = { titulo: 'TITULO-RIESGO Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+  const riesgo = { titulo: 'TITULO-RIESGO Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', escenario: 'DESCRIPCION-PRIVADA del escenario', responsableId: UA, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 
   const TABLAS = ['declaracion_fila_riesgo', 'declaracion_motivo', 'declaracion_referencia', 'declaracion_riesgo', 'declaracion_fila', 'declaracion_version', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo_entrada', 'riesgo_control', 'riesgo_evaluacion', 'riesgo', 'control_mapeo', 'control', 'evaluacion'];
   const limpiar = async (id: typeof A) => {
@@ -124,8 +124,8 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   it('el código es correlativo y no se reutiliza al retirar; cada empresa lleva el suyo', async () => {
     const r2 = await crearRiesgo().ejecutar({ ...yo, ...riesgo });
     expect(r2.codigo).toBe('R-002'); // R-001 sigue existiendo (retirado)
-    expect((await crearRiesgo().ejecutar({ ...yoB, ...riesgo })).codigo).toBe('R-001');
-    expect((await crearRiesgo().ejecutar({ ...yoB, ...riesgo })).codigo).toBe('R-002');
+    expect((await crearRiesgo().ejecutar({ ...yoB, ...riesgo, responsableId: UB })).codigo).toBe('R-001');
+    expect((await crearRiesgo().ejecutar({ ...yoB, ...riesgo, responsableId: UB })).codigo).toBe('R-002');
   });
 
   it('CARRERA: varias creaciones a la vez no repiten código ni dejan huecos de hechos', async () => {
@@ -156,7 +156,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   it('un responsable de otra empresa o «retener» sin responsable se rechazan y no dejan nada a medias', async () => {
     const antes = (await hechos(A)).length;
     await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener' })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: null })).rejects.toBeInstanceOf(ParametroInvalidoError);
     const ok = await crearRiesgo().ejecutar({ ...yo, ...riesgo, decision: 'retener', responsableId: UA });
     expect(ok).toMatchObject({ decision: 'retener', responsableId: UA });
     await expect(cambiarRiesgo().ejecutar({ ...yo, id: ok.id, versionEsperada: 1, responsableId: UB })).rejects.toBeInstanceOf(ParametroInvalidoError);
@@ -304,7 +304,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     await expect(obtenerRiesgo().ejecutar({ ...yoB, id: rA.id })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(cambiarRiesgo().ejecutar({ ...yoB, id: rA.id, versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(retirarRiesgo().ejecutar({ ...yoB, id: rA.id, versionEsperada: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
-    const rB = await crearRiesgo().ejecutar({ ...yoB, ...riesgo });
+    const rB = await crearRiesgo().ejecutar({ ...yoB, ...riesgo, responsableId: UB });
     const cB = await crearControl().ejecutar({ ...yoB, codigo: 'C-120', nombre: 'De B' }); // el mismo código se puede usar en B
     await expect(vincular().ejecutar({ ...yoB, riesgoId: rA.id, controlId: cB.id })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(vincular().ejecutar({ ...yoB, riesgoId: rB.id, controlId: cA.id })).rejects.toBeInstanceOf(EntradaNoEncontradaError);

@@ -107,7 +107,10 @@ const formsEvaluar = (html: string) =>
 /** Los riesgos de la lista: el id (del enlace), el código y el texto de la fila que lleva la marca de esta ejecución. */
 const riesgoDeLaLista = (html: string, titulo: string) => {
   // Solo hasta el cierre de la fila: la última arrastraría el resto de la página.
-  const fila = html.split('<tr').map((f) => f.split('</tr>')[0] ?? f).find((f) => f.includes(titulo));
+  const fila = html
+    .split('<tr')
+    .map((f) => f.split('</tr>')[0] ?? f)
+    .find((f) => f.includes(titulo));
   if (!fila) return null;
   return {
     id: new RegExp(`/e/empresa-a/riesgos/(${UUID_RE})`).exec(fila)?.[1] ?? '',
@@ -153,6 +156,7 @@ try {
   const responsable = /<select[^>]*id="nuevo-responsable"[\s\S]*?<\/select>/.exec(lista0.texto)?.[0];
   const personaId = responsable ? [...responsable.matchAll(/<option value="([0-9a-f-]{36})"/g)][0]?.[1] : undefined;
   comprobar('el formulario ofrece personas de la empresa como responsables', !!personaId);
+  if (!personaId) throw new Error('Sin una persona responsable no se puede crear un riesgo');
   const colab0 = await ver('colabA', `${A}/riesgos`);
   comprobar(
     'el colaborador ve Riesgos pero NO el formulario de creación',
@@ -164,10 +168,11 @@ try {
   const datos = {
     titulo: `${MARCA} Pérdida de portátiles`,
     descripcion: 'Descripción de prueba',
+    escenario: 'Se pierde un equipo con información de prueba',
     probabilidad: '3',
     impacto: '4',
     decision: 'mitigar',
-    responsableId: '',
+    responsableId: personaId,
   };
   const sinPermiso = await enviar('colabA', `${A}/riesgos/crear`, { cuerpo: datos });
   comprobar(
@@ -204,11 +209,10 @@ try {
     'una probabilidad fuera de 1 a 5 se rechaza («no_valido») y no se crea nada',
     malo1.estado === 303 && malo1.parametros.get('aviso') === 'no_valido',
   );
-  const malo2 = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: { ...datos, decision: 'retener' } });
-  comprobar(
-    '«retener» sin responsable lo rechaza la API («no_valido»)',
-    malo2.estado === 303 && malo2.parametros.get('aviso') === 'no_valido',
-  );
+  for (const falta of ['responsableId', 'escenario'] as const) {
+    const r = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: { ...datos, [falta]: '' } });
+    comprobar(`un riesgo nuevo sin ${falta} se rechaza («no_valido»)`, r.estado === 303 && r.parametros.get('aviso') === 'no_valido');
+  }
   const c1 = await enviar('adminA', `${A}/riesgos/crear`, { cuerpo: datos });
   comprobar(
     'crear un riesgo: 303 con aviso «riesgo_creado»',
@@ -228,25 +232,23 @@ try {
     'un «mitigar» sin ningún control ni tratamiento previsto se señala',
     r1.texto.includes('Mitigar sin ningún control ni tratamiento previsto'),
   );
-  if (personaId) {
-    const c2 = await enviar('adminA', `${A}/riesgos/crear`, {
-      cuerpo: {
-        ...datos,
-        titulo: `${MARCA} Fuga de información`,
-        decision: 'retener',
-        probabilidad: '2',
-        impacto: '2',
-        responsableId: personaId,
-      },
-    });
-    comprobar('«retener» CON responsable se crea', c2.estado === 303 && c2.parametros.get('aviso') === 'riesgo_creado');
-    const r2 = riesgoDeLaLista((await ver('adminA', `${A}/riesgos`)).texto, `${MARCA} Fuga de información`);
-    if (r2?.id) creados.riesgos.push(r2.id);
-    comprobar(
-      'el segundo riesgo tiene el código siguiente y no se señala como sin tratamiento (no se mitiga)',
-      !!r2 && r2.codigo !== r1.codigo && !r2.texto.includes('Mitigar sin ningún control'),
-    );
-  }
+  const c2 = await enviar('adminA', `${A}/riesgos/crear`, {
+    cuerpo: {
+      ...datos,
+      titulo: `${MARCA} Fuga de información`,
+      decision: 'retener',
+      probabilidad: '2',
+      impacto: '2',
+      responsableId: personaId,
+    },
+  });
+  comprobar('«retener» CON responsable se crea', c2.estado === 303 && c2.parametros.get('aviso') === 'riesgo_creado');
+  const r2 = riesgoDeLaLista((await ver('adminA', `${A}/riesgos`)).texto, `${MARCA} Fuga de información`);
+  if (r2?.id) creados.riesgos.push(r2.id);
+  comprobar(
+    'el segundo riesgo tiene el código siguiente y no se señala como sin tratamiento (no se mitiga)',
+    !!r2 && r2.codigo !== r1.codigo && !r2.texto.includes('Mitigar sin ningún control'),
+  );
 
   // ---- Detalle, aislamiento y cambios con versión
   const d1 = await ver('adminA', `${A}/riesgos/${r1.id}`);
@@ -285,28 +287,31 @@ try {
     riesgoId: r1.id,
     version: version1 ?? '1',
     titulo: datos.titulo,
-    descripcion: datos.descripcion,
-    probabilidad: '5',
-    impacto: '5',
+    descripcion: 'Descripción cambiada',
     decision: 'mitigar',
-    responsableId: '',
+    responsableId: personaId,
   };
+  comprobar(
+    'el formulario de cambio ya no pide probabilidad ni impacto (se revalúa)',
+    !!formCambiar && !/name="(probabilidad|impacto)"/.test(formCambiar),
+  );
   const ch = await enviar('adminA', `${A}/riesgos/cambiar`, { cuerpo: cambio });
   comprobar(
     'cambiar con la versión que se vio: «guardado» y vuelve al detalle',
     ch.estado === 303 && ch.parametros.get('aviso') === 'guardado' && ch.destino?.startsWith(`${A}/riesgos/${r1.id}`) === true,
     ch.destino ?? '',
   );
+  const trasCambio = (await ver('adminA', `${A}/riesgos/${r1.id}`)).texto;
   comprobar(
-    'el nivel se recalcula y se muestra con palabras («Crítico (5 × 5 = 25)»)',
-    (await ver('adminA', `${A}/riesgos/${r1.id}`)).texto.includes('Crítico (5 × 5 = 25)'),
+    'el cambio se muestra y el análisis no se altera',
+    trasCambio.includes('Descripción cambiada') && trasCambio.includes('Alto (3 × 4 = 12)'),
   );
-  const viejo = await enviar('adminA', `${A}/riesgos/cambiar`, { cuerpo: { ...cambio, impacto: '1' } });
+  const viejo = await enviar('adminA', `${A}/riesgos/cambiar`, { cuerpo: { ...cambio, descripcion: 'Descripción pisada' } });
   comprobar(
     'cambiar con una versión vieja: «conflicto» («otra persona lo cambió antes») y no pisa nada',
     viejo.estado === 303 &&
       viejo.parametros.get('aviso') === 'conflicto' &&
-      (await ver('adminA', `${A}/riesgos/${r1.id}`)).texto.includes('Crítico (5 × 5 = 25)'),
+      !(await ver('adminA', `${A}/riesgos/${r1.id}`)).texto.includes('Descripción pisada'),
   );
   comprobar(
     'AISLAMIENTO: B cambiando el riesgo de A recibe 404 y no cambia nada',
@@ -565,7 +570,7 @@ try {
     'la versión muestra lo que se congeló: el riesgo, su nivel, el motivo con su nota y la referencia',
     vp.estado === 200 &&
       vTexto.includes(`${r1.codigo} · ${datos.titulo}`) &&
-      vTexto.includes('Crítico (5 × 5 = 25)') &&
+      vTexto.includes('Alto (3 × 4 = 12)') &&
       vTexto.includes(`${MARCA} necesidad del negocio`) &&
       vTexto.includes(`${MARCA} Plan de tratamiento · versión 1.1`) &&
       vTexto.includes('Crítico: 16 a 25'),
@@ -596,17 +601,15 @@ try {
       version: vAhora,
       titulo: tituloNuevo,
       descripcion: '',
-      probabilidad: '1',
-      impacto: '1',
       decision: 'mitigar',
-      responsableId: '',
+      responsableId: personaId,
     },
   });
-  comprobar('después de aprobar se cambia el riesgo (título y nivel)', ch2.parametros.get('aviso') === 'guardado');
+  comprobar('después de aprobar se cambia el riesgo (título y descripción)', ch2.parametros.get('aviso') === 'guardado');
   const vp2 = textoPlano((await ver('adminA', `${A}/declaracion/versiones/${nueva}`)).texto);
   comprobar(
     'LA VERSIÓN APROBADA NO CAMBIÓ: sigue con el título y el nivel de cuando se aprobó',
-    vp2.includes(`${r1.codigo} · ${datos.titulo}`) && vp2.includes('Crítico (5 × 5 = 25)') && !vp2.includes('OTRO-TITULO'),
+    vp2.includes(`${r1.codigo} · ${datos.titulo}`) && vp2.includes('Alto (3 × 4 = 12)') && !vp2.includes('OTRO-TITULO'),
   );
   const borrador = textoPlano((await ver('adminA', `${A}/declaracion`)).texto);
   comprobar('el borrador de hoy sí refleja el cambio', borrador.includes('OTRO-TITULO'));

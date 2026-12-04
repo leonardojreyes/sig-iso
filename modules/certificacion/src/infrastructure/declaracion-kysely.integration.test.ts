@@ -176,7 +176,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
 
   it('JUSTIFICACIÓN: congela motivos, riesgos, vínculos, referencias y escala; cambiar un riesgo después no altera la versión', async () => {
     const riesgos = () => new CrearRiesgoUseCase(unidad(), permitir, reloj, nuevoId);
-    const r = await riesgos().ejecutar({ ...yo, titulo: 'TITULO-ORIGINAL Fuga de datos', probabilidad: 4, impacto: 5, decision: 'mitigar' });
+    const r = await riesgos().ejecutar({ ...yo, titulo: 'TITULO-ORIGINAL Fuga de datos', escenario: 'Fuga por correo', responsableId: UA, probabilidad: 4, impacto: 5, decision: 'mitigar' });
     await new PreverTratamientoUseCase(unidad(), permitir, catalogo, reloj).ejecutar({ ...yo, riesgoId: r.id, libreriaCodigo: CODIGO, idEstable: 'a27-5-2' });
     await new GuardarReferenciaUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, tipo: 'plan', titulo: 'Plan de tratamiento 2026', versionDoc: '1.0', fecha: '2026-11-01', ubicacion: 'SIG-PL-004' });
     const v = await aprobar().ejecutar(yo);

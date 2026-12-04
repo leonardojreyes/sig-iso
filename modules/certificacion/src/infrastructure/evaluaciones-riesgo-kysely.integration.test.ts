@@ -1,3 +1,4 @@
+import { EvaluacionRiesgoKysely } from './evaluacion-riesgo-kysely.adapter.js';
 import { conTenant, GestorPools, leerUrls, ROLES_BD } from '@sig/db';
 import { crearEmpresaId } from '@sig/tenancy';
 import { sql } from 'kysely';
@@ -67,7 +68,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
         where r.empresa_id = ${A} and (u.probabilidad is distinct from r.probabilidad or u.impacto is distinct from r.impacto)`.execute(trx)).rows,
     );
   const total = (tabla: 'riesgo' | 'riesgo_evaluacion') => conTenant(owner(), A, async (trx) => Number((await sql<{ n: string }>`select count(*) as n from ${sql.table(tabla)} where empresa_id = ${A}`.execute(trx)).rows[0]!.n));
-  const nuevoRiesgo = () => casos().crear.ejecutar({ ...yo, titulo: 'Riesgo de prueba', probabilidad: 3, impacto: 3, decision: 'mitigar' });
+  const nuevoRiesgo = () => casos().crear.ejecutar({ ...yo, titulo: 'Riesgo de prueba', escenario: 'Escenario de prueba', responsableId: UA, probabilidad: 3, impacto: 3, decision: 'mitigar' });
   const yo = { empresaId: A, usuarioId: UA };
   const yoB = { empresaId: B, usuarioId: UB };
 
@@ -85,7 +86,9 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
 
   it('crear → revaluar → revisar → revaluar: el riesgo siempre coincide con la última evaluación y la fecha se reinicia', async () => {
     const c = casos();
-    const r = await c.crear.ejecutar({ ...yo, titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar', escenario: 'Se pierde un portátil con datos' });
+    const r = await c.crear.ejecutar({ ...yo, titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar', escenario: 'Se pierde un portátil con datos', responsableId: UA });
+    expect((await conTenant(pools.db('app'), A, (trx) => new EvaluacionRiesgoKysely(trx, A).ultimasFechas())).get(r.id)).toBeInstanceOf(Date);
+    expect((await conTenant(pools.db('app'), B, (trx) => new EvaluacionRiesgoKysely(trx, A).ultimasFechas())).size).toBe(0);
     expect(await columnas(A, r.id)).toMatchObject({ probabilidad: 3, impacto: 4, proxima: '2027-11-25', escenario: 'Se pierde un portátil con datos' });
     expect(await ultima(A, r.id)).toMatchObject({ numero: 1, probabilidad: 3, impacto: 4 });
     const a = await c.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente', nota: 'se perdió uno' });
@@ -93,15 +96,15 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
     expect(await ultima(A, r.id)).toMatchObject({ numero: 2, probabilidad: 5, impacto: 5 });
     const b = await c.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: a.riesgo.version });
     expect(await ultima(A, r.id)).toMatchObject({ numero: 3, probabilidad: 5, impacto: 5 });
-    await c.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: b.riesgo.version, probabilidad: 1, impacto: 2, motivo: 'tras_tratamiento' });
+    await c.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: b.riesgo.version, probabilidad: 1, impacto: 2, motivo: 'cambio_significativo' });
     expect(await columnas(A, r.id)).toMatchObject({ probabilidad: 1, impacto: 2 });
     expect(await ultima(A, r.id)).toMatchObject({ numero: 4, probabilidad: 1, impacto: 2 });
-    expect((await c.listar.ejecutar({ ...yo, id: r.id })).map((e) => [e.numero, e.tipo, e.motivo])).toEqual([[1, 'inicial', null], [2, 'revaluacion', 'incidente'], [3, 'revision', null], [4, 'revaluacion', 'tras_tratamiento']]);
+    expect((await c.listar.ejecutar({ ...yo, id: r.id })).map((e) => [e.numero, e.tipo, e.motivo])).toEqual([[1, 'inicial', null], [2, 'revaluacion', 'incidente'], [3, 'revision', null], [4, 'revaluacion', 'cambio_significativo']]);
   });
 
   it('cambiar el escenario y la próxima revisión se guarda; con una versión vieja, 409', async () => {
     const c = casos();
-    const r = await c.crear.ejecutar({ ...yo, titulo: 'Otro', probabilidad: 2, impacto: 2, decision: 'mitigar' });
+    const r = await c.crear.ejecutar({ ...yo, titulo: 'Otro', escenario: 'Escenario de prueba', responsableId: UA, probabilidad: 2, impacto: 2, decision: 'mitigar' });
     await c.cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, escenario: 'Nuevo escenario', proximaRevision: '2027-02-01' });
     expect(await columnas(A, r.id)).toMatchObject({ escenario: 'Nuevo escenario', proxima: '2027-02-01', version: 2 });
     await expect(c.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 1, impacto: 1, motivo: 'periodica' })).rejects.toBeInstanceOf(ConflictoDeVersionError);
@@ -110,7 +113,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
 
   it('la empresa B no ve ni evalúa un riesgo de A (404 indistinguible) y A no queda alterada', async () => {
     const c = casos();
-    const r = await c.crear.ejecutar({ ...yo, titulo: 'De A', probabilidad: 2, impacto: 3, decision: 'mitigar' });
+    const r = await c.crear.ejecutar({ ...yo, titulo: 'De A', escenario: 'Escenario de prueba', responsableId: UA, probabilidad: 2, impacto: 3, decision: 'mitigar' });
     await expect(c.listar.ejecutar({ ...yoB, id: r.id })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(c.revaluar.ejecutar({ ...yoB, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
     await expect(c.revisar.ejecutar({ ...yoB, id: r.id, versionEsperada: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
@@ -155,7 +158,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
       const r = await nuevoRiesgo();
       const antes = [await total('riesgo'), await total('riesgo_evaluacion'), await columnas(A, r.id)];
       const roto = casos(sinBitacora());
-      await expect(roto.crear.ejecutar({ ...yo, titulo: 'No debe quedar', probabilidad: 1, impacto: 1, decision: 'mitigar' })).rejects.toThrow('bitácora caída');
+      await expect(roto.crear.ejecutar({ ...yo, titulo: 'No debe quedar', escenario: 'Escenario de prueba', responsableId: UA, probabilidad: 1, impacto: 1, decision: 'mitigar' })).rejects.toThrow('bitácora caída');
       await expect(roto.revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 5, impacto: 5, motivo: 'incidente' })).rejects.toThrow('bitácora caída');
       await expect(roto.revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toThrow('bitácora caída');
       expect([await total('riesgo'), await total('riesgo_evaluacion'), await columnas(A, r.id)]).toEqual(antes);
@@ -194,6 +197,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
           ...c,
           evaluacionesRiesgo: {
             listar: (id) => c.evaluacionesRiesgo.listar(id),
+            ultimasFechas: () => c.evaluacionesRiesgo.ultimasFechas(),
             migradasSinHecho: () => c.evaluacionesRiesgo.migradasSinHecho(),
             agregar: async (e) => {
               await casos().retirar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });

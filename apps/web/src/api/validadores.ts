@@ -794,7 +794,10 @@ export const validarPersonas = (cuerpo: unknown): Personas | null => {
 };
 
 // ---- Riesgos mínimos (ADR 037)
-const CAMPOS_RIESGO = ['id', 'codigo', 'titulo', 'descripcion', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'decision', 'responsableId', 'estado', 'version'] as const;
+const CAMPOS_RIESGO = ['id', 'codigo', 'titulo', 'descripcion', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'decision', 'responsableId', 'estado', 'version', 'escenario', 'proximaRevision', 'incompleto'] as const;
+const ESTADOS_REVISION: readonly string[] = ['sin_fecha', 'vencida', 'vence_pronto', 'al_dia'];
+/** La marca existe siempre y es «sin_fecha» exactamente cuando no hay fecha. */
+const revisionValida = (r: Record<string, unknown>): boolean => enLista(r.estadoRevision, ESTADOS_REVISION) && (r.estadoRevision === 'sin_fecha') === (r.proximaRevision === null);
 
 /** Un riesgo: forma exacta, rangos del contrato y coherencia (puntaje = probabilidad × impacto; «retener» trae responsable). */
 const riesgoValido = (r: Record<string, unknown>): boolean =>
@@ -810,6 +813,9 @@ const riesgoValido = (r: Record<string, unknown>): boolean =>
   (r.responsableId === null || texto(r.responsableId, 36, UUID)) &&
   (r.estado === 'vigente' || r.estado === 'retirado') &&
   entero(r.version, 1) &&
+  (r.escenario === null || texto(r.escenario, 500, undefined, 1)) &&
+  (r.proximaRevision === null || texto(r.proximaRevision, 10, FECHA)) &&
+  r.incompleto === (r.escenario === null || r.responsableId === null) &&
   (r.decision !== 'retener' || r.responsableId !== null);
 
 export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
@@ -817,7 +823,7 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
   const vistos = new Set<string>();
   for (const item of cuerpo) {
     const r = objeto(item);
-    if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento']) || !riesgoValido(r)) return null;
+    if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision']) || !riesgoValido(r) || !revisionValida(r)) return null;
     if (!entero(r.controles) || r.controles > 50 || !entero(r.tratamientosPrevistos) || r.tratamientosPrevistos > 50 || typeof r.sinTratamiento !== 'boolean') return null;
     // «Sin tratamiento» solo puede ser cierto para un riesgo vigente que se mitiga y no tiene ningún vínculo.
     if (r.sinTratamiento !== (r.estado === 'vigente' && r.decision === 'mitigar' && r.controles === 0 && r.tratamientosPrevistos === 0)) return null;
@@ -829,7 +835,7 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
 
 export const validarRiesgoDetalle = (cuerpo: unknown): RiesgoDetalle | null => {
   const r = objeto(cuerpo);
-  if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos']) || !riesgoValido(r)) return null;
+  if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'estadoRevision']) || !riesgoValido(r) || !revisionValida(r)) return null;
   if (!Array.isArray(r.controles) || r.controles.length > 50 || !Array.isArray(r.tratamientosPrevistos) || r.tratamientosPrevistos.length > 50) return null;
   const ids = new Set<string>();
   for (const item of r.controles) {

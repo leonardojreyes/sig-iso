@@ -3,7 +3,7 @@ import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { Riesgo } from '../domain/riesgo.js';
 import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
 import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearUnidadFalsa } from './prueba/fakes.js';
-import { ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase } from './evaluaciones-riesgo.use-cases.js';
+import { ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, TOPE_EVALUACIONES } from './evaluaciones-riesgo.use-cases.js';
 import { CambiarRiesgoUseCase, CrearRiesgoUseCase } from './riesgos.use-cases.js';
 
 const ADMIN_B = '66666666-6666-4666-8666-666666666666';
@@ -29,8 +29,21 @@ const montar = () => {
   };
 };
 const yo = { empresaId: A, usuarioId: ADMIN };
-const nuevo = { titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
-const reval = { probabilidad: 2, impacto: 4, motivo: 'tras_tratamiento' as const };
+const nuevo = { titulo: 'Pérdida de portátiles', escenario: 'Robo en un viaje', responsableId: ADMIN, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+const reval = { probabilidad: 2, impacto: 4, motivo: 'incidente' as const };
+
+describe('tope del historial', () => {
+  it('no admite más evaluaciones que las que el contrato puede devolver', async () => {
+    const { crear, revaluar, revisar, estado } = montar();
+    const r = await crear.ejecutar({ ...yo, ...nuevo });
+    for (let numero = 2; numero <= TOPE_EVALUACIONES; numero++) {
+      const e = EvaluacionRiesgo.reconstruir({ id: `ffffffff-0000-4000-8000-${String(numero).padStart(12, '0')}`, empresaId: A, riesgoId: r.id, numero, tipo: 'revision', probabilidad: 3, impacto: 4, creadoPor: ADMIN, creadoEn: new Date() });
+      estado.riesgosEstado.evaluacionesRiesgo.set(e.id, e);
+    }
+    await expect(revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, ...reval })).rejects.toMatchObject({ motivo: 'tope_de_evaluaciones' });
+    await expect(revisar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toBeInstanceOf(ConflictoError);
+  });
+});
 
 describe('revaluar un riesgo', () => {
   it('agrega la evaluación 2, deja el análisis vigente en el riesgo, reinicia la próxima revisión y registra solo tipo y motivo', async () => {
@@ -39,11 +52,11 @@ describe('revaluar un riesgo', () => {
     estado.eventos.length = 0;
     const res = await revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, ...reval, nota: 'NOTA-PRIVADA: se instaló cifrado' });
     expect(res.riesgo).toMatchObject({ probabilidad: 2, impacto: 4, puntaje: 8, nivel: 'medio', version: 2 });
-    expect(res.evaluacion).toMatchObject({ numero: 2, tipo: 'revaluacion', motivo: 'tras_tratamiento', probabilidad: 2, impacto: 4, nivel: 'medio', criteriosVersion: null, migrada: false, creadoPor: ADMIN });
+    expect(res.evaluacion).toMatchObject({ numero: 2, tipo: 'revaluacion', motivo: 'incidente', probabilidad: 2, impacto: 4, nivel: 'medio', criteriosVersion: null, migrada: false, creadoPor: ADMIN });
     expect(res.proximaRevision).toBe('2027-11-17');
     const historial = await listar.ejecutar({ ...yo, id: r.id });
     expect(historial.map((e) => [e.numero, e.tipo])).toEqual([[1, 'inicial'], [2, 'revaluacion']]);
-    expect(estado.eventos).toEqual([expect.objectContaining({ accion: 'evaluacion.registrada', objeto: 'evaluacion_riesgo:R-001.E2', resultado: 'ok', despues: { tipo: 'revaluacion', motivo: 'tras_tratamiento' } })]);
+    expect(estado.eventos).toEqual([expect.objectContaining({ accion: 'evaluacion.registrada', objeto: 'evaluacion_riesgo:R-001.E2', resultado: 'ok', despues: { tipo: 'revaluacion', motivo: 'incidente' } })]);
     expect(JSON.stringify(estado.eventos)).not.toMatch(/NOTA-PRIVADA|cifrado/);
   });
 
@@ -69,7 +82,7 @@ describe('revaluar un riesgo', () => {
   it('rechaza un motivo fuera de la lista, una escala inválida y una versión inválida', async () => {
     const { crear, revaluar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    for (const malo of [{ motivo: 'porque sí' }, { motivo: undefined }, { probabilidad: 0 }, { impacto: 6 }, { nota: 'x'.repeat(501) }])
+    for (const malo of [{ motivo: 'porque sí' }, { motivo: 'tras_tratamiento' }, { motivo: undefined }, { probabilidad: 0 }, { impacto: 6 }, { nota: 'x'.repeat(501) }])
       await expect(revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, ...reval, ...malo } as never), JSON.stringify(malo)).rejects.toBeInstanceOf(ParametroInvalidoError);
     await expect(revaluar.ejecutar({ ...yo, id: r.id, versionEsperada: 0, ...reval })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await expect(revaluar.ejecutar({ ...yo, id: 'no-uuid', versionEsperada: 1, ...reval })).rejects.toBeInstanceOf(ParametroInvalidoError);

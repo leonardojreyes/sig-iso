@@ -808,18 +808,26 @@ const unoACinco = (f: FormData, nombre: string): number | null => {
   const v = campo(f, nombre);
   return v !== null && /^[1-5]$/.test(v) ? Number(v) : null;
 };
-/** Los campos de un riesgo (nuevo o cambiado), ya validados; `null` si algo no cumple. El responsable vacío se envía como `null` (se quita). */
-const datosRiesgo = (f: FormData): Record<string, unknown> | null => {
+/** Los campos comunes de un riesgo (nuevo o cambiado), ya validados; `null` si algo no cumple. */
+const datosRiesgo = (f: FormData): { titulo: string; descripcion: string | null; escenario: string | null; decision: string; responsableId: string | null } | null => {
   const titulo = campo(f, 'titulo')?.trim();
+  const decision = campo(f, 'decision');
+  const responsableId = opcional(f, 'responsableId');
+  if (!titulo || titulo.length > 120 || !decision || !DECISIONES.includes(decision)) return null;
+  if (responsableId !== null && !UUID.test(responsableId)) return null;
+  const descripcion = opcional(f, 'descripcion');
+  const escenario = opcional(f, 'escenario');
+  if ((descripcion !== null && descripcion.length > 1000) || (escenario !== null && escenario.length > 500)) return null;
+  return { titulo, descripcion, escenario, decision, responsableId };
+};
+/** Un riesgo nuevo exige escenario, responsable y el análisis inicial. */
+const riesgoNuevo = (f: FormData): Record<string, unknown> | null => {
+  const datos = datosRiesgo(f);
   const probabilidad = unoACinco(f, 'probabilidad');
   const impacto = unoACinco(f, 'impacto');
-  const decision = campo(f, 'decision');
-  const responsable = opcional(f, 'responsableId');
-  if (!titulo || titulo.length > 120 || probabilidad === null || impacto === null || !decision || !DECISIONES.includes(decision)) return null;
-  if (responsable !== null && !UUID.test(responsable)) return null;
-  const descripcion = opcional(f, 'descripcion');
-  if (descripcion !== null && descripcion.length > 1000) return null;
-  return { titulo, descripcion, probabilidad, impacto, decision, responsableId: responsable };
+  if (datos === null || datos.escenario === null || datos.responsableId === null || probabilidad === null || impacto === null) return null;
+  const { titulo, descripcion, escenario, decision, responsableId } = datos;
+  return { titulo, descripcion, escenario, probabilidad, impacto, decision, responsableId };
 };
 
 export const crearRiesgo = (peticion: Request, entrada: Entrada): Promise<Response> =>
@@ -830,7 +838,7 @@ export const crearRiesgo = (peticion: Request, entrada: Entrada): Promise<Respon
     rutaApi: '/riesgos',
     exito: 'riesgo_creado',
     conservar: (f) => (campo(f, 'f_retirados') === 'true' ? 'retirados=true' : ''),
-    cuerpo: datosRiesgo,
+    cuerpo: riesgoNuevo,
   });
 
 export const cambiarRiesgo = (peticion: Request, entrada: Entrada): Promise<Response> =>
@@ -846,7 +854,10 @@ export const cambiarRiesgo = (peticion: Request, entrada: Entrada): Promise<Resp
     cuerpo: (f) => {
       const version = versionRiesgo(f);
       const datos = datosRiesgo(f);
-      return version === null || datos === null ? null : { versionEsperada: version, ...datos };
+      if (version === null || datos === null) return null;
+      // La probabilidad y el impacto no se cambian aquí (se revalúa). El responsable vacío se envía como `null` (se quita); el escenario vacío no se envía.
+      const { escenario, ...resto } = datos;
+      return { versionEsperada: version, ...resto, ...(escenario === null ? {} : { escenario }) };
     },
   });
 

@@ -13,6 +13,9 @@ import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
 
 type Unidad = UnidadDeTrabajoPort<ContextoCertificacion>;
 
+/** Tope de evaluaciones por riesgo (el contrato lo declara con `maxItems`): el historial no se borra ni se pagina. */
+export const TOPE_EVALUACIONES = 500;
+
 /** Una evaluación del historial de un riesgo. Lleva la nota (texto de la empresa), que NUNCA va a la bitácora. */
 export interface EvaluacionRiesgoDto {
   readonly id: string;
@@ -104,6 +107,7 @@ const evaluar = async (
     if (!previo.vigente) throw new ConflictoError('retirado');
     const historial = await c.evaluacionesRiesgo.listar(previo.id);
     if (historial.length === 0) throw new ConflictoError('sin_historial');
+    if (historial.length >= TOPE_EVALUACIONES) throw new ConflictoError('tope_de_evaluaciones');
     const ahora = reloj();
     let evaluacion: EvaluacionRiesgo;
     let nuevo: Riesgo;

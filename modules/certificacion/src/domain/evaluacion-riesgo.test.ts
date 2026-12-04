@@ -32,7 +32,7 @@ const falla = (f: () => unknown) => {
 describe('listas cerradas', () => {
   it('tipos y motivos', () => {
     expect([...TIPOS_EVALUACION]).toEqual(['inicial', 'revaluacion', 'revision', 'residual']);
-    expect([...MOTIVOS_REVALUACION]).toEqual(['periodica', 'cambio_significativo', 'incidente', 'tras_tratamiento', 'cambio_criterios_contexto']);
+    expect([...MOTIVOS_REVALUACION]).toEqual(['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto']);
   });
 });
 
@@ -57,8 +57,8 @@ describe('EvaluacionRiesgo.inicial', () => {
 describe('revaluar', () => {
   it('crea la siguiente evaluación con motivo, y la vigente pasa a ser ella', () => {
     const h = [inicial()];
-    const r = EvaluacionRiesgo.revaluar(h, { ...comun, id: id(), probabilidad: 2, impacto: 4, motivo: 'tras_tratamiento', nota: 'se instaló cifrado' });
-    expect(r).toMatchObject({ numero: 2, tipo: 'revaluacion', motivo: 'tras_tratamiento', probabilidad: 2, impacto: 4, puntaje: 8, nivel: 'medio', riesgoId: RIESGO });
+    const r = EvaluacionRiesgo.revaluar(h, { ...comun, id: id(), probabilidad: 2, impacto: 4, motivo: 'incidente', nota: 'se instaló cifrado' });
+    expect(r).toMatchObject({ numero: 2, tipo: 'revaluacion', motivo: 'incidente', probabilidad: 2, impacto: 4, puntaje: 8, nivel: 'medio', riesgoId: RIESGO });
     expect(analisisVigente([...h, r])).toBe(r);
   });
   it('exige un motivo de la lista cerrada', () => {

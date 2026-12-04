@@ -1,5 +1,5 @@
 import { DynamicModule, Module } from '@nestjs/common';
-import type { ListarRiesgosUseCase, CrearRiesgoUseCase, ObtenerRiesgoUseCase, CambiarRiesgoUseCase, AvisoRetiroRiesgoUseCase, RetirarRiesgoUseCase, VincularRiesgoControlUseCase, DesvincularRiesgoControlUseCase, PreverTratamientoUseCase, QuitarTratamientoPrevistoUseCase, RiesgosDeUnControlUseCase, ListarMotivosUseCase, RegistrarMotivoUseCase, QuitarMotivoUseCase, ListarReferenciasUseCase, GuardarReferenciaUseCase, QuitarReferenciaUseCase, AprobarDeclaracionUseCase, ExportarDeclaracionUseCase, ListarVersionesDeclaracionUseCase, ObtenerDeclaracionUseCase, ObtenerVersionDeclaracionUseCase, AgregarMapeoUseCase, DescargarEvidenciaUseCase, EliminarEvidenciaUseCase, ListarCoberturaUseCase, ListarEvidenciasUseCase, ReemplazarEvidenciaUseCase, SubirEvidenciaUseCase, AprobarAlcanceUseCase, CambiarControlUseCase, CrearControlUseCase, EvaluarEntradaUseCase, GuardarAlcanceUseCase, ListarAlcancesUseCase, ListarControlesUseCase, ListarDiagnosticoUseCase, QuitarMapeoUseCase, RetirarControlUseCase } from '@sig/certificacion';
+import type { ListarEvaluacionesRiesgoUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, ListarRiesgosUseCase, CrearRiesgoUseCase, ObtenerRiesgoUseCase, CambiarRiesgoUseCase, AvisoRetiroRiesgoUseCase, RetirarRiesgoUseCase, VincularRiesgoControlUseCase, DesvincularRiesgoControlUseCase, PreverTratamientoUseCase, QuitarTratamientoPrevistoUseCase, RiesgosDeUnControlUseCase, ListarMotivosUseCase, RegistrarMotivoUseCase, QuitarMotivoUseCase, ListarReferenciasUseCase, GuardarReferenciaUseCase, QuitarReferenciaUseCase, AprobarDeclaracionUseCase, ExportarDeclaracionUseCase, ListarVersionesDeclaracionUseCase, ObtenerDeclaracionUseCase, ObtenerVersionDeclaracionUseCase, AgregarMapeoUseCase, DescargarEvidenciaUseCase, EliminarEvidenciaUseCase, ListarCoberturaUseCase, ListarEvidenciasUseCase, ReemplazarEvidenciaUseCase, SubirEvidenciaUseCase, AprobarAlcanceUseCase, CambiarControlUseCase, CrearControlUseCase, EvaluarEntradaUseCase, GuardarAlcanceUseCase, ListarAlcancesUseCase, ListarControlesUseCase, ListarDiagnosticoUseCase, QuitarMapeoUseCase, RetirarControlUseCase } from '@sig/certificacion';
 import { AuditoriaController } from './auditoria.controller.js';
 import { AUDITORIA, type CasosAuditoria } from './auditoria.casos.js';
 import { CertificacionController } from './certificacion.controller.js';
@@ -13,9 +13,10 @@ import { DOCUMENTOS, type CasosDocumentales } from './documentos.casos.js';
 import { DeclaracionController } from './declaracion.controller.js';
 import { JustificacionDeclaracionController } from './justificacion.controller.js';
 import { RiesgosController } from './riesgos.controller.js';
+import { EvaluacionesRiesgoController } from './evaluaciones-riesgo.controller.js';
 import { EvidenciasController, PrepararReemplazarEvidencia, PrepararSubirEvidencia } from './evidencias.controller.js';
 import { LimitarTamanoSubida } from './subida.js';
-import { LISTAR_RIESGOS, CREAR_RIESGO, OBTENER_RIESGO, CAMBIAR_RIESGO, AVISAR_RETIRO_RIESGO, RETIRAR_RIESGO, VINCULAR_RIESGO_CONTROL, DESVINCULAR_RIESGO_CONTROL, PREVER_TRATAMIENTO, QUITAR_TRATAMIENTO_PREVISTO, RIESGOS_DE_CONTROL, LISTAR_MOTIVOS, REGISTRAR_MOTIVO, QUITAR_MOTIVO, LISTAR_REFERENCIAS, GUARDAR_REFERENCIA, QUITAR_REFERENCIA, APROBAR_DECLARACION, EXPORTAR_DECLARACION, LISTAR_VERSIONES_DECLARACION, OBTENER_DECLARACION, OBTENER_VERSION_DECLARACION, AGREGAR_MAPEO, APROBAR_ALCANCE, COBERTURA, DESCARGAR_EVIDENCIA, ELIMINAR_EVIDENCIA, LISTAR_EVIDENCIAS, REEMPLAZAR_EVIDENCIA, SUBIR_EVIDENCIA, CAMBIAR_CONTROL, CREAR_CONTROL, DIAGNOSTICO, EVALUAR_ENTRADA, GUARDAR_ALCANCE, LISTAR_ALCANCES, LISTAR_CONTROLES, QUITAR_MAPEO, RETIRAR_CONTROL } from './tokens.js';
+import { LISTAR_EVALUACIONES_RIESGO, REVALUAR_RIESGO, REVISAR_RIESGO, LISTAR_RIESGOS, CREAR_RIESGO, OBTENER_RIESGO, CAMBIAR_RIESGO, AVISAR_RETIRO_RIESGO, RETIRAR_RIESGO, VINCULAR_RIESGO_CONTROL, DESVINCULAR_RIESGO_CONTROL, PREVER_TRATAMIENTO, QUITAR_TRATAMIENTO_PREVISTO, RIESGOS_DE_CONTROL, LISTAR_MOTIVOS, REGISTRAR_MOTIVO, QUITAR_MOTIVO, LISTAR_REFERENCIAS, GUARDAR_REFERENCIA, QUITAR_REFERENCIA, APROBAR_DECLARACION, EXPORTAR_DECLARACION, LISTAR_VERSIONES_DECLARACION, OBTENER_DECLARACION, OBTENER_VERSION_DECLARACION, AGREGAR_MAPEO, APROBAR_ALCANCE, COBERTURA, DESCARGAR_EVIDENCIA, ELIMINAR_EVIDENCIA, LISTAR_EVIDENCIAS, REEMPLAZAR_EVIDENCIA, SUBIR_EVIDENCIA, CAMBIAR_CONTROL, CREAR_CONTROL, DIAGNOSTICO, EVALUAR_ENTRADA, GUARDAR_ALCANCE, LISTAR_ALCANCES, LISTAR_CONTROLES, QUITAR_MAPEO, RETIRAR_CONTROL } from './tokens.js';
 
 export interface OpcionesCertificacionApi {
   readonly alcances: ListarAlcancesUseCase;
@@ -51,6 +52,9 @@ export interface OpcionesCertificacionApi {
   readonly preverTratamiento: PreverTratamientoUseCase;
   readonly quitarTratamientoPrevisto: QuitarTratamientoPrevistoUseCase;
   readonly riesgosDeControl: RiesgosDeUnControlUseCase;
+  readonly listarEvaluacionesRiesgo: ListarEvaluacionesRiesgoUseCase;
+  readonly revaluarRiesgo: RevaluarRiesgoUseCase;
+  readonly revisarRiesgo: RevisarRiesgoUseCase;
   readonly listarMotivos: ListarMotivosUseCase;
   readonly registrarMotivo: RegistrarMotivoUseCase;
   readonly quitarMotivo: QuitarMotivoUseCase;
@@ -73,7 +77,7 @@ export class CertificacionApiModule {
   static register(opciones: OpcionesCertificacionApi): DynamicModule {
     return {
       module: CertificacionApiModule,
-      controllers: [CertificacionController, ControlesController, EvidenciasController, DeclaracionController, RiesgosController, JustificacionDeclaracionController, AuditoriaController, DocumentosController, ActivosController, CriteriosController],
+      controllers: [CertificacionController, ControlesController, EvidenciasController, DeclaracionController, RiesgosController, EvaluacionesRiesgoController, JustificacionDeclaracionController, AuditoriaController, DocumentosController, ActivosController, CriteriosController],
       providers: [
         { provide: LISTAR_ALCANCES, useValue: opciones.alcances },
         { provide: GUARDAR_ALCANCE, useValue: opciones.guardarAlcance },
@@ -97,6 +101,9 @@ export class CertificacionApiModule {
         { provide: LISTAR_VERSIONES_DECLARACION, useValue: opciones.versionesDeclaracion },
         { provide: OBTENER_VERSION_DECLARACION, useValue: opciones.versionDeclaracion },
         { provide: EXPORTAR_DECLARACION, useValue: opciones.exportarDeclaracion },
+        { provide: LISTAR_EVALUACIONES_RIESGO, useValue: opciones.listarEvaluacionesRiesgo },
+        { provide: REVALUAR_RIESGO, useValue: opciones.revaluarRiesgo },
+        { provide: REVISAR_RIESGO, useValue: opciones.revisarRiesgo },
         { provide: LISTAR_RIESGOS, useValue: opciones.listarRiesgos },
         { provide: CREAR_RIESGO, useValue: opciones.crearRiesgo },
         { provide: OBTENER_RIESGO, useValue: opciones.obtenerRiesgo },

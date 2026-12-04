@@ -1654,7 +1654,7 @@ paths:
       operationId: crearRiesgo
       summary: Crea un riesgo de la empresa
       description: |
-        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía; el análisis queda como la primera evaluación del historial. El escenario y el responsable son obligatorios. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
       tags: [riesgos]
       x-permiso: riesgos.gestionar
       requestBody:
@@ -1721,7 +1721,7 @@ paths:
       operationId: cambiarRiesgo
       summary: Cambia un riesgo vigente
       description: |
-        Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción o el responsable. Orden de evaluación: 401, 403, 400, 404, 409.
+        La probabilidad y el impacto no se cambian aquí (400 si se envían): se revalúa en `/riesgos/{id}/evaluaciones`. Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción, el responsable o la próxima revisión. Orden de evaluación: 401, 403, 400, 404, 409.
       tags: [riesgos]
       x-permiso: riesgos.gestionar
       parameters:
@@ -1742,6 +1742,120 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Riesgo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/evaluaciones:
+    get:
+      operationId: listarEvaluacionesRiesgo
+      summary: Historial de evaluaciones de un riesgo
+      description: |
+        De la primera a la última. Es de solo lectura: una evaluación no se cambia ni se borra. Un riesgo de otra empresa responde 404. Orden de evaluación: 401, 403, 400, 404.
+      tags: [riesgos]
+      x-permiso: riesgos.ver
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: Las evaluaciones del riesgo.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/EvaluacionRiesgo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: revaluarRiesgo
+      summary: Revalúa un riesgo vigente
+      description: |
+        Registra un análisis nuevo con su motivo; pasa a ser el vigente. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. La nota es texto de la empresa: sin datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevaluacionEntrada'
+      responses:
+        '201':
+          description: El riesgo con su análisis vigente y la evaluación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiesgoEvaluado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/revisiones:
+    post:
+      operationId: revisarRiesgo
+      summary: Registra una revisión sin cambio del análisis
+      description: |
+        Deja quién revisó y cuándo, con la probabilidad y el impacto vigentes, y fija la próxima revisión. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionEntrada'
+      responses:
+        '201':
+          description: El riesgo con su análisis vigente y la evaluación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiesgoEvaluado'
         '400':
           $ref: '#/components/responses/ParametrosInvalidos'
         '401':
@@ -6280,7 +6394,7 @@ components:
       description: «control» si lo trata un control vigente de la empresa; «previsto» si solo es un tratamiento previsto sin control propio.
     Riesgo:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6304,9 +6418,19 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Fecha guardada de la próxima revisión; nula si el riesgo aún no la tiene.
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, controles, tratamientosPrevistos, sinTratamiento]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6330,6 +6454,18 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        estadoRevision:
+          $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
         tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
         sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar» y no tiene ningún control vigente ni tratamiento previsto.}
@@ -6359,7 +6495,7 @@ components:
           description: Nulo si la entrada ya no está entre las librerías adoptadas por la empresa.
     RiesgoDetalle:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, controles, tratamientosPrevistos]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6383,6 +6519,18 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        estadoRevision:
+          $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles:
           type: array
           maxItems: 50
@@ -6396,7 +6544,7 @@ components:
             $ref: '#/components/schemas/TratamientoPrevisto'
     RiesgoEntrada:
       type: object
-      required: [titulo, probabilidad, impacto, decision]
+      required: [titulo, escenario, probabilidad, impacto, decision, responsableId]
       additionalProperties: false
       properties:
         titulo: {type: string, minLength: 1, maxLength: 120}
@@ -6406,25 +6554,109 @@ components:
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
-          type: [string, 'null']
+          type: string
           format: uuid
           maxLength: 36
+          description: Persona de la empresa que responde por el riesgo; obligatoria en un riesgo nuevo.
+        escenario: {type: string, minLength: 1, maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
     RiesgoCambios:
       type: object
       required: [versionEsperada]
       additionalProperties: false
       properties:
         versionEsperada: {type: integer, minimum: 1}
+        escenario: {type: string, minLength: 1, maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
         titulo: {type: string, minLength: 1, maxLength: 120}
         descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
           type: [string, 'null']
           format: uuid
           maxLength: 36
+    TipoEvaluacionRiesgo:
+      type: string
+      enum: [inicial, revaluacion, revision, residual]
+      description: «revision» es una revisión sin cambio del análisis. «residual» se usará con el plan de tratamiento.
+    MotivoRevaluacion:
+      type: string
+      enum: [periodica, cambio_significativo, incidente, cambio_criterios_contexto]
+    EstadoRevisionRiesgo:
+      type: string
+      enum: [sin_fecha, vencida, vence_pronto, al_dia]
+      description: «vencida» si la fecha ya pasó y «vence_pronto» si es hoy o en los próximos 30 días (fecha de Ecuador).
+    EvaluacionRiesgo:
+      type: object
+      required: [id, numero, tipo, probabilidad, impacto, puntaje, nivel, motivo, nota, criteriosVersion, migrada, creadoPor, creadoEn]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1, maximum: 500}
+        tipo:
+          $ref: '#/components/schemas/TipoEvaluacionRiesgo'
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        puntaje: {type: integer, minimum: 1, maximum: 25}
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        motivo:
+          type: [string, 'null']
+          enum: [periodica, cambio_significativo, incidente, cambio_criterios_contexto, null]
+        nota: {type: [string, 'null'], maxLength: 500}
+        criteriosVersion:
+          type: [integer, 'null']
+          minimum: 1
+          description: Versión de criterios con que se evaluó; nula = escala por omisión de la herramienta.
+        migrada: {type: boolean, description: Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva.}
+        creadoPor: {type: string, format: uuid, maxLength: 36}
+        creadoEn: {type: string, format: date-time, maxLength: 40}
+    RevaluacionEntrada:
+      type: object
+      required: [versionEsperada, probabilidad, impacto, motivo]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        motivo:
+          $ref: '#/components/schemas/MotivoRevaluacion'
+        nota: {type: [string, 'null'], maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
+    RevisionEntrada:
+      type: object
+      required: [versionEsperada]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        nota: {type: [string, 'null'], maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
+    RiesgoEvaluado:
+      type: object
+      required: [riesgo, evaluacion, proximaRevision]
+      additionalProperties: false
+      properties:
+        riesgo:
+          $ref: '#/components/schemas/Riesgo'
+        evaluacion:
+          $ref: '#/components/schemas/EvaluacionRiesgo'
+        proximaRevision: {type: string, format: date, maxLength: 10}
     RiesgoVersion:
       type: object
       required: [versionEsperada]

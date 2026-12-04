@@ -14,7 +14,7 @@ const ID_FALSO = 'dddddddd-0000-4000-8000-000000000000';
 const POL = { libreriaCodigo: entradas.politicas.libreriaCodigo, idEstable: entradas.politicas.idEstable };
 const ROL = { libreriaCodigo: entradas.roles.libreriaCodigo, idEstable: entradas.roles.idEstable };
 const CTX = { libreriaCodigo: entradas.contexto.libreriaCodigo, idEstable: entradas.contexto.idEstable };
-const RIESGO = { titulo: 'TITULO-RIESGO Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', probabilidad: 3, impacto: 4, decision: 'mitigar' };
+const RIESGO = { titulo: 'TITULO-RIESGO Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', escenario: 'ESCENARIO-PRIVADO: robo en un viaje', responsableId: ADMIN, probabilidad: 3, impacto: 4, decision: 'mitigar' };
 const REF = { tipo: 'plan', titulo: 'TITULO-REF Plan 2026', versionDoc: '1.0', fecha: '2026-11-01', ubicacion: 'UBICACION-REF SIG-PL-004' };
 
 const RUTAS: [string, string, unknown][] = [
@@ -29,6 +29,9 @@ const RUTAS: [string, string, unknown][] = [
   ['POST', `/riesgos/${ID_FALSO}/tratamientos`, POL],
   ['POST', `/riesgos/${ID_FALSO}/tratamientos/eliminacion`, POL],
   ['GET', `/controles/${ID_FALSO}/riesgos`, undefined],
+  ['GET', `/riesgos/${ID_FALSO}/evaluaciones`, undefined],
+  ['POST', `/riesgos/${ID_FALSO}/evaluaciones`, { versionEsperada: 1, probabilidad: 2, impacto: 2, motivo: 'incidente' }],
+  ['POST', `/riesgos/${ID_FALSO}/revisiones`, { versionEsperada: 1 }],
   ['GET', '/declaracion/motivos', undefined],
   ['PUT', '/declaracion/motivos', { ...POL, tipo: 'legal', nota: 'x' }],
   ['POST', '/declaracion/motivos/eliminacion', { ...POL, tipo: 'legal', versionEsperada: 1 }],
@@ -127,15 +130,15 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
       expect(r.headers.get('cache-control')).toBe('no-store');
       const c = await json(r);
       valida('Riesgo', c);
-      expect(c).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1, responsableId: null });
+      expect(c).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1, responsableId: ADMIN, proximaRevision: '2027-11-17', incompleto: false });
       expect((await crearRiesgo()).codigo).toBe('R-002');
       expect(estado.eventos[0]).toMatchObject({ accion: 'riesgo.creado', objeto: 'riesgo:R-001' });
-      expect(JSON.stringify(estado.eventos)).not.toMatch(/TITULO-RIESGO|DESCRIPCION-PRIVADA/);
+      expect(JSON.stringify(estado.eventos)).not.toMatch(/TITULO-RIESGO|DESCRIPCION-PRIVADA|ESCENARIO-PRIVADO/);
     });
 
     it('400 con datos inválidos: no escribe nada ni repite el valor; «retener» exige responsable', async () => {
       const t = await tAdmin();
-      for (const malo of [{ titulo: '' }, { probabilidad: 9 }, { impacto: 0 }, { decision: 'ignorar' }, { decision: 'retener' }, { descripcion: 'x'.repeat(1001) }, { responsableId: 'x' }, { probabilidad: '3' }]) {
+      for (const malo of [{ titulo: '' }, { probabilidad: 9 }, { impacto: 0 }, { decision: 'ignorar' }, { decision: 'retener', responsableId: null }, { escenario: undefined }, { escenario: 'x'.repeat(501) }, { responsableId: undefined }, { proximaRevision: '2027-02-30' }, { descripcion: 'x'.repeat(1001) }, { responsableId: 'x' }, { probabilidad: '3' }]) {
         const r = await pedir('/riesgos', t, 'POST', { ...RIESGO, ...malo });
         await problema(r, 400, 'parametro_invalido');
       }
@@ -219,6 +222,57 @@ describe('controladores de riesgos y justificación de la Declaración (ADR 037)
       estado.fallarBitacora = true;
       await problema(await pedir('/riesgos', await tAdmin(), 'POST', RIESGO), 500, 'error_interno');
       expect(estado.riesgos.size).toBe(0);
+    });
+  });
+
+  describe('evaluación, historial y revisión (ADR 038)', () => {
+    it('revaluar: 201 con el riesgo, la evaluación y la próxima revisión; el historial se lee y la bitácora no lleva la nota', async () => {
+      const t = await tAdmin();
+      const r = await crearRiesgo();
+      const res = await pedir(`/riesgos/${r.id}/evaluaciones`, t, 'POST', { versionEsperada: 1, probabilidad: 2, impacto: 2, motivo: 'incidente', nota: 'NOTA-PRIVADA' });
+      expect(res.status).toBe(201);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      const c = await json(res);
+      valida('RiesgoEvaluado', c);
+      expect(c).toMatchObject({ riesgo: { probabilidad: 2, impacto: 2, nivel: 'bajo', version: 2 }, evaluacion: { numero: 2, tipo: 'revaluacion', motivo: 'incidente' }, proximaRevision: '2027-11-17' });
+      const lista = await pedir(`/riesgos/${r.id}/evaluaciones`, await tColab());
+      expect(lista.status).toBe(200);
+      const historial = await json(lista);
+      validaLista('EvaluacionRiesgo', historial);
+      expect(historial.map((e: J) => [e.numero, e.tipo, e.motivo])).toEqual([[1, 'inicial', null], [2, 'revaluacion', 'incidente']]);
+      expect(JSON.stringify(estado.eventos)).not.toMatch(/NOTA-PRIVADA/);
+    });
+
+    it('revisar sin cambio conserva el análisis aunque se envíen valores, y deja fijar la fecha', async () => {
+      const t = await tAdmin();
+      const r = await crearRiesgo();
+      const res = await pedir(`/riesgos/${r.id}/revisiones`, t, 'POST', { versionEsperada: 1, proximaRevision: '2026-12-01', probabilidad: 1, impacto: 1 });
+      expect(res.status).toBe(201);
+      const c = await json(res);
+      valida('RiesgoEvaluado', c);
+      expect(c).toMatchObject({ riesgo: { probabilidad: 3, impacto: 4 }, evaluacion: { tipo: 'revision', motivo: null, probabilidad: 3, impacto: 4 }, proximaRevision: '2026-12-01' });
+      const fila = (await json(await pedir('/riesgos', t)))[0];
+      valida('RiesgoListado', fila);
+      expect(fila).toMatchObject({ proximaRevision: '2026-12-01', estadoRevision: 'vence_pronto' });
+      expect(await json(await pedir(`/riesgos/${r.id}`, t))).toMatchObject({ estadoRevision: 'vence_pronto', escenario: 'ESCENARIO-PRIVADO: robo en un viaje' });
+    });
+
+    it('400 con datos inválidos, 409 con versión vieja o riesgo retirado, y 404 indistinguible entre empresas', async () => {
+      const t = await tAdmin();
+      const r = await crearRiesgo();
+      const base = { versionEsperada: 1, probabilidad: 2, impacto: 2, motivo: 'incidente' };
+      for (const malo of [{ motivo: 'tras_tratamiento' }, { motivo: undefined }, { probabilidad: 6 }, { versionEsperada: undefined }, { nota: 'x'.repeat(501) }, { proximaRevision: 'mañana' }])
+        await problema(await pedir(`/riesgos/${r.id}/evaluaciones`, t, 'POST', { ...base, ...malo }), 400, 'parametro_invalido');
+      await problema(await pedir('/riesgos/no-es-uuid/evaluaciones', t), 400, 'parametro_invalido');
+      await problema(await pedir(`/riesgos/${r.id}/evaluaciones`, t, 'POST', { ...base, versionEsperada: 9 }), 409, 'conflicto');
+      const tb = await tAdminB();
+      for (const [metodo, sufijo, cuerpo] of [['GET', 'evaluaciones', undefined], ['POST', 'evaluaciones', base], ['POST', 'revisiones', { versionEsperada: 1 }]] as const) {
+        const ajeno = await pedir(`/riesgos/${r.id}/${sufijo}`, tb, metodo, cuerpo);
+        await problema(ajeno.clone(), 404, 'no_encontrado');
+        expect(await json(ajeno)).toEqual(await json(await pedir(`/riesgos/${ID_FALSO}/${sufijo}`, tb, metodo, cuerpo)));
+      }
+      await pedir(`/riesgos/${r.id}/retiro`, t, 'POST', { versionEsperada: 1 });
+      await problema(await pedir(`/riesgos/${r.id}/revisiones`, t, 'POST', { versionEsperada: 2 }), 409, 'conflicto');
     });
   });
 

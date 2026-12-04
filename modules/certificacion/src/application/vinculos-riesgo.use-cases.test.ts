@@ -32,13 +32,13 @@ const montar = () => {
     preverTratamiento: new PreverTratamientoUseCase(u, aut, cat, reloj),
     quitarPrevisto: new QuitarTratamientoPrevistoUseCase(u, aut),
     deControl: new RiesgosDeUnControlUseCase(u, aut),
-    listar: new ListarRiesgosUseCase(u, aut),
-    obtener: new ObtenerRiesgoUseCase(u, aut, cat),
+    listar: new ListarRiesgosUseCase(u, aut, reloj),
+    obtener: new ObtenerRiesgoUseCase(u, aut, cat, reloj),
   };
 };
 const yo = { empresaId: A, usuarioId: ADMIN };
 const yoB = { empresaId: B, usuarioId: ADMIN_B };
-const riesgo = { titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+const riesgo = { titulo: 'Pérdida de portátiles', escenario: 'Robo en un viaje', responsableId: ADMIN, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 const POL = { libreriaCodigo: entradas.politicas.libreriaCodigo, idEstable: entradas.politicas.idEstable };
 const CTX = { libreriaCodigo: entradas.contexto.libreriaCodigo, idEstable: entradas.contexto.idEstable };
 

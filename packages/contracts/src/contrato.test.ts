@@ -123,6 +123,9 @@ const GESTION_RIESGOS_ADR038: readonly (readonly [string, string, string[], bool
   ['POST /riesgos/{id}/activos/eliminacion', 'activos.gestionar', ['path:id'], true, true],
   ['GET /criterios', 'criterios.ver', [], false, false],
   ['PUT /criterios', 'criterios.gestionar', [], true, false],
+  ['GET /riesgos/{id}/evaluaciones', 'riesgos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/evaluaciones', 'riesgos.gestionar', ['path:id'], true, true],
+  ['POST /riesgos/{id}/revisiones', 'riesgos.gestionar', ['path:id'], true, true],
 ];
 const OPS_GESTION_RIESGOS = GESTION_RIESGOS_ADR038.map((x) => x[0]);
 
@@ -544,12 +547,14 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
     // Descripciones, notas y referencias son textos de la empresa (la pantalla avisa que no deben llevar datos personales ni texto de las
     // normas y la bitácora nunca los guarda). Cualquier campo de texto libre nuevo en un cuerpo debe agregarse aquí a propósito.
     const esperados: Record<string, string[]> = {
-      'POST /riesgos': ['descripcion', 'titulo'],
-      'PUT /riesgos/{id}': ['descripcion', 'titulo'],
+      'POST /riesgos': ['descripcion', 'escenario', 'titulo'],
+      'PUT /riesgos/{id}': ['descripcion', 'escenario', 'titulo'],
+      'POST /riesgos/{id}/evaluaciones': ['nota'],
+      'POST /riesgos/{id}/revisiones': ['nota'],
       'PUT /declaracion/motivos': ['nota'],
       'PUT /declaracion/referencias': ['titulo', 'ubicacion', 'versionDoc'],
     };
-    const LIBRES = ['POST /riesgos', 'PUT /riesgos/{id}', 'PUT /declaracion/motivos', 'PUT /declaracion/referencias', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'POST /declaracion/motivos/eliminacion', 'POST /declaracion/referencias/eliminacion'];
+    const LIBRES = ['POST /riesgos', 'PUT /riesgos/{id}', 'POST /riesgos/{id}/evaluaciones', 'POST /riesgos/{id}/revisiones', 'PUT /declaracion/motivos', 'PUT /declaracion/referencias', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'POST /declaracion/motivos/eliminacion', 'POST /declaracion/referencias/eliminacion'];
     for (const id of LIBRES) {
       const esquema = resolver(op(id).requestBody.content['application/json'].schema.$ref)!;
       const libres = Object.entries<any>(esquema.properties).filter(([, p]) => (p.type === 'string' || (Array.isArray(p.type) && p.type.includes('string'))) && !p.format && !p.pattern && !p.enum && !p.$ref).map(([k]) => k).sort();
@@ -567,9 +572,9 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
 
   it('conjunto exacto de propiedades de los esquemas nuevos', () => {
     const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
-    expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'estado', 'id', 'impacto', 'nivel', 'probabilidad', 'puntaje', 'responsableId', 'titulo', 'version']);
-    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'sinTratamiento', 'tratamientosPrevistos'].sort());
-    expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'tratamientosPrevistos'].sort());
+    expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'escenario', 'estado', 'id', 'impacto', 'incompleto', 'nivel', 'probabilidad', 'proximaRevision', 'puntaje', 'responsableId', 'titulo', 'version']);
+    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
+    expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'tratamientosPrevistos'].sort());
     expect(props('MotivoDeclaracion')).toEqual(['idEstable', 'libreriaCodigo', 'nota', 'tipo', 'version']);
     expect(props('ReferenciaDeclaracion')).toEqual(['fecha', 'tipo', 'titulo', 'ubicacion', 'version', 'versionDoc']);
     expect(props('JustificacionBorrador')).toEqual(['bloqueos', 'conMotivo', 'escala', 'faltaPlanTratamiento', 'filas', 'referencias', 'riesgosSinTratamiento', 'riesgosVigentes', 'sinMotivo']);
@@ -827,6 +832,33 @@ describe('activos de información (ADR 038)', () => {
   it('cambiar y retirar exigen la versión que la persona vio', () => {
     expect(resolver('#/components/schemas/ActivoCambios')!.required).toContain('versionEsperada');
     expect(resolver('#/components/schemas/ActivoVersion')!.required).toEqual(['versionEsperada']);
+  });
+});
+
+describe('evaluación y revisión de riesgos (ADR 038)', () => {
+  const esquema = (n: string) => doc.components.schemas[n]!;
+  const props = (n: string) => Object.keys(esquema(n).properties).sort();
+  it('la probabilidad y el impacto ya no se cambian con PUT; se revalúa (cambio incompatible)', () => {
+    expect(props('RiesgoCambios')).toEqual(['decision', 'descripcion', 'escenario', 'proximaRevision', 'responsableId', 'titulo', 'versionEsperada']);
+  });
+  it('un riesgo nuevo exige escenario y responsable', () => {
+    expect([...esquema('RiesgoEntrada').required].sort()).toEqual(['decision', 'escenario', 'impacto', 'probabilidad', 'responsableId', 'titulo']);
+    expect(esquema('RiesgoEntrada').properties.responsableId.type).toBe('string');
+    expect(esquema('RiesgoEntrada').properties.escenario).toMatchObject({ type: 'string', minLength: 1, maxLength: 500 });
+  });
+  it('revaluar exige versión, valores y motivo; revisar sin cambio no recibe valores', () => {
+    expect([...esquema('RevaluacionEntrada').required].sort()).toEqual(['impacto', 'motivo', 'probabilidad', 'versionEsperada']);
+    expect(props('RevaluacionEntrada')).toEqual(['impacto', 'motivo', 'nota', 'probabilidad', 'proximaRevision', 'versionEsperada']);
+    expect(esquema('RevisionEntrada').required).toEqual(['versionEsperada']);
+    expect(props('RevisionEntrada')).toEqual(['nota', 'proximaRevision', 'versionEsperada']);
+  });
+  it('conjunto exacto de propiedades y listas cerradas del historial', () => {
+    expect(props('EvaluacionRiesgo')).toEqual(['creadoEn', 'creadoPor', 'criteriosVersion', 'id', 'impacto', 'migrada', 'motivo', 'nivel', 'nota', 'numero', 'probabilidad', 'puntaje', 'tipo']);
+    expect(props('RiesgoEvaluado')).toEqual(['evaluacion', 'proximaRevision', 'riesgo']);
+    expect(esquema('TipoEvaluacionRiesgo').enum).toEqual(['inicial', 'revaluacion', 'revision', 'residual']);
+    expect(esquema('MotivoRevaluacion').enum).toEqual(['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto']);
+    expect(esquema('EstadoRevisionRiesgo').enum).toEqual(['sin_fecha', 'vencida', 'vence_pronto', 'al_dia']);
+    expect(op('GET /riesgos/{id}/evaluaciones').responses['200'].content['application/json'].schema.maxItems).toBe(500);
   });
 });
 
