@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 18** (hito A completo, PR pendiente, 2026-12-04; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 18** (hito A completo, PR abierto el 2026-12-04; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
