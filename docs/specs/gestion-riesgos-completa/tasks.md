@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 19** (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 20** (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
@@ -51,7 +51,7 @@
 | ID  | Tarea                                                                                                                                                                                                                                                                                                           | Depende   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | 19  | ✅ Migración `0029`: `accion_tratamiento` (tipo, responsable, fecha objetivo, fecha real, estado, control opcional, verificación de eficacia con fecha y nota) y `plan_aprobacion` (huella del conjunto de acciones, constancia con tres datos); RLS, update por columnas, **aislamiento**, privilegios            | 18        |
-| 20  | Dominio puro: acción (estados, vencida derivada, fecha real), huella de contenido (excluye estado, nota y fecha real), estado del plan (borrador o aprobado según huella, decisión y responsable), avisos («sin acciones» para mitigar, transferir y evitar; «mitigar» sin control) + pruebas ‖                 | 18        |
+| 20  | ✅ Dominio puro: acción (estados, vencida derivada, fecha real), huella de contenido (excluye estado, nota y fecha real), estado del plan (borrador o aprobado según huella, decisión y responsable), avisos («sin acciones» para mitigar, transferir y evitar; «mitigar» sin control) + pruebas ‖                 | 18        |
 | 21  | Casos de uso de acciones: crear, cambiar, `cambiarEstadoAccion` (solo `estado`, `nota`, `fecha_real`, versión esperada), verificar eficacia, aviso si el control no está implementado; **pruebas negativas** del permiso por objeto (acción ajena; administrador responsable); bitácora `accion.*`              | 2, 19, 20 |
 | 22  | Casos de uso del plan: aprobar con constancia (responsable, quien registra, tipo, ubicación y fecha; «misma persona» derivada), devolver a borrador solo por contenido, decisión o responsable del riesgo; sin responsable no se aprueba; bitácora `plan.aprobado\|devuelto_a_borrador` en la misma transacción | 21        |
 | 23  | Adaptadores y pruebas de integración de 21 y 22: **aislamiento**, rollback, cambio de estado del colaborador que **no** invalida el plan, carrera de versión                                                                                                                                                    | 21, 22    |

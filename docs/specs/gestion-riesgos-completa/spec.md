@@ -53,7 +53,7 @@ Sin esto la empresa guarda esos documentos fuera del sistema y la Declaración n
 ### H4 — Plan de tratamiento
 
 - **H4.1** Para un riesgo con decisión «mitigar», «transferir» o «evitar» el administrador puede registrar **acciones de tratamiento**: descripción breve, **tipo** (control nuevo, mejora de un control existente, transferencia o seguro, eliminación de la actividad, otra), **responsable** (persona de la empresa), **fecha objetivo**, **estado** (pendiente, en curso, hecha, cancelada) y, opcionalmente, el **control de la empresa** que la acción implanta (el mismo vínculo de H2 de la entrega anterior).
-- **H4.2** El colaborador **responsable de una acción** puede cambiar **solo su estado** y dejar una nota (Q5). Sigue **consultando** todas las demás acciones y planes, sin poder cambiarlos.
+- **H4.2** El colaborador **responsable de una acción** puede cambiar **solo su estado** (pendiente, en curso o hecha; **no** cancelar ni reactivar, que es del administrador: precisión del 2026-12-04) y dejar una nota (Q5). Sigue **consultando** todas las demás acciones y planes, sin poder cambiarlos.
 - **H4.3** Una acción con fecha objetivo pasada y estado «pendiente» o «en curso» se muestra **vencida**, con palabras. La lista de acciones filtra por responsable, estado y vencidas.
 - **H4.4** Al pasar una acción a «hecha» se registra la **fecha real** y, si tiene control vinculado, el producto **avisa** si ese control aún no figura como implementado (no lo cambia por su cuenta).
 - **H4.5** Un riesgo con decisión «mitigar» y sin acciones se señala en la lista (continúa el aviso de la entrega anterior).
