@@ -40,7 +40,7 @@ describe.skipIf(!hayBase)("aislamiento entre empresas: riesgos y vínculos (Post
   };
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
-      for (const t of ["riesgo_entrada", "riesgo_control", "riesgo", "control", "usuario"])
+      for (const t of ["riesgo_entrada", "riesgo_control", "riesgo_evaluacion", "riesgo", "control", "usuario"])
         await sql`delete from ${sql.table(t)} where empresa_id = ${id}`.execute(trx);
       await sql`delete from empresa where id = ${id}`.execute(trx);
     });
@@ -145,13 +145,13 @@ describe.skipIf(!hayBase)("aislamiento entre empresas: riesgos y vínculos (Post
     expect(r.numAffectedRows ?? 0n).toBe(1n);
   });
 
-  it("la escala, la decisión y el estado son de listas cerradas; aceptar exige responsable", async () => {
+  it("la escala, la decisión y el estado son de listas cerradas; retener exige responsable", async () => {
     const malos: Array<[number, number, string, string, string | null]> = [
       [0, 3, "mitigar", "vigente", null],
       [3, 6, "mitigar", "vigente", null],
       [3, 3, "ignorar", "vigente", null],
       [3, 3, "mitigar", "borrado", null],
-      [3, 3, "aceptar", "vigente", null],
+      [3, 3, "retener", "vigente", null],
     ];
     for (const [p, i, d, e, resp] of malos)
       await expect(
@@ -163,7 +163,7 @@ describe.skipIf(!hayBase)("aislamiento entre empresas: riesgos y vínculos (Post
     // Aceptar con responsable sí se guarda.
     await conTenant(owner(), A, async (trx) => {
       await sql`insert into riesgo (empresa_id, numero, titulo, probabilidad, impacto, decision, responsable_id, creado_por, actualizado_por)
-        values (${A}, 61, 'aceptado', 2, 2, 'aceptar', ${UA}, ${UA}, ${UA})`.execute(trx);
+        values (${A}, 61, 'aceptado', 2, 2, 'retener', ${UA}, ${UA}, ${UA})`.execute(trx);
       await sql`delete from riesgo where empresa_id = ${A} and numero = 61`.execute(trx);
     });
   });

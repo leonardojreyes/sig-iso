@@ -53,6 +53,14 @@ export const ACCIONES = [
   'version.subida_rechazada',
   'lectura.confirmada',
   'retencion.cambiada',
+  'activo.creado',
+  'activo.cambiado',
+  'activo.retirado',
+  'activo.ligado',
+  'activo.desligado',
+  'criterios.cambiados',
+  'evaluacion.registrada',
+  'evaluacion.migrada',
   'proceso.creado',
   'proceso.cambiado',
   'proceso.retirado',
@@ -214,7 +222,15 @@ export const CATALOGO: Readonly<Record<AccionBitacora, DefinicionAccion>> = {
   // Riesgos mínimos (declaración justificada, ADR 037). Solo el hecho y el objeto (`riesgo:<código>`, por ejemplo `riesgo:R-001`): el título, la
   // descripción, la probabilidad, el impacto y el responsable NUNCA van a la bitácora.
   'riesgo.creado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
-  'riesgo.cambiado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  // Solo QUÉ campos cambiaron (banderas), nunca los valores (ADR 038). La probabilidad y el impacto ya no se cambian aquí: se revalúan.
+  'riesgo.cambiado': {
+    ...nada,
+    actores: ['usuario'],
+    empresa: 'obligatoria',
+    resultados: ['ok'],
+    objeto: 'obligatorio',
+    despues: { titulo_cambiado: 'booleano', descripcion_cambiada: 'booleano', decision_cambiada: 'booleano', responsable_cambiado: 'booleano', escenario_cambiado: 'booleano', proxima_revision_cambiada: 'booleano' },
+  },
   'riesgo.retirado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   // Vínculos de un riesgo con un control de la empresa o, como tratamiento previsto, con un control del Anexo A (ADR 037). Objeto
   // `vinculo:<código del riesgo>.<código del control o id estable de la entrada>`; nada más.
@@ -258,6 +274,26 @@ export const CATALOGO: Readonly<Record<AccionBitacora, DefinicionAccion>> = {
   'version.subida_rechazada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['rechazado'], motivo: 'obligatorio', motivos: ['tipo_no_permitido', 'tamano_excedido', 'firma_invalida'], objeto: 'obligatorio', objetoVersion: 'opcional' },
   'lectura.confirmada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   'retencion.cambiada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio', despues: { anios: 'entero' } },
+  // Activos de información (gestión de riesgos completa, ADR 038). Solo el hecho y el objeto (`activo:A-001`; la liga con un riesgo es
+  // `vinculo:R-001.A-001`): el nombre, la descripción y el responsable NUNCA van a la bitácora.
+  'activo.creado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  'activo.cambiado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  'activo.retirado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  'activo.ligado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  'activo.desligado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  // Criterios de evaluación versionados (ADR 038). Objeto `criterios:v<n>`; las descripciones y el nivel NUNCA van a la bitácora.
+  'criterios.cambiados': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
+  // Historial de evaluaciones de un riesgo (ADR 038). Objeto `evaluacion_riesgo:R-001.E2` (el prefijo `evaluacion:` es el del diagnóstico); solo el tipo y el motivo (listas cerradas): la probabilidad, el
+  // impacto y la nota NUNCA van a la bitácora. La migrada la deja el sistema, no una persona.
+  'evaluacion.registrada': {
+    ...nada,
+    actores: ['usuario'],
+    empresa: 'obligatoria',
+    resultados: ['ok'],
+    objeto: 'obligatorio',
+    despues: { tipo: { estado: ['inicial', 'revaluacion', 'revision'] }, motivo: { estado: ['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'] } },
+  },
+  'evaluacion.migrada': { ...nada, actores: ['sistema'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   'proceso.creado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   'proceso.cambiado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },
   'proceso.retirado': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio' },

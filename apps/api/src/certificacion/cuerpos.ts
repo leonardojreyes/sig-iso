@@ -1,4 +1,4 @@
-import type { DecisionTratamiento, EvaluarEntradaEntrada, TipoMotivo, TipoReferencia } from '@sig/certificacion';
+import type { DecisionTratamiento, EvaluarEntradaEntrada, TipoMotivo, TipoReferencia, MotivoRevaluacion } from '@sig/certificacion';
 
 // Lectura TOLERANTE del cuerpo y de la consulta: aquí solo se extraen los campos conocidos (los demás se ignoran). Qué es válido
 // lo decide el caso de uso DESPUÉS de comprobar el permiso (orden 401 → 403 → 400 → 404), así que un valor de tipo equivocado
@@ -70,13 +70,19 @@ export const leerFiltrosControles = (consulta: Readonly<Record<string, unknown>>
 
 export const leerRiesgoEntrada = (
   cuerpo: unknown,
-): { titulo: string; descripcion?: string | null; probabilidad: number; impacto: number; decision: DecisionTratamiento; responsableId?: string | null } =>
-  elegir(campos(cuerpo), ['titulo', 'descripcion', 'probabilidad', 'impacto', 'decision', 'responsableId']) as ReturnType<typeof leerRiesgoEntrada>;
+): { titulo: string; descripcion?: string | null; escenario?: string; probabilidad: number; impacto: number; decision: DecisionTratamiento; responsableId?: string; proximaRevision?: string | null } =>
+  elegir(campos(cuerpo), ['titulo', 'descripcion', 'escenario', 'probabilidad', 'impacto', 'decision', 'responsableId', 'proximaRevision']) as ReturnType<typeof leerRiesgoEntrada>;
 
 export const leerRiesgoCambios = (
   cuerpo: unknown,
-): { versionEsperada?: number; titulo?: string; descripcion?: string | null; probabilidad?: number; impacto?: number; decision?: DecisionTratamiento; responsableId?: string | null } =>
-  elegir(campos(cuerpo), ['versionEsperada', 'titulo', 'descripcion', 'probabilidad', 'impacto', 'decision', 'responsableId']);
+): { versionEsperada?: number; titulo?: string; descripcion?: string | null; escenario?: string; decision?: DecisionTratamiento; responsableId?: string | null; proximaRevision?: string | null } =>
+  // `probabilidad` e `impacto` no son del contrato: se dejan pasar para que el caso de uso responda 400 en vez de ignorarlos en silencio.
+  elegir(campos(cuerpo), ['versionEsperada', 'titulo', 'descripcion', 'escenario', 'probabilidad', 'impacto', 'decision', 'responsableId', 'proximaRevision']);
+
+export const leerRevaluacion = (cuerpo: unknown): { versionEsperada?: number; probabilidad: number; impacto: number; motivo: MotivoRevaluacion; nota?: string | null; proximaRevision?: string | null } =>
+  elegir(campos(cuerpo), ['versionEsperada', 'probabilidad', 'impacto', 'motivo', 'nota', 'proximaRevision']) as ReturnType<typeof leerRevaluacion>;
+
+export const leerRevision = (cuerpo: unknown): { versionEsperada?: number; nota?: string | null; proximaRevision?: string | null } => elegir(campos(cuerpo), ['versionEsperada', 'nota', 'proximaRevision']);
 
 export const leerVinculoControl = (cuerpo: unknown): { controlId: string } => elegir(campos(cuerpo), ['controlId']) as { controlId: string };
 

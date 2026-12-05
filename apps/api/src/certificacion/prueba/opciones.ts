@@ -3,10 +3,12 @@ import {
   AgregarMapeoUseCase, AprobarAlcanceUseCase, AprobarDeclaracionUseCase, ExportarDeclaracionUseCase, GeneradorDocumentoDocx, ListarVersionesDeclaracionUseCase, ObtenerDeclaracionUseCase, ObtenerVersionDeclaracionUseCase, CambiarControlUseCase, CrearControlUseCase, DescargarEvidenciaUseCase, EliminarEvidenciaUseCase, EvaluarEntradaUseCase, GuardarAlcanceUseCase,
   ListarAlcancesUseCase, ListarControlesUseCase, ListarCoberturaUseCase, ListarDiagnosticoUseCase, ListarEvidenciasUseCase, QuitarMapeoUseCase, ReemplazarEvidenciaUseCase, RetirarControlUseCase,
   SubirEvidenciaUseCase, type AlmacenArchivosPort,
-  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, GuardarReferenciaUseCase, ListarMotivosUseCase, ListarReferenciasUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, PreverTratamientoUseCase, QuitarMotivoUseCase, QuitarReferenciaUseCase, QuitarTratamientoPrevistoUseCase, RegistrarMotivoUseCase, RetirarRiesgoUseCase, RiesgosDeUnControlUseCase, VincularRiesgoControlUseCase,
+  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, GuardarReferenciaUseCase, ListarMotivosUseCase, ListarReferenciasUseCase, ListarRiesgosUseCase, ListarEvaluacionesRiesgoUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, ObtenerRiesgoUseCase, PreverTratamientoUseCase, QuitarMotivoUseCase, QuitarReferenciaUseCase, QuitarTratamientoPrevistoUseCase, RegistrarMotivoUseCase, RetirarRiesgoUseCase, RiesgosDeUnControlUseCase, VincularRiesgoControlUseCase,
 } from '@sig/certificacion';
 import { crearAutorizacionFalsa, crearCatalogoFalso, crearUnidadFalsa, sha256Hex, type EstadoFalso } from '@sig/certificacion/prueba';
 import { crearCasosAuditoria } from '../auditoria.casos.js';
+import { crearCasosCriterios } from '../criterios.casos.js';
+import { crearCasosActivos } from '../activos.casos.js';
 import { crearCasosDocumentales } from '../documentos.casos.js';
 import type { OpcionesCertificacionApi } from '../certificacion-api.module.js';
 
@@ -40,9 +42,12 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     versionDeclaracion: new ObtenerVersionDeclaracionUseCase(unidad, autorizacion),
     // El generador es el real (en memoria): así las pruebas de la API comprueban un Word de verdad.
     exportarDeclaracion: new ExportarDeclaracionUseCase(unidad, autorizacion, catalogo, new GeneradorDocumentoDocx(), reloj),
-    listarRiesgos: new ListarRiesgosUseCase(unidad, autorizacion),
+    listarRiesgos: new ListarRiesgosUseCase(unidad, autorizacion, reloj),
+      listarEvaluacionesRiesgo: new ListarEvaluacionesRiesgoUseCase(unidad, autorizacion),
+      revaluarRiesgo: new RevaluarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
+      revisarRiesgo: new RevisarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
     crearRiesgo: new CrearRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
-    obtenerRiesgo: new ObtenerRiesgoUseCase(unidad, autorizacion, catalogo),
+    obtenerRiesgo: new ObtenerRiesgoUseCase(unidad, autorizacion, catalogo, reloj),
     cambiarRiesgo: new CambiarRiesgoUseCase(unidad, autorizacion, reloj),
     avisarRetiroRiesgo: new AvisoRetiroRiesgoUseCase(unidad, autorizacion, catalogo),
     retirarRiesgo: new RetirarRiesgoUseCase(unidad, autorizacion, reloj),
@@ -58,6 +63,8 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     guardarReferencia: new GuardarReferenciaUseCase(unidad, autorizacion, reloj),
     quitarReferencia: new QuitarReferenciaUseCase(unidad, autorizacion),
     documentos: crearCasosDocumentales(unidad, autorizacion, catalogo, p.almacen, reloj, nuevoId),
+    activos: crearCasosActivos(unidad, autorizacion, reloj, nuevoId),
+    criterios: crearCasosCriterios(unidad, autorizacion, reloj),
     auditoria: crearCasosAuditoria(unidad, autorizacion, catalogo, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto)), new GeneradorDocumentoDocx()),
   };
 };

@@ -6,6 +6,7 @@ import type {
   AvisoRetiroRiesgo,
   RiesgoDetalle,
   RiesgoListado,
+  EvaluacionRiesgo,
   Alcance,
   Cobertura,
   Declaracion,
@@ -20,6 +21,7 @@ import {
   validarAvisoRetiroRiesgo,
   validarRiesgoDetalle,
   validarRiesgos,
+  validarEvaluacionesRiesgo,
   validarAlcances,
   validarCobertura,
   validarDeclaracion,
@@ -204,6 +206,15 @@ export const cargarRiesgo = async (p: Base & { id: string }): Promise<{ readonly
   const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}` });
   if (!r.ok) return fallo(r.motivo);
   const datos = validarRiesgoDetalle(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El historial de evaluaciones de un riesgo, de la primera a la última. */
+export const cargarEvaluacionesRiesgo = async (p: Base & { id: string }): Promise<{ readonly tipo: 'ok'; readonly datos: EvaluacionRiesgo[] } | Fallo> => {
+  if (!UUID.test(p.id)) return { tipo: 'no_encontrado' };
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/evaluaciones` });
+  if (!r.ok) return fallo(r.motivo);
+  const datos = validarEvaluacionesRiesgo(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };
 

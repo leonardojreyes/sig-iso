@@ -869,7 +869,7 @@ export interface paths {
         put?: never;
         /**
          * Crea un riesgo de la empresa
-         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «aceptar» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+         * @description El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía; el análisis queda como la primera evaluación del historial. El escenario y el responsable son obligatorios. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
          */
         post: operations["crearRiesgo"];
         delete?: never;
@@ -892,10 +892,54 @@ export interface paths {
         get: operations["obtenerRiesgo"];
         /**
          * Cambia un riesgo vigente
-         * @description Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción o el responsable. Orden de evaluación: 401, 403, 400, 404, 409.
+         * @description La probabilidad y el impacto no se cambian aquí (400 si se envían): se revalúa en `/riesgos/{id}/evaluaciones`. Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción, el responsable o la próxima revisión. Orden de evaluación: 401, 403, 400, 404, 409.
          */
         put: operations["cambiarRiesgo"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/evaluaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de evaluaciones de un riesgo
+         * @description De la primera a la última. Es de solo lectura: una evaluación no se cambia ni se borra. Un riesgo de otra empresa responde 404. Orden de evaluación: 401, 403, 400, 404.
+         */
+        get: operations["listarEvaluacionesRiesgo"];
+        put?: never;
+        /**
+         * Revalúa un riesgo vigente
+         * @description Registra un análisis nuevo con su motivo; pasa a ser el vigente. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. La nota es texto de la empresa: sin datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["revaluarRiesgo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/revisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra una revisión sin cambio del análisis
+         * @description Deja quién revisó y cuándo, con la probabilidad y el impacto vigentes, y fija la próxima revisión. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["revisarRiesgo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2134,6 +2178,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activos de información de la empresa
+         * @description Con filtros opcionales. Señala los activos vigentes sin ningún riesgo ligado (aviso, no error). Orden de evaluación: 401, 403, 400.
+         */
+        get: operations["listarActivos"];
+        put?: never;
+        /**
+         * Crea un activo
+         * @description El código «A-001» es correlativo, lo asigna el sistema y no se reutiliza. Orden de evaluación: 401, 403, 400, 409.
+         */
+        post: operations["crearActivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un activo con sus riesgos
+         * @description Trae los riesgos ligados y el nivel del riesgo vigente más alto. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        get: operations["obtenerActivo"];
+        /**
+         * Cambia un activo vigente
+         * @description Exige la versión que la persona vio (409 si otra persona cambió antes). Un activo retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        put: operations["cambiarActivo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activos/{id}/aviso-retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué riesgos quedarían sin activo si se retira
+         * @description No cambia nada: la pantalla lo muestra antes de confirmar el retiro. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        get: operations["avisarRetiroActivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activos/{id}/retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retira un activo
+         * @description No se borra: conserva su historia y su código y deja de contarse como vigente. Exige la versión que la persona vio. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["retirarActivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/activos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activos ligados a un riesgo
+         * @description Orden de evaluación: 401, 403, 400, 404.
+         */
+        get: operations["listarActivosDeRiesgo"];
+        put?: never;
+        /**
+         * Liga un activo a un riesgo
+         * @description Crea la liga (201) o responde 200 si ya existía. No se liga un activo ni un riesgo retirado (409) ni uno de otra empresa (404). Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["ligarActivoARiesgo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/activos/eliminacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quita la liga entre un riesgo y un activo
+         * @description Una liga que no existe responde 404. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["desligarActivoDeRiesgo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/criterios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Criterios de evaluación de riesgos y matriz 5 × 5
+         * @description Los criterios vigentes de la empresa o, si nunca los definió, la escala por omisión (rotulada así), con la matriz y cuántos riesgos vigentes hay en cada celda. Orden de evaluación: 401, 403.
+         */
+        get: operations["obtenerCriterios"];
+        /**
+         * Guarda los criterios como una versión nueva
+         * @description Cada cambio crea una **versión nueva**; las anteriores no se tocan (respaldan evaluaciones y versiones aprobadas). Exige la versión que la persona vio (409 si otra guardó antes). Guardar lo mismo no crea nada. Orden de evaluación: 401, 403, 400, 409.
+         */
+        put: operations["guardarCriterios"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2705,10 +2905,10 @@ export interface components {
          */
         NivelRiesgo: "bajo" | "medio" | "alto" | "critico";
         /**
-         * @description Equivale a modificar, retener, compartir o evitar el riesgo. «aceptar» exige responsable.
+         * @description Equivale a modificar, retener, compartir o evitar el riesgo. «retener» exige responsable.
          * @enum {string}
          */
-        DecisionTratamiento: "mitigar" | "aceptar" | "transferir" | "evitar";
+        DecisionTratamiento: "mitigar" | "retener" | "transferir" | "evitar";
         /** @enum {string} */
         EstadoRiesgo: "vigente" | "retirado";
         /**
@@ -2742,6 +2942,15 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description Fecha guardada de la próxima revisión; nula si el riesgo aún no la tiene.
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
         };
         RiesgoListado: {
             /** Format: uuid */
@@ -2758,6 +2967,16 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
+            estadoRevision: components["schemas"]["EstadoRevisionRiesgo"];
             /** @description Controles VIGENTES de la empresa que lo tratan. */
             controles: number;
             /** @description Controles del Anexo A vinculados directo. */
@@ -2793,6 +3012,16 @@ export interface components {
             responsableId: string | null;
             estado: components["schemas"]["EstadoRiesgo"];
             version: number;
+            /** @description Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa. */
+            escenario: string | null;
+            /**
+             * Format: date
+             * @description La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+             */
+            proximaRevision: string | null;
+            /** @description Le falta el escenario o el responsable (riesgos anteriores). */
+            incompleto: boolean;
+            estadoRevision: components["schemas"]["EstadoRevisionRiesgo"];
             /** @description Controles de la empresa que lo tratan; los retirados se marcan y el vínculo se conserva. */
             controles: components["schemas"]["ControlDeRiesgo"][];
             tratamientosPrevistos: components["schemas"]["TratamientoPrevisto"][];
@@ -2803,18 +3032,88 @@ export interface components {
             probabilidad: number;
             impacto: number;
             decision: components["schemas"]["DecisionTratamiento"];
-            /** Format: uuid */
-            responsableId?: string | null;
+            /**
+             * Format: uuid
+             * @description Persona de la empresa que responde por el riesgo; obligatoria en un riesgo nuevo.
+             */
+            responsableId: string;
+            escenario: string;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
         };
         RiesgoCambios: {
             versionEsperada: number;
+            escenario?: string;
+            /** Format: date */
+            proximaRevision?: string | null;
             titulo?: string;
             descripcion?: string | null;
-            probabilidad?: number;
-            impacto?: number;
             decision?: components["schemas"]["DecisionTratamiento"];
             /** Format: uuid */
             responsableId?: string | null;
+        };
+        /**
+         * @description «revision» es una revisión sin cambio del análisis. «residual» se usará con el plan de tratamiento.
+         * @enum {string}
+         */
+        TipoEvaluacionRiesgo: "inicial" | "revaluacion" | "revision" | "residual";
+        /** @enum {string} */
+        MotivoRevaluacion: "periodica" | "cambio_significativo" | "incidente" | "cambio_criterios_contexto";
+        /**
+         * @description «vencida» si la fecha ya pasó y «vence_pronto» si es hoy o en los próximos 30 días (fecha de Ecuador).
+         * @enum {string}
+         */
+        EstadoRevisionRiesgo: "sin_fecha" | "vencida" | "vence_pronto" | "al_dia";
+        EvaluacionRiesgo: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
+            tipo: components["schemas"]["TipoEvaluacionRiesgo"];
+            probabilidad: number;
+            impacto: number;
+            puntaje: number;
+            nivel: components["schemas"]["NivelRiesgo"];
+            /** @enum {string|null} */
+            motivo: "periodica" | "cambio_significativo" | "incidente" | "cambio_criterios_contexto" | null;
+            nota: string | null;
+            /** @description Versión de criterios con que se evaluó; nula = escala por omisión de la herramienta. */
+            criteriosVersion: number | null;
+            /** @description Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva. */
+            migrada: boolean;
+            /** Format: uuid */
+            creadoPor: string;
+            /** Format: date-time */
+            creadoEn: string;
+        };
+        RevaluacionEntrada: {
+            versionEsperada: number;
+            probabilidad: number;
+            impacto: number;
+            motivo: components["schemas"]["MotivoRevaluacion"];
+            nota?: string | null;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
+        };
+        RevisionEntrada: {
+            versionEsperada: number;
+            nota?: string | null;
+            /**
+             * Format: date
+             * @description Ausente o nula = un año después de hoy (fecha de Ecuador).
+             */
+            proximaRevision?: string | null;
+        };
+        RiesgoEvaluado: {
+            riesgo: components["schemas"]["Riesgo"];
+            evaluacion: components["schemas"]["EvaluacionRiesgo"];
+            /** Format: date */
+            proximaRevision: string;
         };
         RiesgoVersion: {
             versionEsperada: number;
@@ -3837,6 +4136,142 @@ export interface components {
                     cancelada: number;
                 };
             };
+        };
+        /** @enum {string} */
+        TipoActivo: "informacion" | "aplicacion_sistema" | "infraestructura" | "persona" | "servicio_terceros" | "instalacion";
+        /** @enum {string} */
+        ClasificacionActivo: "publica" | "interna" | "confidencial" | "restringida";
+        /** @enum {string} */
+        EstadoActivo: "vigente" | "retirado";
+        /** @description La clasificación es informativa: no limita quién lee. */
+        Activo: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            nombre: string;
+            descripcion: string | null;
+            tipo: components["schemas"]["TipoActivo"];
+            clasificacion: components["schemas"]["ClasificacionActivo"];
+            /** Format: uuid */
+            responsableId: string;
+            estado: components["schemas"]["EstadoActivo"];
+            version: number;
+        };
+        ActivoListado: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            nombre: string;
+            descripcion: string | null;
+            tipo: components["schemas"]["TipoActivo"];
+            clasificacion: components["schemas"]["ClasificacionActivo"];
+            /** Format: uuid */
+            responsableId: string;
+            estado: components["schemas"]["EstadoActivo"];
+            version: number;
+            riesgos: number;
+            /** @description Activo vigente sin ningún riesgo vigente ligado: es un aviso, no un error. */
+            sinRiesgos: boolean;
+        };
+        ActivoDetalle: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            nombre: string;
+            descripcion: string | null;
+            tipo: components["schemas"]["TipoActivo"];
+            clasificacion: components["schemas"]["ClasificacionActivo"];
+            /** Format: uuid */
+            responsableId: string;
+            estado: components["schemas"]["EstadoActivo"];
+            version: number;
+            riesgos: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                titulo: string;
+                nivel: components["schemas"]["NivelRiesgo"];
+                puntaje: number;
+                estado: components["schemas"]["EstadoRiesgo"];
+            }[];
+            nivelMasAlto: components["schemas"]["NivelRiesgo"] | null;
+        };
+        /** @description El código lo asigna el sistema. El responsable debe ser una persona activa de la empresa. */
+        ActivoEntrada: {
+            nombre: string;
+            descripcion?: string;
+            tipo: components["schemas"]["TipoActivo"];
+            clasificacion: components["schemas"]["ClasificacionActivo"];
+            /** Format: uuid */
+            responsableId: string;
+        };
+        /** @description Lo ausente no se toca; `null` borra la descripción. */
+        ActivoCambios: {
+            nombre?: string;
+            descripcion?: string | null;
+            tipo?: components["schemas"]["TipoActivo"];
+            clasificacion?: components["schemas"]["ClasificacionActivo"];
+            /** Format: uuid */
+            responsableId?: string;
+            versionEsperada: number;
+        };
+        ActivoVersion: {
+            versionEsperada: number;
+        };
+        /** @description Riesgos vigentes cuyo único activo vigente es este: quedarían sin ningún activo. */
+        AvisoRetiroActivo: {
+            /** Format: uuid */
+            activoId: string;
+            codigo: string;
+            riesgosSinActivo: {
+                /** Format: uuid */
+                id: string;
+                codigo: string;
+                titulo: string;
+            }[];
+        };
+        LigaActivo: {
+            /** Format: uuid */
+            activoId: string;
+        };
+        LigaActivoResultado: {
+            creado: boolean;
+        };
+        CeldaMatriz: {
+            probabilidad: number;
+            impacto: number;
+            puntaje: number;
+            nivel: components["schemas"]["NivelRiesgo"];
+            /** @description Riesgos vigentes en esa celda. */
+            cantidad: number;
+        };
+        /** @description Los cortes del nivel son fijos (bajo 1 a 4, medio 5 a 9, alto 10 a 15, crítico 16 a 25); la empresa configura las descripciones y el nivel de aceptación. */
+        Criterios: {
+            /**
+             * @description «omision» = la escala de la herramienta, no los criterios de la empresa.
+             * @enum {string}
+             */
+            origen: "omision" | "empresa";
+            /** @description 0 = escala por omisión. */
+            version: number;
+            /** @description Descripción de cada valor de probabilidad, del 1 al 5. */
+            probabilidad: string[];
+            /** @description Descripción de cada valor de impacto, del 1 al 5. */
+            impacto: string[];
+            /** @description Hasta qué nivel de riesgo residual puede aceptarlo su responsable sin escalarlo. Nulo mientras la empresa no lo defina. */
+            nivelAceptacion: components["schemas"]["NivelRiesgo"] | null;
+            /** Format: date-time */
+            creadoEn: string | null;
+            riesgosVigentes: number;
+            matriz: components["schemas"]["CeldaMatriz"][];
+        };
+        /** @description Guardar exactamente lo mismo no crea una versión nueva. Las descripciones son textos de la empresa: sin datos personales ni texto de las normas. */
+        CriteriosEntrada: {
+            probabilidad: string[];
+            impacto: string[];
+            nivelAceptacion: components["schemas"]["NivelRiesgo"];
+            /** @description La versión que la persona vio (0 = la escala por omisión). Si otra persona guardó antes, 409. */
+            versionEsperada: number;
         };
     };
     responses: {
@@ -5444,6 +5879,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Riesgo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    listarEvaluacionesRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las evaluaciones del riesgo. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluacionRiesgo"][];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    revaluarRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevaluacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description El riesgo con su análisis vigente y la evaluación registrada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiesgoEvaluado"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    revisarRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionEntrada"];
+            };
+        };
+        responses: {
+            /** @description El riesgo con su análisis vigente y la evaluación registrada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiesgoEvaluado"];
                 };
             };
             400: components["responses"]["ParametrosInvalidos"];
@@ -7797,6 +8332,361 @@ export interface operations {
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    listarActivos: {
+        parameters: {
+            query?: {
+                tipo?: components["schemas"]["TipoActivo"];
+                clasificacion?: components["schemas"]["ClasificacionActivo"];
+                responsableId?: string;
+                incluirRetirados?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La lista. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoListado"][];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    crearActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivoEntrada"];
+            };
+        };
+        responses: {
+            /** @description El activo creado. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    obtenerActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El activo. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivoDetalle"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    cambiarActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivoCambios"];
+            };
+        };
+        responses: {
+            /** @description El activo cambiado. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    avisarRetiroActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El aviso. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisoRetiroActivo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    retirarActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivoVersion"];
+            };
+        };
+        responses: {
+            /** @description El activo retirado. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activo"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    listarActivosDeRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los activos ligados. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activo"][];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    ligarActivoARiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigaActivo"];
+            };
+        };
+        responses: {
+            /** @description La liga ya existía. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LigaActivoResultado"];
+                };
+            };
+            /** @description La liga se creó. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LigaActivoResultado"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    desligarActivoDeRiesgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigaActivo"];
+            };
+        };
+        responses: {
+            /** @description La liga se quitó. */
+            204: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    obtenerCriterios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los criterios vigentes. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Criterios"];
+                };
+            };
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    guardarCriterios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriteriosEntrada"];
+            };
+        };
+        responses: {
+            /** @description Los criterios vigentes tras guardar. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Criterios"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            409: components["responses"]["Conflicto"];
             429: components["responses"]["LimiteExcedido"];
             500: components["responses"]["ErrorInterno"];
         };

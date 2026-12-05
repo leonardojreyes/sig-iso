@@ -110,6 +110,25 @@ describe('documento', () => {
   });
 });
 
+// Activos de información (ADR 038): [operación, permiso, parámetros, ¿recibe cuerpo?, ¿tiene 404?]
+const GESTION_RIESGOS_ADR038: readonly (readonly [string, string, string[], boolean, boolean])[] = [
+  ['GET /activos', 'activos.ver', ['query:clasificacion', 'query:incluirRetirados', 'query:responsableId', 'query:tipo'], false, false],
+  ['POST /activos', 'activos.gestionar', [], true, false],
+  ['GET /activos/{id}', 'activos.ver', ['path:id'], false, true],
+  ['PUT /activos/{id}', 'activos.gestionar', ['path:id'], true, true],
+  ['GET /activos/{id}/aviso-retiro', 'activos.gestionar', ['path:id'], false, true],
+  ['POST /activos/{id}/retiro', 'activos.gestionar', ['path:id'], true, true],
+  ['GET /riesgos/{id}/activos', 'activos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/activos', 'activos.gestionar', ['path:id'], true, true],
+  ['POST /riesgos/{id}/activos/eliminacion', 'activos.gestionar', ['path:id'], true, true],
+  ['GET /criterios', 'criterios.ver', [], false, false],
+  ['PUT /criterios', 'criterios.gestionar', [], true, false],
+  ['GET /riesgos/{id}/evaluaciones', 'riesgos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/evaluaciones', 'riesgos.gestionar', ['path:id'], true, true],
+  ['POST /riesgos/{id}/revisiones', 'riesgos.gestionar', ['path:id'], true, true],
+];
+const OPS_GESTION_RIESGOS = GESTION_RIESGOS_ADR038.map((x) => x[0]);
+
 // Auditoría interna (ADR 040): las operaciones se agregan aquí a propósito, con su permiso y su forma (parámetros y cuerpo).
 // [operación, permiso, parámetros de ruta o consulta, ¿recibe cuerpo?, ¿tiene 404?]
 const AUDITORIA_INTERNA: readonly (readonly [string, string, string[], boolean, boolean])[] = [
@@ -157,7 +176,7 @@ const OPS_AUDITORIA = AUDITORIA_INTERNA.map((x) => x[0]);
 describe('operaciones del corte 0.6', () => {
   it('son exactamente las del plan', () => {
     expect(operaciones.map((o) => o.id).sort()).toEqual(
-      ['POST /acceso/solicitud', 'GET /personas', 'POST /personas/solicitudes/{id}/aprobacion', 'POST /personas/solicitudes/{id}/descarte', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'GET /health', 'GET /me', 'GET /empresa/marca', 'PUT /empresa/marca', 'POST /sesion/inicio', 'POST /sesion/cierre', 'GET /sesion/empresas', 'POST /sesion/empresa', 'GET /librerias', 'POST /librerias/carga', 'POST /librerias/{id}/adopcion', 'GET /requisitos', 'GET /requisitos/{id}', 'GET /alcances', 'PUT /alcances', 'POST /alcances/aprobacion', 'GET /diagnostico', 'PUT /diagnostico/evaluaciones', 'GET /controles', 'POST /controles', 'PUT /controles/{id}', 'POST /controles/{id}/retiro', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'GET /controles/{id}/evidencias', 'POST /controles/{id}/evidencias', 'POST /evidencias/{id}/reemplazo', 'POST /evidencias/{id}/eliminacion', 'GET /evidencias/{id}/archivo', 'GET /cobertura', 'GET /declaracion', 'POST /declaracion/aprobacion', 'GET /declaracion/versiones', 'GET /declaracion/versiones/{id}', 'GET /declaracion/documento', 'GET /declaracion/versiones/{id}/documento', 'GET /riesgos', 'POST /riesgos', 'GET /riesgos/{id}', 'PUT /riesgos/{id}', 'GET /riesgos/{id}/aviso-retiro', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'GET /controles/{id}/riesgos', 'GET /declaracion/motivos', 'PUT /declaracion/motivos', 'POST /declaracion/motivos/eliminacion', 'GET /declaracion/referencias', 'PUT /declaracion/referencias', 'POST /declaracion/referencias/eliminacion', 'GET /documentos', 'POST /documentos', 'GET /documentos/{id}', 'PUT /documentos/{id}', 'POST /documentos/{id}/retiro', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'POST /versiones/{id}/descarte', 'GET /versiones/{id}/archivo', 'POST /versiones/{id}/lectura', 'GET /lecturas/pendientes', 'GET /cobertura-documental', 'GET /retencion', 'PUT /retencion', 'GET /certificacion/personas', ...OPS_AUDITORIA].sort(),
+      ['POST /acceso/solicitud', 'GET /personas', 'POST /personas/solicitudes/{id}/aprobacion', 'POST /personas/solicitudes/{id}/descarte', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'GET /health', 'GET /me', 'GET /empresa/marca', 'PUT /empresa/marca', 'POST /sesion/inicio', 'POST /sesion/cierre', 'GET /sesion/empresas', 'POST /sesion/empresa', 'GET /librerias', 'POST /librerias/carga', 'POST /librerias/{id}/adopcion', 'GET /requisitos', 'GET /requisitos/{id}', 'GET /alcances', 'PUT /alcances', 'POST /alcances/aprobacion', 'GET /diagnostico', 'PUT /diagnostico/evaluaciones', 'GET /controles', 'POST /controles', 'PUT /controles/{id}', 'POST /controles/{id}/retiro', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'GET /controles/{id}/evidencias', 'POST /controles/{id}/evidencias', 'POST /evidencias/{id}/reemplazo', 'POST /evidencias/{id}/eliminacion', 'GET /evidencias/{id}/archivo', 'GET /cobertura', 'GET /declaracion', 'POST /declaracion/aprobacion', 'GET /declaracion/versiones', 'GET /declaracion/versiones/{id}', 'GET /declaracion/documento', 'GET /declaracion/versiones/{id}/documento', 'GET /riesgos', 'POST /riesgos', 'GET /riesgos/{id}', 'PUT /riesgos/{id}', 'GET /riesgos/{id}/aviso-retiro', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'GET /controles/{id}/riesgos', 'GET /declaracion/motivos', 'PUT /declaracion/motivos', 'POST /declaracion/motivos/eliminacion', 'GET /declaracion/referencias', 'PUT /declaracion/referencias', 'POST /declaracion/referencias/eliminacion', 'GET /documentos', 'POST /documentos', 'GET /documentos/{id}', 'PUT /documentos/{id}', 'POST /documentos/{id}/retiro', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'POST /versiones/{id}/descarte', 'GET /versiones/{id}/archivo', 'POST /versiones/{id}/lectura', 'GET /lecturas/pendientes', 'GET /cobertura-documental', 'GET /retencion', 'PUT /retencion', 'GET /certificacion/personas', ...OPS_AUDITORIA, ...OPS_GESTION_RIESGOS].sort(),
     );
   });
 
@@ -273,9 +292,10 @@ describe('seguridad', () => {
       'PUT /retencion': [],
       'GET /certificacion/personas': [],
       ...Object.fromEntries(AUDITORIA_INTERNA.map((x) => [x[0], x[2]])),
+      ...Object.fromEntries(GESTION_RIESGOS_ADR038.map((x) => [x[0], x[2]])),
     };
     // Solo estas tres reciben cuerpo, y su esquema es cerrado y sin campos de empresa (la empresa sale del token).
-    const conCuerpo = [...AUDITORIA_INTERNA.filter((x) => x[3]).map((x) => x[0]), 'POST /personas/solicitudes/{id}/aprobacion', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'PUT /empresa/marca', 'POST /sesion/empresa', 'POST /librerias/carga', 'PUT /alcances', 'POST /alcances/aprobacion', 'PUT /diagnostico/evaluaciones', 'POST /controles', 'PUT /controles/{id}', 'POST /controles/{id}/retiro', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'POST /controles/{id}/evidencias', 'POST /evidencias/{id}/reemplazo', 'POST /riesgos', 'PUT /riesgos/{id}', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'PUT /declaracion/motivos', 'POST /declaracion/motivos/eliminacion', 'PUT /declaracion/referencias', 'POST /declaracion/referencias/eliminacion', 'POST /documentos', 'PUT /documentos/{id}', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'PUT /retencion'];
+    const conCuerpo = [...AUDITORIA_INTERNA.filter((x) => x[3]).map((x) => x[0]), ...GESTION_RIESGOS_ADR038.filter((x) => x[3]).map((x) => x[0]), 'POST /personas/solicitudes/{id}/aprobacion', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'PUT /empresa/marca', 'POST /sesion/empresa', 'POST /librerias/carga', 'PUT /alcances', 'POST /alcances/aprobacion', 'PUT /diagnostico/evaluaciones', 'POST /controles', 'PUT /controles/{id}', 'POST /controles/{id}/retiro', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'POST /controles/{id}/evidencias', 'POST /evidencias/{id}/reemplazo', 'POST /riesgos', 'PUT /riesgos/{id}', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'PUT /declaracion/motivos', 'POST /declaracion/motivos/eliminacion', 'PUT /declaracion/referencias', 'POST /declaracion/referencias/eliminacion', 'POST /documentos', 'PUT /documentos/{id}', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'PUT /retencion'];
     for (const o of operaciones) {
       const parametros = [...((doc.paths[o.ruta]!.parameters ?? []) as Obj[]), ...((o.op.parameters ?? []) as Obj[])].map((p: any) => (p.$ref ? resolver(p.$ref)! : p));
       expect(parametros.map((p: any) => `${p.in}:${p.name}`).sort(), o.id).toEqual(esperados[o.id]);
@@ -298,7 +318,7 @@ describe('seguridad', () => {
 
   it('solo las acciones restringidas declaran un permiso formal (x-permiso) y el 403', () => {
     expect(operaciones.filter((o) => o.op['x-permiso']).map((o) => [o.id, o.op['x-permiso']]).sort()).toEqual(
-      [['GET /personas', 'personas.ver'], ['POST /personas/solicitudes/{id}/aprobacion', 'personas.gestionar'], ['POST /personas/solicitudes/{id}/descarte', 'personas.gestionar'], ['PUT /personas/{id}/rol', 'personas.gestionar'], ['POST /personas/{id}/baja', 'personas.gestionar'], ['POST /librerias/carga', 'normas.cargar'], ['PUT /empresa/marca', 'marca.editar'], ['POST /librerias/{id}/adopcion', 'administrador_sig'], ['GET /alcances', 'alcance.ver'], ['PUT /alcances', 'alcance.gestionar'], ['POST /alcances/aprobacion', 'alcance.aprobar'], ['GET /diagnostico', 'diagnostico.ver'], ['PUT /diagnostico/evaluaciones', 'diagnostico.evaluar'], ['GET /controles', 'controles.ver'], ['POST /controles', 'controles.gestionar'], ['PUT /controles/{id}', 'controles.gestionar'], ['POST /controles/{id}/retiro', 'controles.gestionar'], ['POST /controles/{id}/mapeos', 'controles.gestionar'], ['POST /controles/{id}/mapeos/eliminacion', 'controles.gestionar'], ['GET /controles/{id}/evidencias', 'evidencias.ver'], ['POST /controles/{id}/evidencias', 'evidencias.registrar'], ['POST /evidencias/{id}/reemplazo', 'evidencias.registrar'], ['POST /evidencias/{id}/eliminacion', 'evidencias.eliminar'], ['GET /evidencias/{id}/archivo', 'evidencias.ver'], ['GET /cobertura', 'evidencias.ver'], ['GET /declaracion', 'declaracion.ver'], ['POST /declaracion/aprobacion', 'declaracion.aprobar'], ['GET /declaracion/versiones', 'declaracion.ver'], ['GET /declaracion/versiones/{id}', 'declaracion.ver'], ['GET /declaracion/documento', 'declaracion.exportar'], ['GET /declaracion/versiones/{id}/documento', 'declaracion.exportar'], ['GET /riesgos', 'riesgos.ver'], ['POST /riesgos', 'riesgos.gestionar'], ['GET /riesgos/{id}', 'riesgos.ver'], ['PUT /riesgos/{id}', 'riesgos.gestionar'], ['GET /riesgos/{id}/aviso-retiro', 'riesgos.gestionar'], ['POST /riesgos/{id}/retiro', 'riesgos.gestionar'], ['POST /riesgos/{id}/controles', 'riesgos.gestionar'], ['POST /riesgos/{id}/controles/eliminacion', 'riesgos.gestionar'], ['POST /riesgos/{id}/tratamientos', 'riesgos.gestionar'], ['POST /riesgos/{id}/tratamientos/eliminacion', 'riesgos.gestionar'], ['GET /controles/{id}/riesgos', 'riesgos.ver'], ['GET /declaracion/motivos', 'declaracion.ver'], ['PUT /declaracion/motivos', 'declaracion.justificar'], ['POST /declaracion/motivos/eliminacion', 'declaracion.justificar'], ['GET /declaracion/referencias', 'declaracion.ver'], ['PUT /declaracion/referencias', 'declaracion.justificar'], ['POST /declaracion/referencias/eliminacion', 'declaracion.justificar'], ['GET /documentos', 'documentos.ver'], ['POST /documentos', 'documentos.redactar'], ['GET /documentos/{id}', 'documentos.ver'], ['PUT /documentos/{id}', 'documentos.redactar'], ['POST /documentos/{id}/retiro', 'documentos.gestionar'], ['POST /documentos/{id}/revision', 'documentos.redactar'], ['PUT /documentos/{id}/distribucion', 'documentos.gestionar'], ['POST /documentos/{id}/vinculos', 'documentos.gestionar'], ['POST /documentos/{id}/vinculos/eliminacion', 'documentos.gestionar'], ['POST /documentos/{id}/versiones', 'documentos.redactar'], ['POST /versiones/{id}/envio', 'documentos.redactar'], ['POST /versiones/{id}/devolucion', 'documentos.aprobar'], ['POST /versiones/{id}/aprobacion', 'documentos.aprobar'], ['POST /versiones/{id}/descarte', 'documentos.redactar'], ['GET /versiones/{id}/archivo', 'documentos.ver'], ['POST /versiones/{id}/lectura', 'documentos.leer'], ['GET /lecturas/pendientes', 'documentos.leer'], ['GET /cobertura-documental', 'documentos.ver'], ['GET /retencion', 'documentos.ver'], ['PUT /retencion', 'documentos.gestionar'], ['GET /certificacion/personas', 'documentos.ver'], ...AUDITORIA_INTERNA.map((x) => [x[0], x[1]])].sort(),
+      [['GET /personas', 'personas.ver'], ['POST /personas/solicitudes/{id}/aprobacion', 'personas.gestionar'], ['POST /personas/solicitudes/{id}/descarte', 'personas.gestionar'], ['PUT /personas/{id}/rol', 'personas.gestionar'], ['POST /personas/{id}/baja', 'personas.gestionar'], ['POST /librerias/carga', 'normas.cargar'], ['PUT /empresa/marca', 'marca.editar'], ['POST /librerias/{id}/adopcion', 'administrador_sig'], ['GET /alcances', 'alcance.ver'], ['PUT /alcances', 'alcance.gestionar'], ['POST /alcances/aprobacion', 'alcance.aprobar'], ['GET /diagnostico', 'diagnostico.ver'], ['PUT /diagnostico/evaluaciones', 'diagnostico.evaluar'], ['GET /controles', 'controles.ver'], ['POST /controles', 'controles.gestionar'], ['PUT /controles/{id}', 'controles.gestionar'], ['POST /controles/{id}/retiro', 'controles.gestionar'], ['POST /controles/{id}/mapeos', 'controles.gestionar'], ['POST /controles/{id}/mapeos/eliminacion', 'controles.gestionar'], ['GET /controles/{id}/evidencias', 'evidencias.ver'], ['POST /controles/{id}/evidencias', 'evidencias.registrar'], ['POST /evidencias/{id}/reemplazo', 'evidencias.registrar'], ['POST /evidencias/{id}/eliminacion', 'evidencias.eliminar'], ['GET /evidencias/{id}/archivo', 'evidencias.ver'], ['GET /cobertura', 'evidencias.ver'], ['GET /declaracion', 'declaracion.ver'], ['POST /declaracion/aprobacion', 'declaracion.aprobar'], ['GET /declaracion/versiones', 'declaracion.ver'], ['GET /declaracion/versiones/{id}', 'declaracion.ver'], ['GET /declaracion/documento', 'declaracion.exportar'], ['GET /declaracion/versiones/{id}/documento', 'declaracion.exportar'], ['GET /riesgos', 'riesgos.ver'], ['POST /riesgos', 'riesgos.gestionar'], ['GET /riesgos/{id}', 'riesgos.ver'], ['PUT /riesgos/{id}', 'riesgos.gestionar'], ['GET /riesgos/{id}/aviso-retiro', 'riesgos.gestionar'], ['POST /riesgos/{id}/retiro', 'riesgos.gestionar'], ['POST /riesgos/{id}/controles', 'riesgos.gestionar'], ['POST /riesgos/{id}/controles/eliminacion', 'riesgos.gestionar'], ['POST /riesgos/{id}/tratamientos', 'riesgos.gestionar'], ['POST /riesgos/{id}/tratamientos/eliminacion', 'riesgos.gestionar'], ['GET /controles/{id}/riesgos', 'riesgos.ver'], ['GET /declaracion/motivos', 'declaracion.ver'], ['PUT /declaracion/motivos', 'declaracion.justificar'], ['POST /declaracion/motivos/eliminacion', 'declaracion.justificar'], ['GET /declaracion/referencias', 'declaracion.ver'], ['PUT /declaracion/referencias', 'declaracion.justificar'], ['POST /declaracion/referencias/eliminacion', 'declaracion.justificar'], ['GET /documentos', 'documentos.ver'], ['POST /documentos', 'documentos.redactar'], ['GET /documentos/{id}', 'documentos.ver'], ['PUT /documentos/{id}', 'documentos.redactar'], ['POST /documentos/{id}/retiro', 'documentos.gestionar'], ['POST /documentos/{id}/revision', 'documentos.redactar'], ['PUT /documentos/{id}/distribucion', 'documentos.gestionar'], ['POST /documentos/{id}/vinculos', 'documentos.gestionar'], ['POST /documentos/{id}/vinculos/eliminacion', 'documentos.gestionar'], ['POST /documentos/{id}/versiones', 'documentos.redactar'], ['POST /versiones/{id}/envio', 'documentos.redactar'], ['POST /versiones/{id}/devolucion', 'documentos.aprobar'], ['POST /versiones/{id}/aprobacion', 'documentos.aprobar'], ['POST /versiones/{id}/descarte', 'documentos.redactar'], ['GET /versiones/{id}/archivo', 'documentos.ver'], ['POST /versiones/{id}/lectura', 'documentos.leer'], ['GET /lecturas/pendientes', 'documentos.leer'], ['GET /cobertura-documental', 'documentos.ver'], ['GET /retencion', 'documentos.ver'], ['PUT /retencion', 'documentos.gestionar'], ['GET /certificacion/personas', 'documentos.ver'], ...AUDITORIA_INTERNA.map((x) => [x[0], x[1]]), ...GESTION_RIESGOS_ADR038.map((x) => [x[0], x[1]])].sort(),
     );
     expect(op('POST /librerias/{id}/adopcion').responses['403']).toBeDefined();
   });
@@ -313,7 +333,7 @@ describe('seguridad', () => {
 describe('errores que no filtran datos', () => {
   it('hay una sola respuesta 404 y todas la reutilizan: «no existe», «es de otra empresa» y «librería no adoptada» son indistinguibles', () => {
     const cuatrocientoscuatro = operaciones.filter((o) => o.op.responses['404']);
-    expect(cuatrocientoscuatro.map((o) => o.id).sort()).toEqual(['POST /personas/solicitudes/{id}/aprobacion', 'POST /personas/solicitudes/{id}/descarte', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'GET /requisitos/{id}', 'POST /alcances/aprobacion', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'POST /controles/{id}/evidencias', 'POST /controles/{id}/retiro', 'POST /evidencias/{id}/eliminacion', 'POST /evidencias/{id}/reemplazo', 'GET /controles/{id}/evidencias', 'GET /evidencias/{id}/archivo', 'GET /declaracion/versiones/{id}', 'GET /declaracion/versiones/{id}/documento', 'POST /librerias/{id}/adopcion', 'PUT /alcances', 'PUT /controles/{id}', 'PUT /diagnostico/evaluaciones', 'POST /sesion/empresa', 'GET /riesgos/{id}', 'PUT /riesgos/{id}', 'GET /riesgos/{id}/aviso-retiro', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'GET /controles/{id}/riesgos', 'POST /declaracion/motivos/eliminacion', 'PUT /declaracion/motivos', 'POST /declaracion/referencias/eliminacion', 'GET /documentos/{id}', 'PUT /documentos/{id}', 'POST /documentos/{id}/retiro', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'POST /versiones/{id}/descarte', 'GET /versiones/{id}/archivo', 'POST /versiones/{id}/lectura', ...AUDITORIA_INTERNA.filter((x) => x[4]).map((x) => x[0])].sort());
+    expect(cuatrocientoscuatro.map((o) => o.id).sort()).toEqual(['POST /personas/solicitudes/{id}/aprobacion', 'POST /personas/solicitudes/{id}/descarte', 'PUT /personas/{id}/rol', 'POST /personas/{id}/baja', 'GET /requisitos/{id}', 'POST /alcances/aprobacion', 'POST /controles/{id}/mapeos', 'POST /controles/{id}/mapeos/eliminacion', 'POST /controles/{id}/evidencias', 'POST /controles/{id}/retiro', 'POST /evidencias/{id}/eliminacion', 'POST /evidencias/{id}/reemplazo', 'GET /controles/{id}/evidencias', 'GET /evidencias/{id}/archivo', 'GET /declaracion/versiones/{id}', 'GET /declaracion/versiones/{id}/documento', 'POST /librerias/{id}/adopcion', 'PUT /alcances', 'PUT /controles/{id}', 'PUT /diagnostico/evaluaciones', 'POST /sesion/empresa', 'GET /riesgos/{id}', 'PUT /riesgos/{id}', 'GET /riesgos/{id}/aviso-retiro', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'GET /controles/{id}/riesgos', 'POST /declaracion/motivos/eliminacion', 'PUT /declaracion/motivos', 'POST /declaracion/referencias/eliminacion', 'GET /documentos/{id}', 'PUT /documentos/{id}', 'POST /documentos/{id}/retiro', 'POST /documentos/{id}/revision', 'PUT /documentos/{id}/distribucion', 'POST /documentos/{id}/vinculos', 'POST /documentos/{id}/vinculos/eliminacion', 'POST /documentos/{id}/versiones', 'POST /versiones/{id}/envio', 'POST /versiones/{id}/devolucion', 'POST /versiones/{id}/aprobacion', 'POST /versiones/{id}/descarte', 'GET /versiones/{id}/archivo', 'POST /versiones/{id}/lectura', ...AUDITORIA_INTERNA.filter((x) => x[4]).map((x) => x[0]), ...GESTION_RIESGOS_ADR038.filter((x) => x[4]).map((x) => x[0])].sort());
     for (const o of cuatrocientoscuatro) expect(o.op.responses['404'].$ref, o.id).toBe('#/components/responses/NoEncontrado');
     const r = doc.components.responses.NoEncontrado!;
     expect(r.description).toMatch(/indistinguible/i);
@@ -498,7 +518,7 @@ describe('las respuestas no pueden ganar campos de empresa ni datos personales s
 });
 
 // El «nombre» de un proceso (auditoría interna, ADR 040) es el de un proceso de la organización, no el de una persona.
-const NOMBRES_DE_MEDIDA = new Set(['POST /controles nombre', 'PUT /controles/{id} nombre', 'POST /procesos nombre', 'PUT /procesos/{id} nombre']);
+const NOMBRES_DE_MEDIDA = new Set(['POST /controles nombre', 'PUT /controles/{id} nombre', 'POST /activos nombre', 'PUT /activos/{id} nombre', 'POST /procesos nombre', 'PUT /procesos/{id} nombre']);
 // Datos de la persona que SOLO escribe el administrador SIG al aprobar una solicitud (ADR 036): nunca salen del token ni van a la bitácora.
 const DATOS_DE_PERSONA_ESCRITOS_POR_EL_ADMINISTRADOR = new Set(['POST /personas/solicitudes/{id}/aprobacion nombre', 'POST /personas/solicitudes/{id}/aprobacion correo']);
 
@@ -527,12 +547,14 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
     // Descripciones, notas y referencias son textos de la empresa (la pantalla avisa que no deben llevar datos personales ni texto de las
     // normas y la bitácora nunca los guarda). Cualquier campo de texto libre nuevo en un cuerpo debe agregarse aquí a propósito.
     const esperados: Record<string, string[]> = {
-      'POST /riesgos': ['descripcion', 'titulo'],
-      'PUT /riesgos/{id}': ['descripcion', 'titulo'],
+      'POST /riesgos': ['descripcion', 'escenario', 'titulo'],
+      'PUT /riesgos/{id}': ['descripcion', 'escenario', 'titulo'],
+      'POST /riesgos/{id}/evaluaciones': ['nota'],
+      'POST /riesgos/{id}/revisiones': ['nota'],
       'PUT /declaracion/motivos': ['nota'],
       'PUT /declaracion/referencias': ['titulo', 'ubicacion', 'versionDoc'],
     };
-    const LIBRES = ['POST /riesgos', 'PUT /riesgos/{id}', 'PUT /declaracion/motivos', 'PUT /declaracion/referencias', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'POST /declaracion/motivos/eliminacion', 'POST /declaracion/referencias/eliminacion'];
+    const LIBRES = ['POST /riesgos', 'PUT /riesgos/{id}', 'POST /riesgos/{id}/evaluaciones', 'POST /riesgos/{id}/revisiones', 'PUT /declaracion/motivos', 'PUT /declaracion/referencias', 'POST /riesgos/{id}/retiro', 'POST /riesgos/{id}/controles', 'POST /riesgos/{id}/controles/eliminacion', 'POST /riesgos/{id}/tratamientos', 'POST /riesgos/{id}/tratamientos/eliminacion', 'POST /declaracion/motivos/eliminacion', 'POST /declaracion/referencias/eliminacion'];
     for (const id of LIBRES) {
       const esquema = resolver(op(id).requestBody.content['application/json'].schema.$ref)!;
       const libres = Object.entries<any>(esquema.properties).filter(([, p]) => (p.type === 'string' || (Array.isArray(p.type) && p.type.includes('string'))) && !p.format && !p.pattern && !p.enum && !p.$ref).map(([k]) => k).sort();
@@ -550,9 +572,9 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
 
   it('conjunto exacto de propiedades de los esquemas nuevos', () => {
     const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
-    expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'estado', 'id', 'impacto', 'nivel', 'probabilidad', 'puntaje', 'responsableId', 'titulo', 'version']);
-    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'sinTratamiento', 'tratamientosPrevistos'].sort());
-    expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'tratamientosPrevistos'].sort());
+    expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'escenario', 'estado', 'id', 'impacto', 'incompleto', 'nivel', 'probabilidad', 'proximaRevision', 'puntaje', 'responsableId', 'titulo', 'version']);
+    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
+    expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'tratamientosPrevistos'].sort());
     expect(props('MotivoDeclaracion')).toEqual(['idEstable', 'libreriaCodigo', 'nota', 'tipo', 'version']);
     expect(props('ReferenciaDeclaracion')).toEqual(['fecha', 'tipo', 'titulo', 'ubicacion', 'version', 'versionDoc']);
     expect(props('JustificacionBorrador')).toEqual(['bloqueos', 'conMotivo', 'escala', 'faltaPlanTratamiento', 'filas', 'referencias', 'riesgosSinTratamiento', 'riesgosVigentes', 'sinMotivo']);
@@ -563,7 +585,7 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
   it('las listas cerradas coinciden con las del dominio', () => {
     const e = (n: string) => doc.components.schemas[n]!.enum;
     expect(e('NivelRiesgo')).toEqual(['bajo', 'medio', 'alto', 'critico']);
-    expect(e('DecisionTratamiento')).toEqual(['mitigar', 'aceptar', 'transferir', 'evitar']);
+    expect(e('DecisionTratamiento')).toEqual(['mitigar', 'retener', 'transferir', 'evitar']);
     expect(e('TipoMotivo')).toEqual(['legal', 'contractual', 'negocio', 'otro']); // «riesgo» se deriva: no se registra
     expect(e('TipoReferencia')).toEqual(['analisis', 'plan']);
     expect(e('ViaRiesgo')).toEqual(['control', 'previsto']);
@@ -783,5 +805,78 @@ describe('auditoría interna (ADR 040)', () => {
     for (const [id, permiso] of AUDITORIA_INTERNA.map((x) => [x[0], x[1]] as const)) expect(op(id)['x-permiso'], id).toBe(permiso);
     expect(op('POST /procesos/{id}/relaciones').responses['200']).toBeDefined(); // idempotente: ya existía
     expect(op('POST /procesos/{id}/relaciones').responses['201']).toBeDefined();
+  });
+});
+
+describe('activos de información (ADR 038)', () => {
+  const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
+  it('los textos libres de la empresa son EXACTAMENTE estos y están acotados', () => {
+    const esperados: Record<string, string[]> = { 'POST /activos': ['descripcion', 'nombre'], 'PUT /activos/{id}': ['descripcion', 'nombre'] };
+    for (const id of ['POST /activos', 'PUT /activos/{id}', 'POST /activos/{id}/retiro', 'POST /riesgos/{id}/activos', 'POST /riesgos/{id}/activos/eliminacion']) {
+      const esquema = resolver(op(id).requestBody.content['application/json'].schema.$ref)!;
+      const libres = Object.entries<any>(esquema.properties).filter(([, p]) => (p.type === 'string' || (Array.isArray(p.type) && p.type.includes('string'))) && !p.format && !p.pattern && !p.enum && !p.$ref).map(([k]) => k).sort();
+      expect(libres, id).toEqual(esperados[id] ?? []);
+      for (const k of libres) expect(esquema.properties[k].maxLength, `${id} ${k}`).toBeGreaterThan(0);
+    }
+  });
+  it('el código y el estado los asigna el sistema, y la empresa no se envía', () => {
+    for (const id of ['POST /activos', 'PUT /activos/{id}']) expect(Object.keys(resolver(op(id).requestBody.content['application/json'].schema.$ref)!.properties).filter((k) => /codigo|estado|empresa/i.test(k)), id).toEqual([]);
+  });
+  it('conjunto exacto de propiedades y listas cerradas', () => {
+    expect(props('Activo')).toEqual(['clasificacion', 'codigo', 'descripcion', 'estado', 'id', 'nombre', 'responsableId', 'tipo', 'version']);
+    expect(props('ActivoListado')).toEqual([...props('Activo'), 'riesgos', 'sinRiesgos'].sort());
+    expect(props('ActivoDetalle')).toEqual([...props('Activo'), 'nivelMasAlto', 'riesgos'].sort());
+    expect(doc.components.schemas.TipoActivo!.enum).toEqual(['informacion', 'aplicacion_sistema', 'infraestructura', 'persona', 'servicio_terceros', 'instalacion']);
+    expect(doc.components.schemas.ClasificacionActivo!.enum).toEqual(['publica', 'interna', 'confidencial', 'restringida']);
+  });
+  it('cambiar y retirar exigen la versión que la persona vio', () => {
+    expect(resolver('#/components/schemas/ActivoCambios')!.required).toContain('versionEsperada');
+    expect(resolver('#/components/schemas/ActivoVersion')!.required).toEqual(['versionEsperada']);
+  });
+});
+
+describe('evaluación y revisión de riesgos (ADR 038)', () => {
+  const esquema = (n: string) => doc.components.schemas[n]!;
+  const props = (n: string) => Object.keys(esquema(n).properties).sort();
+  it('la probabilidad y el impacto ya no se cambian con PUT; se revalúa (cambio incompatible)', () => {
+    expect(props('RiesgoCambios')).toEqual(['decision', 'descripcion', 'escenario', 'proximaRevision', 'responsableId', 'titulo', 'versionEsperada']);
+  });
+  it('un riesgo nuevo exige escenario y responsable', () => {
+    expect([...esquema('RiesgoEntrada').required].sort()).toEqual(['decision', 'escenario', 'impacto', 'probabilidad', 'responsableId', 'titulo']);
+    expect(esquema('RiesgoEntrada').properties.responsableId.type).toBe('string');
+    expect(esquema('RiesgoEntrada').properties.escenario).toMatchObject({ type: 'string', minLength: 1, maxLength: 500 });
+  });
+  it('revaluar exige versión, valores y motivo; revisar sin cambio no recibe valores', () => {
+    expect([...esquema('RevaluacionEntrada').required].sort()).toEqual(['impacto', 'motivo', 'probabilidad', 'versionEsperada']);
+    expect(props('RevaluacionEntrada')).toEqual(['impacto', 'motivo', 'nota', 'probabilidad', 'proximaRevision', 'versionEsperada']);
+    expect(esquema('RevisionEntrada').required).toEqual(['versionEsperada']);
+    expect(props('RevisionEntrada')).toEqual(['nota', 'proximaRevision', 'versionEsperada']);
+  });
+  it('conjunto exacto de propiedades y listas cerradas del historial', () => {
+    expect(props('EvaluacionRiesgo')).toEqual(['creadoEn', 'creadoPor', 'criteriosVersion', 'id', 'impacto', 'migrada', 'motivo', 'nivel', 'nota', 'numero', 'probabilidad', 'puntaje', 'tipo']);
+    expect(props('RiesgoEvaluado')).toEqual(['evaluacion', 'proximaRevision', 'riesgo']);
+    expect(esquema('TipoEvaluacionRiesgo').enum).toEqual(['inicial', 'revaluacion', 'revision', 'residual']);
+    expect(esquema('MotivoRevaluacion').enum).toEqual(['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto']);
+    expect(esquema('EstadoRevisionRiesgo').enum).toEqual(['sin_fecha', 'vencida', 'vence_pronto', 'al_dia']);
+    expect(op('GET /riesgos/{id}/evaluaciones').responses['200'].content['application/json'].schema.maxItems).toBe(500);
+  });
+});
+
+describe('criterios de evaluación (ADR 038)', () => {
+  const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
+  it('las descripciones son textos de la empresa: acotadas, cinco por eje, sin texto libre suelto, y el nivel y la versión no se inventan', () => {
+    const e = resolver('#/components/schemas/CriteriosEntrada')!;
+    for (const eje of ['probabilidad', 'impacto']) {
+      expect(e.properties[eje], eje).toMatchObject({ type: 'array', minItems: 5, maxItems: 5, items: { type: 'string', minLength: 1, maxLength: 200 } });
+    }
+    expect(Object.keys(e.properties).sort()).toEqual(['impacto', 'nivelAceptacion', 'probabilidad', 'versionEsperada']);
+    expect(e.required.sort()).toEqual(['impacto', 'nivelAceptacion', 'probabilidad', 'versionEsperada']);
+    expect(e.properties.nivelAceptacion.$ref).toBe('#/components/schemas/NivelRiesgo');
+  });
+  it('conjunto exacto de propiedades; la matriz siempre trae 25 celdas', () => {
+    expect(props('Criterios')).toEqual(['creadoEn', 'impacto', 'matriz', 'nivelAceptacion', 'origen', 'probabilidad', 'riesgosVigentes', 'version']);
+    expect(props('CeldaMatriz')).toEqual(['cantidad', 'impacto', 'nivel', 'probabilidad', 'puntaje']);
+    expect(doc.components.schemas.Criterios!.properties.matriz).toMatchObject({ minItems: 25, maxItems: 25 });
+    expect(doc.components.schemas.Criterios!.properties.origen.enum).toEqual(['omision', 'empresa']);
   });
 });

@@ -233,7 +233,7 @@ export interface VersionDeclaracion {
 
 // ---- Riesgos y justificación de la Declaración (ADR 037)
 export type NivelRiesgo = 'bajo' | 'medio' | 'alto' | 'critico';
-export type DecisionTratamiento = 'mitigar' | 'aceptar' | 'transferir' | 'evitar';
+export type DecisionTratamiento = 'mitigar' | 'retener' | 'transferir' | 'evitar';
 export type TipoMotivo = 'legal' | 'contractual' | 'negocio' | 'otro';
 export type TipoReferencia = 'analisis' | 'plan';
 export type ViaRiesgo = 'control' | 'previsto';
@@ -387,9 +387,35 @@ export interface Riesgo {
   readonly responsableId: string | null;
   readonly estado: 'vigente' | 'retirado';
   readonly version: number;
+  /** Nulo solo en riesgos anteriores a la gestión completa. */
+  readonly escenario: string | null;
+  /** En la lista y el detalle es la efectiva (la guardada o la derivada de la última evaluación). */
+  readonly proximaRevision: string | null;
+  readonly incompleto: boolean;
+}
+export type EstadoRevisionRiesgo = 'sin_fecha' | 'vencida' | 'vence_pronto' | 'al_dia';
+export type TipoEvaluacionRiesgo = 'inicial' | 'revaluacion' | 'revision' | 'residual';
+export type MotivoRevaluacion = 'periodica' | 'cambio_significativo' | 'incidente' | 'cambio_criterios_contexto';
+/** Una evaluación del historial de un riesgo (ADR 038): solo se lee. */
+export interface EvaluacionRiesgo {
+  readonly id: string;
+  readonly numero: number;
+  readonly tipo: TipoEvaluacionRiesgo;
+  readonly probabilidad: number;
+  readonly impacto: number;
+  readonly puntaje: number;
+  readonly nivel: NivelRiesgo;
+  readonly motivo: MotivoRevaluacion | null;
+  readonly nota: string | null;
+  /** Nula = escala por omisión de la herramienta. */
+  readonly criteriosVersion: number | null;
+  readonly migrada: boolean;
+  readonly creadoPor: string;
+  readonly creadoEn: string;
 }
 /** Un riesgo de la lista, con cuánto tratamiento tiene. */
 export interface RiesgoListado extends Riesgo {
+  readonly estadoRevision: EstadoRevisionRiesgo;
   readonly controles: number;
   readonly tratamientosPrevistos: number;
   readonly sinTratamiento: boolean;
@@ -407,6 +433,7 @@ export interface TratamientoPrevisto {
   readonly titulo: string | null;
 }
 export interface RiesgoDetalle extends Riesgo {
+  readonly estadoRevision: EstadoRevisionRiesgo;
   readonly controles: readonly ControlDeRiesgo[];
   readonly tratamientosPrevistos: readonly TratamientoPrevisto[];
 }

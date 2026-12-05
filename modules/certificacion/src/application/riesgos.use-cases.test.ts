@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
 import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearCatalogoFalso, crearUnidadFalsa } from './prueba/fakes.js';
 import { CambiarRiesgoUseCase, CrearRiesgoUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, RetirarRiesgoUseCase, TOPE_RIESGOS } from './riesgos.use-cases.js';
+import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { Riesgo } from '../domain/riesgo.js';
 
 const ADMIN_B = '66666666-6666-4666-8666-666666666666';
@@ -22,20 +23,24 @@ const montar = () => {
     crear: new CrearRiesgoUseCase(u, aut, reloj, nuevoId),
     cambiar: new CambiarRiesgoUseCase(u, aut, reloj),
     retirar: new RetirarRiesgoUseCase(u, aut, reloj),
-    listar: new ListarRiesgosUseCase(u, aut),
-    obtener: new ObtenerRiesgoUseCase(u, aut, crearCatalogoFalso(estado)),
+    listar: new ListarRiesgosUseCase(u, aut, reloj),
+    obtener: new ObtenerRiesgoUseCase(u, aut, crearCatalogoFalso(estado), reloj),
   };
 };
 const yo = { empresaId: A, usuarioId: ADMIN };
-const nuevo = { titulo: 'Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+const nuevo = { titulo: 'Pérdida de portátiles', descripcion: 'DESCRIPCION-PRIVADA', escenario: 'ESCENARIO-PRIVADO: robo en un viaje', responsableId: OTRO, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 
 describe('crear un riesgo', () => {
   it('lo crea con código correlativo, nivel calculado y registra el hecho SIN texto ni valores', async () => {
     const { crear, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    expect(r).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1, responsableId: null });
-    expect(estado.eventos).toEqual([expect.objectContaining({ accion: 'riesgo.creado', objeto: 'riesgo:R-001', resultado: 'ok' })]);
-    expect(JSON.stringify(estado.eventos)).not.toMatch(/DESCRIPCION-PRIVADA|portátiles/);
+    expect(r).toMatchObject({ codigo: 'R-001', puntaje: 12, nivel: 'alto', estado: 'vigente', version: 1, responsableId: OTRO, escenario: 'ESCENARIO-PRIVADO: robo en un viaje', proximaRevision: '2027-11-17', incompleto: false });
+    expect(estado.eventos).toEqual([
+      expect.objectContaining({ accion: 'riesgo.creado', objeto: 'riesgo:R-001', resultado: 'ok' }),
+      expect.objectContaining({ accion: 'evaluacion.registrada', objeto: 'evaluacion_riesgo:R-001.E1', despues: { tipo: 'inicial' } }),
+    ]);
+    expect(estado.riesgosEstado.evaluacionesRiesgo.size).toBe(1);
+    expect(JSON.stringify(estado.eventos)).not.toMatch(/DESCRIPCION-PRIVADA|ESCENARIO-PRIVADO|portátiles/);
   });
 
   it('el código sigue la secuencia y no se reutiliza al retirar', async () => {
@@ -68,10 +73,17 @@ describe('crear un riesgo', () => {
     expect(estado.eventos).toEqual([]);
   });
 
-  it('aceptar exige responsable', async () => {
+  it('un riesgo nuevo exige escenario y responsable', async () => {
+    const { crear, estado } = montar();
+    for (const [campo, valor] of [['escenario', undefined], ['escenario', '   '], ['responsableId', undefined], ['responsableId', null]] as const)
+      await expect(crear.ejecutar({ ...yo, ...nuevo, [campo]: valor } as never), `${campo} ${valor}`).rejects.toMatchObject({ parametro: campo });
+    expect(estado.riesgos.size).toBe(0);
+  });
+
+  it('retener exige responsable', async () => {
     const { crear } = montar();
-    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'aceptar' })).rejects.toMatchObject({ parametro: 'responsableId' });
-    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'aceptar', responsableId: OTRO })).resolves.toMatchObject({ decision: 'aceptar', responsableId: OTRO });
+    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'retener', responsableId: null })).rejects.toMatchObject({ parametro: 'responsableId' });
+    await expect(crear.ejecutar({ ...yo, ...nuevo, decision: 'retener', responsableId: OTRO })).resolves.toMatchObject({ decision: 'retener', responsableId: OTRO });
   });
 
   it('si el número siguiente se pierde siempre en una carrera, termina en conflicto y no deja nada', async () => {
@@ -91,11 +103,11 @@ describe('crear un riesgo', () => {
 });
 
 describe('cambiar un riesgo', () => {
-  it('cambia, recalcula el nivel, sube la versión y registra el hecho sin valores', async () => {
+  it('cambia, sube la versión y registra el hecho sin valores', async () => {
     const { crear, cambiar, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    const c = await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 1, impacto: 2, titulo: 'TITULO-NUEVO' });
-    expect(c).toMatchObject({ puntaje: 2, nivel: 'bajo', version: 2, titulo: 'TITULO-NUEVO' });
+    const c = await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
+    expect(c).toMatchObject({ puntaje: 12, nivel: 'alto', version: 2, titulo: 'TITULO-NUEVO' });
     expect(estado.eventos.at(-1)).toMatchObject({ accion: 'riesgo.cambiado', objeto: 'riesgo:R-001' });
     expect(JSON.stringify(estado.eventos)).not.toMatch(/TITULO-NUEVO/);
   });
@@ -104,39 +116,39 @@ describe('cambiar un riesgo', () => {
     const { crear, cambiar, estado } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
     const antes = estado.eventos.length;
-    expect(await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 3 })).toMatchObject({ version: 1 });
+    expect(await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: nuevo.titulo })).toMatchObject({ version: 1 });
     expect(estado.eventos).toHaveLength(antes);
   });
 
   it('si otra persona lo cambió antes (versión vieja) recibe conflicto y no pisa el cambio', async () => {
     const { crear, cambiar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 5 });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(ConflictoDeVersionError);
+    await cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'uno' });
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, descripcion: 'dos' })).rejects.toBeInstanceOf(ConflictoDeVersionError);
   });
 
   it('exige la versión, el permiso y un identificador válido, en ese orden de decisión', async () => {
     const { crear, cambiar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, usuarioId: COLAB, id: 'x', impacto: 1 })).rejects.toBeInstanceOf(SinPermisoError);
+    await expect(cambiar.ejecutar({ ...yo, usuarioId: COLAB, id: 'x', titulo: 'x' })).rejects.toBeInstanceOf(SinPermisoError);
     await expect(cambiar.ejecutar({ ...yo, id: 'x', versionEsperada: 1 })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await expect(cambiar.ejecutar({ ...yo, id: r.id })).rejects.toBeInstanceOf(ParametroInvalidoError);
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, probabilidad: 9 })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'x'.repeat(121) })).rejects.toBeInstanceOf(ParametroInvalidoError);
   });
 
   it('un riesgo inexistente o de otra empresa es 404 indistinguible', async () => {
     const { crear, cambiar } = montar();
     const deB = await crear.ejecutar({ empresaId: B, usuarioId: ADMIN_B, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, id: deB.id, versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
-    await expect(cambiar.ejecutar({ ...yo, id: 'eeeeeeee-9999-4999-8999-999999999999', versionEsperada: 1, impacto: 1 })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
+    await expect(cambiar.ejecutar({ ...yo, id: deB.id, versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
+    await expect(cambiar.ejecutar({ ...yo, id: 'eeeeeeee-9999-4999-8999-999999999999', versionEsperada: 1, titulo: 'x' })).rejects.toBeInstanceOf(EntradaNoEncontradaError);
   });
 
-  it('un riesgo retirado no se cambia (conflicto) y aceptar sin responsable es parámetro inválido', async () => {
+  it('un riesgo retirado no se cambia (conflicto) y retener sin responsable es parámetro inválido', async () => {
     const { crear, cambiar, retirar } = montar();
     const r = await crear.ejecutar({ ...yo, ...nuevo });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, decision: 'aceptar' })).rejects.toBeInstanceOf(ParametroInvalidoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 1, decision: 'retener', responsableId: null })).rejects.toBeInstanceOf(ParametroInvalidoError);
     await retirar.ejecutar({ ...yo, id: r.id, versionEsperada: 1 });
-    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, impacto: 1 })).rejects.toBeInstanceOf(ConflictoError);
+    await expect(cambiar.ejecutar({ ...yo, id: r.id, versionEsperada: 2, titulo: 'x' })).rejects.toBeInstanceOf(ConflictoError);
   });
 });
 
@@ -224,5 +236,31 @@ describe('texto con caracteres invisibles o de dirección', () => {
       await expect(crear.ejecutar({ ...yo, ...nuevo, descripcion: malo })).rejects.toBeInstanceOf(ParametroInvalidoError);
     }
     expect(estado.riesgos.size).toBe(0);
+  });
+});
+
+describe('marcas de revisión en la consulta', () => {
+  const viejo = (estado: EstadoFalso, creadoEn: string, extra: { proximaRevision?: string } = {}) => {
+    const r = Riesgo.crear({ id: 'cccccccc-2222-4222-8222-222222222222', empresaId: A, codigo: 'R-007', titulo: 'Viejo', probabilidad: 2, impacto: 5, decision: 'mitigar', ...extra });
+    estado.riesgos.set(r.id, r);
+    const e = EvaluacionRiesgo.inicial({ id: 'cccccccc-3333-4333-8333-333333333333', empresaId: A, riesgoId: r.id, creadoPor: ADMIN, creadoEn: new Date(creadoEn), probabilidad: 2, impacto: 5 });
+    estado.riesgosEstado.evaluacionesRiesgo.set(e.id, e);
+    return r;
+  };
+
+  it('un riesgo anterior sin fecha la deriva de su última evaluación, con la fecha de Ecuador, y se lista como incompleto', async () => {
+    const { listar, obtener, estado } = montar();
+    // 03:00 UTC del 10 de octubre de 2025 = 9 de octubre en Ecuador.
+    const r = viejo(estado, '2025-10-10T03:00:00Z');
+    const esperado = { incompleto: true, escenario: null, proximaRevision: '2026-10-09', estadoRevision: 'vencida' };
+    expect((await listar.ejecutar(yo))[0]).toMatchObject(esperado);
+    expect(await obtener.ejecutar({ ...yo, id: r.id })).toMatchObject(esperado);
+  });
+
+  it('la fecha guardada manda sobre la derivada y las marcas son «vence_pronto» y «al_dia»', async () => {
+    const { listar, crear, estado } = montar();
+    viejo(estado, '2024-01-01T12:00:00Z', { proximaRevision: '2026-12-01' });
+    await crear.ejecutar({ ...yo, ...nuevo });
+    expect((await listar.ejecutar(yo)).map((x) => [x.proximaRevision, x.estadoRevision])).toEqual(expect.arrayContaining([['2026-12-01', 'vence_pronto'], ['2027-11-17', 'al_dia']]));
   });
 });

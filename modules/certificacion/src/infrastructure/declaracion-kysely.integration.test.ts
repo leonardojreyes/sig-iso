@@ -58,7 +58,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
 
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
-      for (const tabla of ['declaracion_fila_riesgo', 'declaracion_motivo', 'declaracion_referencia', 'declaracion_riesgo', 'declaracion_fila', 'declaracion_version', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo_entrada', 'riesgo_control', 'riesgo', 'evaluacion'])
+      for (const tabla of ['declaracion_fila_riesgo', 'declaracion_motivo', 'declaracion_referencia', 'declaracion_riesgo', 'declaracion_fila', 'declaracion_version', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo_entrada', 'riesgo_control', 'riesgo_evaluacion', 'riesgo', 'evaluacion'])
         await sql`delete from ${sql.table(tabla)} where empresa_id = ${id}`.execute(trx);
       await sql`delete from usuario where empresa_id = ${id}`.execute(trx);
       await sql`delete from empresa where id = ${id}`.execute(trx);
@@ -176,7 +176,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
 
   it('JUSTIFICACIÓN: congela motivos, riesgos, vínculos, referencias y escala; cambiar un riesgo después no altera la versión', async () => {
     const riesgos = () => new CrearRiesgoUseCase(unidad(), permitir, reloj, nuevoId);
-    const r = await riesgos().ejecutar({ ...yo, titulo: 'TITULO-ORIGINAL Fuga de datos', probabilidad: 4, impacto: 5, decision: 'mitigar' });
+    const r = await riesgos().ejecutar({ ...yo, titulo: 'TITULO-ORIGINAL Fuga de datos', escenario: 'Fuga por correo', responsableId: UA, probabilidad: 4, impacto: 5, decision: 'mitigar' });
     await new PreverTratamientoUseCase(unidad(), permitir, catalogo, reloj).ejecutar({ ...yo, riesgoId: r.id, libreriaCodigo: CODIGO, idEstable: 'a27-5-2' });
     await new GuardarReferenciaUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, tipo: 'plan', titulo: 'Plan de tratamiento 2026', versionDoc: '1.0', fecha: '2026-11-01', ubicacion: 'SIG-PL-004' });
     const v = await aprobar().ejecutar(yo);
@@ -192,7 +192,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
     });
     const antes = JSON.stringify(congelada.justificacion);
     // Después: se cambia y se retira el riesgo, se cambia el motivo y la referencia.
-    const cambiado = await new CambiarRiesgoUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO', probabilidad: 1, impacto: 1 });
+    const cambiado = await new CambiarRiesgoUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
     await new RetirarRiesgoUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: cambiado.version });
     await motivo().ejecutar({ ...yo, libreriaCodigo: CODIGO, idEstable: 'a27-5-1', tipo: 'negocio', nota: 'NOTA-CAMBIADA', versionEsperada: 1 });
     await new GuardarReferenciaUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, tipo: 'plan', titulo: 'TITULO-NUEVO', versionDoc: '2.0', fecha: '2026-11-02', ubicacion: 'OTRA', versionEsperada: 1 });

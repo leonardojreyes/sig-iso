@@ -21,6 +21,15 @@ pnpm keycloak:realm    # genera el realm y las contraseñas (ver abajo)
 
 Las contraseñas de las cuentas de prueba las genera `pnpm keycloak:realm` y quedan en `.local/secretos-keycloak.json` (ignorado). Nunca se escriben en archivos versionados.
 
+## Al actualizar una base que ya tenía riesgos
+
+```
+pnpm db:migrate
+pnpm riesgos:registrar-migradas   # deja en la bitácora las evaluaciones que creó la migración 0028
+```
+
+El segundo comando se corre una vez, después de migrar. Repetirlo no duplica (pero no lo corras dos veces a la vez) y solo funciona contra una base local.
+
 ## Uso diario
 
 ```
@@ -46,16 +55,16 @@ El consultor es **una sola cuenta** que pertenece a las dos empresas y cambia en
 
 ## Qué hay en cada pantalla (`/e/<empresa>/…`)
 
-| Ruta          | Qué hace                                                                                              | Quién cambia datos        |
-| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------- |
-| `requisitos`  | Requisitos de las librerías adoptadas; adoptar una librería                                           | administrador SIG adopta  |
-| `normas`      | Subir **librerías propias** (YAML) con archivos o carpeta, plantilla descargable, errores explicados  | administrador SIG         |
-| `marca`       | Color y logo de la empresa (se ajusta solo si no cumple el contraste AA)                              | administrador SIG         |
-| `alcance`     | Alcance por norma, con aprobación                                                                     | según permiso             |
-| `diagnostico` | Estado por cláusula y control, madurez                                                                | según permiso             |
-| `controles`   | Controles de la empresa, mapeos con las normas y **evidencias con archivo**                           | según permiso             |
-| `riesgos`     | **Riesgos** mínimos: nivel calculado, vínculos con controles, tratamiento previsto con el Anexo A, aviso antes de retirar | administrador SIG         |
-| `cobertura`   | Qué entradas de la norma cubren los controles y las evidencias vigentes                               | solo lectura              |
+| Ruta          | Qué hace                                                                                                                                                                          | Quién cambia datos                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `requisitos`  | Requisitos de las librerías adoptadas; adoptar una librería                                                                                                                       | administrador SIG adopta              |
+| `normas`      | Subir **librerías propias** (YAML) con archivos o carpeta, plantilla descargable, errores explicados                                                                              | administrador SIG                     |
+| `marca`       | Color y logo de la empresa (se ajusta solo si no cumple el contraste AA)                                                                                                          | administrador SIG                     |
+| `alcance`     | Alcance por norma, con aprobación                                                                                                                                                 | según permiso                         |
+| `diagnostico` | Estado por cláusula y control, madurez                                                                                                                                            | según permiso                         |
+| `controles`   | Controles de la empresa, mapeos con las normas y **evidencias con archivo**                                                                                                       | según permiso                         |
+| `riesgos`     | **Riesgos** mínimos: nivel calculado, vínculos con controles, tratamiento previsto con el Anexo A, aviso antes de retirar                                                         | administrador SIG                     |
+| `cobertura`   | Qué entradas de la norma cubren los controles y las evidencias vigentes                                                                                                           | solo lectura                          |
 | `declaracion` | **Declaración de Aplicabilidad**: borrador, **motivos de inclusión** y referencias al tratamiento, aprobar (versión congelada con su justificación), historial y descarga en Word | administrador SIG aprueba y justifica |
 
 **Riesgos y Declaración justificada (ADR 037).** Cada control del Anexo A que **aplica** necesita un **motivo de inclusión** para poder aprobar la Declaración: o un riesgo vigente que se trate con él (por un control de la empresa o como «tratamiento previsto» desde el detalle del riesgo), o un motivo registrado (legal, contractual, de negocio u otro, con su nota) en la propia fila. Sin motivo, «Aprobar» queda deshabilitado y la pantalla dice cuáles faltan. Retirar un riesgo avisa **antes** qué controles quedarían sin motivo. La versión aprobada congela los motivos, los riesgos tal como estaban, las referencias y la escala; cambiar algo después no la altera. El Word lleva la sección «Tratamiento de riesgos» y avisos fijos de lo que **no** cubre (riesgo residual, controles adicionales, activos de información).
@@ -66,24 +75,24 @@ La librería de una empresa (`normas`) se sube como YAML con el esquema v3, sin 
 
 Con los servicios en marcha (Keycloak, `pnpm dev`). Cada una usa cuentas reales y comprueba permisos, `Origin`, sesión y aislamiento entre empresas.
 
-| Comando                                      | Qué comprueba                                                                          |
-| -------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm keycloak:verify`                       | Realm, mensaje genérico de credenciales inválidas, clientes deshabilitados             |
-| `pnpm web:verify-login`                      | Ingreso OIDC real con PKCE, `state`, emisor e `id_token`                               |
-| `pnpm web:verify-aislamiento`                | Aislamiento por URL y por API; bitácora encadenada e inmutable                         |
-| `pnpm web:verify-diagnostico`                | Alcance y diagnóstico de punta a punta                                                 |
-| `pnpm web:verify-controles`                  | Controles y mapeos                                                                     |
-| `pnpm web:verify-evidencias`                 | Evidencias con archivo y cobertura                                                     |
-| `pnpm web:verify-declaracion`                | Declaración: derivar, aprobar, versión congelada y Word (registra y **quita** un motivo por control) |
+| Comando                                      | Qué comprueba                                                                                                                |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm keycloak:verify`                       | Realm, mensaje genérico de credenciales inválidas, clientes deshabilitados                                                   |
+| `pnpm web:verify-login`                      | Ingreso OIDC real con PKCE, `state`, emisor e `id_token`                                                                     |
+| `pnpm web:verify-aislamiento`                | Aislamiento por URL y por API; bitácora encadenada e inmutable                                                               |
+| `pnpm web:verify-diagnostico`                | Alcance y diagnóstico de punta a punta                                                                                       |
+| `pnpm web:verify-controles`                  | Controles y mapeos                                                                                                           |
+| `pnpm web:verify-evidencias`                 | Evidencias con archivo y cobertura                                                                                           |
+| `pnpm web:verify-declaracion`                | Declaración: derivar, aprobar, versión congelada y Word (registra y **quita** un motivo por control)                         |
 | `pnpm web:verify-riesgos`                    | Riesgos, vínculos, motivos, referencias, bloqueo sin motivo, versión congelada y Word; **tarda ~3 min** y limpia lo que crea |
-| `pnpm web:verify-normas`                     | Subir librerías propias, rechazos explicados, adopción, aislamiento                    |
-| `pnpm web:verify-multiempresa`               | Una cuenta en dos empresas: selector, cambio, rol por empresa, sesiones independientes |
-| `pnpm web:verify-marca`                      | Editar color y logo; **restaura** la marca de A al terminar                            |
-| `pnpm web:verify-personas`                   | Cuenta sin rol: código sin sesión; aprobar, cambiar rol y dar de baja; **escribe** y deja a «pendiente» sin rol |
-| `pnpm lint` · `typecheck` · `test` · `build` | Controles del CI, incluidos los límites de módulos y capas                             |
-| `pnpm licenses:check`                        | Licencias de las dependencias (MIT/Apache/BSD/MPL)                                     |
-| `pnpm test:hooks`                            | Reglas del hook de Bash de Claude Code                                                 |
-| `pnpm ram:report`                            | Memoria de la pila (ver abajo)                                                         |
+| `pnpm web:verify-normas`                     | Subir librerías propias, rechazos explicados, adopción, aislamiento                                                          |
+| `pnpm web:verify-multiempresa`               | Una cuenta en dos empresas: selector, cambio, rol por empresa, sesiones independientes                                       |
+| `pnpm web:verify-marca`                      | Editar color y logo; **restaura** la marca de A al terminar                                                                  |
+| `pnpm web:verify-personas`                   | Cuenta sin rol: código sin sesión; aprobar, cambiar rol y dar de baja; **escribe** y deja a «pendiente» sin rol              |
+| `pnpm lint` · `typecheck` · `test` · `build` | Controles del CI, incluidos los límites de módulos y capas                                                                   |
+| `pnpm licenses:check`                        | Licencias de las dependencias (MIT/Apache/BSD/MPL)                                                                           |
+| `pnpm test:hooks`                            | Reglas del hook de Bash de Claude Code                                                                                       |
+| `pnpm ram:report`                            | Memoria de la pila (ver abajo)                                                                                               |
 
 **Antes de correr varias verificaciones seguidas:** la API limita las peticiones por persona (120 por minuto) y por empresa (600). Si encadenas varias con las mismas cuentas sin esperar, algunas pantallas devuelven 503 y los ingresos no emiten sesión; **espera un minuto entre una y otra**. Las dos de la Declaración registran un motivo por cada control del Anexo A (93), uno cada 0,9 s para no pasar el límite, y por eso tardan unos minutos. Casi todas **escriben en tu base de desarrollo** y no se puede deshacer (quedan controles `VERIF-…`, riesgos `VERIF-…` retirados, librerías `propia-verif-…`, versiones aprobadas y la bitácora, que es inmutable); `web:verify-marca` es la única que restaura lo que cambia.
 

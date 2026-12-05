@@ -1,10 +1,12 @@
 import { Alert, Badge, Button, Card, CardTitle, Label, Select } from '@sig/ui';
-import type { AvisoRetiroRiesgo, Rol, RiesgoDetalle } from '../api/tipos';
+import type { Activo } from '../activos/tipos';
+import type { AvisoRetiroRiesgo, EvaluacionRiesgo, Rol, RiesgoDetalle } from '../api/tipos';
 import type { AvisoEscritura } from '../certificacion/escribir';
 import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 import { AvisoDeEscritura } from './aviso-escritura';
 import { MarcoApp } from './marco';
+import { FormulariosEvaluacion, HistorialEvaluaciones, MarcaRevision } from './riesgo-evaluaciones';
 import { CamposRiesgo, InsigniaNivel, type OpcionPersona } from './riesgos';
 
 /** Un control vigente de la empresa con el que se puede vincular el riesgo. */
@@ -30,15 +32,26 @@ export interface PropsRiesgoDetalle {
   readonly opcionesAnexo: readonly OpcionAnexo[];
   readonly personas: readonly OpcionPersona[];
   readonly avisoEscritura?: AvisoEscritura | null;
+  /** Activos ligados al riesgo (ADR 038); ausente = la sección no se muestra (no se pudo cargar o no hay permiso). */
+  readonly activosLigados?: readonly Activo[];
+  /** Activos vigentes que se pueden ligar (solo quien administra). */
+  readonly activosDisponibles?: readonly Activo[];
+  /** Historial de evaluaciones; ausente = no se pudo cargar. */
+  readonly evaluaciones?: readonly EvaluacionRiesgo[];
+  /** Nombres de las personas de la empresa, para decir quién evaluó. */
+  readonly directorio?: readonly OpcionPersona[];
 }
 
-export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, controlesDisponibles, opcionesAnexo, personas, avisoEscritura = null }: PropsRiesgoDetalle) => {
+export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, controlesDisponibles, opcionesAnexo, personas, avisoEscritura = null, activosLigados, activosDisponibles = [], evaluaciones, directorio = [] }: PropsRiesgoDetalle) => {
   const t = es.riesgos;
   const puedeGestionar = persona.roles.includes('administrador_sig');
   const editable = puedeGestionar && riesgo.estado === 'vigente';
   const yaVinculados = new Set(riesgo.controles.map((c) => c.id));
   const yaPrevistos = new Set(riesgo.tratamientosPrevistos.map((x) => `${x.libreriaCodigo}|${x.idEstable}`));
   const controles = controlesDisponibles.filter((c) => !yaVinculados.has(c.id));
+  const ligadosIds = new Set((activosLigados ?? []).map((a) => a.id));
+  const porLigar = activosDisponibles.filter((a) => !ligadosIds.has(a.id));
+  const ta = es.activos;
   const anexo = opcionesAnexo.filter((o) => !yaPrevistos.has(`${o.libreriaCodigo}|${o.idEstable}`));
 
   return (
@@ -55,10 +68,18 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
         <InsigniaNivel nivel={riesgo.nivel} probabilidad={riesgo.probabilidad} impacto={riesgo.impacto} puntaje={riesgo.puntaje} />
         <Badge tono="info">{t.decisiones[riesgo.decision]}</Badge>
         {riesgo.estado === 'vigente' ? <Badge tono="success">{t.estadoVigente}</Badge> : <Badge>{t.estadoRetirado}</Badge>}
+        {riesgo.estado === 'vigente' && <MarcaRevision estado={riesgo.estadoRevision} fecha={riesgo.proximaRevision} />}
       </div>
       <AvisoDeEscritura aviso={avisoEscritura} />
       {riesgo.estado === 'retirado' && <p className="mb-4 text-sm text-fg-muted">{t.retiradoAviso}</p>}
       {!puedeGestionar && <p className="mb-4 text-sm text-fg-muted">{t.soloLectura}</p>}
+      {riesgo.estado === 'vigente' && riesgo.incompleto && (
+        <div className="mb-4 max-w-3xl">
+          <Alert anunciar={false} tono="warning" titulo={t.incompletoTitulo}>
+            {t.incompletoDetalle}
+          </Alert>
+        </div>
+      )}
       {riesgo.descripcion && <p className="mb-4 max-w-3xl text-fg">{riesgo.descripcion}</p>}
 
       <div className="flex flex-col gap-6">
@@ -69,7 +90,6 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
               <input type="hidden" name="riesgoId" value={riesgo.id} />
               <input type="hidden" name="version" value={riesgo.version} />
               <CamposRiesgo id="cambiar" personas={personas} valores={riesgo} />
-              <p id="cambiar-escala" className="text-sm text-fg-muted md:col-span-3">{t.escalaAyuda}</p>
               <div className="md:col-span-3">
                 <Button type="submit" aria-label={t.guardarAria(riesgo.codigo)}>
                   {t.guardar}
@@ -78,6 +98,9 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
             </form>
           </Card>
         )}
+
+        {editable && <FormulariosEvaluacion empresa={empresa} riesgo={riesgo} />}
+        <HistorialEvaluaciones evaluaciones={evaluaciones} directorio={directorio} />
 
         <Card aria-labelledby="controles-riesgo">
           <CardTitle id="controles-riesgo">{t.controlesTitulo}</CardTitle>
@@ -209,6 +232,54 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
                 {t.retirar}
               </Button>
             </form>
+          </Card>
+        )}
+        {activosLigados !== undefined && (
+          <Card aria-labelledby="activos-riesgo">
+            <CardTitle id="activos-riesgo">{ta.delRiesgo}</CardTitle>
+            <p className="mb-3 max-w-3xl text-sm text-fg-muted">{ta.delRiesgoAyuda}</p>
+            {activosLigados.length === 0 ? (
+              <p className="mb-3 text-sm text-fg-muted">{ta.delRiesgoSin}</p>
+            ) : (
+              <ul className="mb-3 flex flex-col gap-2">
+                {activosLigados.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-3 text-sm text-fg">
+                    <a className="font-medium text-primary underline" href={`/e/${empresa.id}/activos/${a.id}`}>
+                      <span className="font-mono">{a.codigo}</span> · {a.nombre}
+                    </a>
+                    {a.estado === 'retirado' && <Badge>{ta.estadoRetirado}</Badge>}
+                    {editable && (
+                      <form method="post" action={`/e/${empresa.id}/riesgos/desligar-activo`}>
+                        <input type="hidden" name="riesgoId" value={riesgo.id} />
+                        <input type="hidden" name="activoId" value={a.id} />
+                        <Button type="submit" variante="secondary" aria-label={ta.quitarAria(a.codigo)}>
+                          {ta.quitar}
+                        </Button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {editable && porLigar.length > 0 && (
+              <form method="post" action={`/e/${empresa.id}/riesgos/ligar-activo`} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="riesgoId" value={riesgo.id} />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="ligar-activo">{ta.ligarEtiqueta}</Label>
+                  <Select id="ligar-activo" name="activoId" required defaultValue="">
+                    <option value="" disabled>
+                      {ta.seleccione}
+                    </option>
+                    {porLigar.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {`${a.codigo} · ${a.nombre}`}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button type="submit">{ta.ligar}</Button>
+              </form>
+            )}
           </Card>
         )}
       </div>

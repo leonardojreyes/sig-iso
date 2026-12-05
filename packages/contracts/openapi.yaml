@@ -38,6 +38,10 @@ tags:
     description: Personas de la empresa, solicitudes de acceso y roles
   - name: riesgos
     description: Riesgos mínimos de la empresa y sus vínculos con controles (ADR 037)
+  - name: criterios
+    description: Criterios de evaluación de riesgos de la empresa, versionados, y matriz 5 × 5 (ADR 038)
+  - name: activos
+    description: Activos de información de la empresa y su liga con los riesgos (ADR 038)
   - name: documentos
     description: Control documental, versiones, aprobación, lectura confirmada y retención (ADR 039)
 security:
@@ -1650,7 +1654,7 @@ paths:
       operationId: crearRiesgo
       summary: Crea un riesgo de la empresa
       description: |
-        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía. La decisión «aceptar» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
+        El código («R-001») es correlativo por empresa, lo asigna el sistema y no se reutiliza. El nivel inicial se calcula (probabilidad por impacto) y no se envía; el análisis queda como la primera evaluación del historial. El escenario y el responsable son obligatorios. La decisión «retener» exige responsable (400). Los textos no deben llevar datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 409.
       tags: [riesgos]
       x-permiso: riesgos.gestionar
       requestBody:
@@ -1717,7 +1721,7 @@ paths:
       operationId: cambiarRiesgo
       summary: Cambia un riesgo vigente
       description: |
-        Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción o el responsable. Orden de evaluación: 401, 403, 400, 404, 409.
+        La probabilidad y el impacto no se cambian aquí (400 si se envían): se revalúa en `/riesgos/{id}/evaluaciones`. Concurrencia optimista: `versionEsperada` es la versión que la persona vio. Si otra persona lo cambió antes, o el riesgo está retirado, responde 409. Lo que no se envía se conserva; `null` quita la descripción, el responsable o la próxima revisión. Orden de evaluación: 401, 403, 400, 404, 409.
       tags: [riesgos]
       x-permiso: riesgos.gestionar
       parameters:
@@ -1738,6 +1742,120 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Riesgo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/evaluaciones:
+    get:
+      operationId: listarEvaluacionesRiesgo
+      summary: Historial de evaluaciones de un riesgo
+      description: |
+        De la primera a la última. Es de solo lectura: una evaluación no se cambia ni se borra. Un riesgo de otra empresa responde 404. Orden de evaluación: 401, 403, 400, 404.
+      tags: [riesgos]
+      x-permiso: riesgos.ver
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: Las evaluaciones del riesgo.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/EvaluacionRiesgo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: revaluarRiesgo
+      summary: Revalúa un riesgo vigente
+      description: |
+        Registra un análisis nuevo con su motivo; pasa a ser el vigente. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. La nota es texto de la empresa: sin datos personales ni texto de las normas. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevaluacionEntrada'
+      responses:
+        '201':
+          description: El riesgo con su análisis vigente y la evaluación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiesgoEvaluado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/revisiones:
+    post:
+      operationId: revisarRiesgo
+      summary: Registra una revisión sin cambio del análisis
+      description: |
+        Deja quién revisó y cuándo, con la probabilidad y el impacto vigentes, y fija la próxima revisión. Responde 409 si la versión ya no es la actual, el riesgo está retirado o llegó al tope de 500 evaluaciones. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionEntrada'
+      responses:
+        '201':
+          description: El riesgo con su análisis vigente y la evaluación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiesgoEvaluado'
         '400':
           $ref: '#/components/responses/ParametrosInvalidos'
         '401':
@@ -4437,6 +4555,416 @@ paths:
           $ref: '#/components/responses/LimiteExcedido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /activos:
+    get:
+      operationId: listarActivos
+      summary: Activos de información de la empresa
+      description: 'Con filtros opcionales. Señala los activos vigentes sin ningún riesgo ligado (aviso, no error). Orden de evaluación: 401, 403, 400.'
+      tags:
+      - activos
+      x-permiso: activos.ver
+      parameters:
+      - name: tipo
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/TipoActivo'
+      - name: clasificacion
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ClasificacionActivo'
+      - name: responsableId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      - name: incluirRetirados
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: La lista.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 500
+                items:
+                  $ref: '#/components/schemas/ActivoListado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: crearActivo
+      summary: Crea un activo
+      description: 'El código «A-001» es correlativo, lo asigna el sistema y no se reutiliza. Orden de evaluación: 401, 403, 400, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivoEntrada'
+      responses:
+        '201':
+          description: El activo creado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /activos/{id}:
+    get:
+      operationId: obtenerActivo
+      summary: Un activo con sus riesgos
+      description: 'Trae los riesgos ligados y el nivel del riesgo vigente más alto. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.ver
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: El activo.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivoDetalle'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    put:
+      operationId: cambiarActivo
+      summary: Cambia un activo vigente
+      description: 'Exige la versión que la persona vio (409 si otra persona cambió antes). Un activo retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivoCambios'
+      responses:
+        '200':
+          description: El activo cambiado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /activos/{id}/aviso-retiro:
+    get:
+      operationId: avisarRetiroActivo
+      summary: Qué riesgos quedarían sin activo si se retira
+      description: 'No cambia nada: la pantalla lo muestra antes de confirmar el retiro. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: El aviso.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvisoRetiroActivo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /activos/{id}/retiro:
+    post:
+      operationId: retirarActivo
+      summary: Retira un activo
+      description: 'No se borra: conserva su historia y su código y deja de contarse como vigente. Exige la versión que la persona vio. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivoVersion'
+      responses:
+        '200':
+          description: El activo retirado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/activos:
+    get:
+      operationId: listarActivosDeRiesgo
+      summary: Activos ligados a un riesgo
+      description: 'Orden de evaluación: 401, 403, 400, 404.'
+      tags:
+      - activos
+      x-permiso: activos.ver
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: Los activos ligados.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/Activo'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: ligarActivoARiesgo
+      summary: Liga un activo a un riesgo
+      description: 'Crea la liga (201) o responde 200 si ya existía. No se liga un activo ni un riesgo retirado (409) ni uno de otra empresa (404). Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LigaActivo'
+      responses:
+        '200':
+          description: La liga ya existía.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LigaActivoResultado'
+        '201':
+          description: La liga se creó.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LigaActivoResultado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/activos/eliminacion:
+    post:
+      operationId: desligarActivoDeRiesgo
+      summary: Quita la liga entre un riesgo y un activo
+      description: 'Una liga que no existe responde 404. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - activos
+      x-permiso: activos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LigaActivo'
+      responses:
+        '204':
+          description: La liga se quitó.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /criterios:
+    get:
+      operationId: obtenerCriterios
+      summary: Criterios de evaluación de riesgos y matriz 5 × 5
+      description: 'Los criterios vigentes de la empresa o, si nunca los definió, la escala por omisión (rotulada así), con la matriz y cuántos riesgos vigentes hay en cada celda. Orden de evaluación: 401, 403.'
+      tags:
+      - criterios
+      x-permiso: criterios.ver
+      responses:
+        '200':
+          description: Los criterios vigentes.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Criterios'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    put:
+      operationId: guardarCriterios
+      summary: Guarda los criterios como una versión nueva
+      description: 'Cada cambio crea una **versión nueva**; las anteriores no se tocan (respaldan evaluaciones y versiones aprobadas). Exige la versión que la persona vio (409 si otra guardó antes). Guardar lo mismo no crea nada. Orden de evaluación: 401, 403, 400, 409.'
+      tags:
+      - criterios
+      x-permiso: criterios.gestionar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriteriosEntrada'
+      responses:
+        '200':
+          description: Los criterios vigentes tras guardar.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Criterios'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
   securitySchemes:
     bearerAuth:
@@ -5847,8 +6375,8 @@ components:
       description: Nivel inicial calculado de probabilidad por impacto con los cortes de `EscalaRiesgo`; la persona no lo escribe.
     DecisionTratamiento:
       type: string
-      enum: [mitigar, aceptar, transferir, evitar]
-      description: Equivale a modificar, retener, compartir o evitar el riesgo. «aceptar» exige responsable.
+      enum: [mitigar, retener, transferir, evitar]
+      description: Equivale a modificar, retener, compartir o evitar el riesgo. «retener» exige responsable.
     EstadoRiesgo:
       type: string
       enum: [vigente, retirado]
@@ -5866,7 +6394,7 @@ components:
       description: «control» si lo trata un control vigente de la empresa; «previsto» si solo es un tratamiento previsto sin control propio.
     Riesgo:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -5890,9 +6418,19 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Fecha guardada de la próxima revisión; nula si el riesgo aún no la tiene.
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, controles, tratamientosPrevistos, sinTratamiento]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -5916,6 +6454,18 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        estadoRevision:
+          $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
         tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
         sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar» y no tiene ningún control vigente ni tratamiento previsto.}
@@ -5945,7 +6495,7 @@ components:
           description: Nulo si la entrada ya no está entre las librerías adoptadas por la empresa.
     RiesgoDetalle:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, controles, tratamientosPrevistos]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -5969,6 +6519,18 @@ components:
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
         version: {type: integer, minimum: 1}
+        escenario:
+          type: [string, 'null']
+          maxLength: 500
+          description: Qué puede pasar y con qué consecuencia. Nulo solo en riesgos anteriores a la gestión completa.
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
+        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        estadoRevision:
+          $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles:
           type: array
           maxItems: 50
@@ -5982,7 +6544,7 @@ components:
             $ref: '#/components/schemas/TratamientoPrevisto'
     RiesgoEntrada:
       type: object
-      required: [titulo, probabilidad, impacto, decision]
+      required: [titulo, escenario, probabilidad, impacto, decision, responsableId]
       additionalProperties: false
       properties:
         titulo: {type: string, minLength: 1, maxLength: 120}
@@ -5992,25 +6554,109 @@ components:
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
-          type: [string, 'null']
+          type: string
           format: uuid
           maxLength: 36
+          description: Persona de la empresa que responde por el riesgo; obligatoria en un riesgo nuevo.
+        escenario: {type: string, minLength: 1, maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
     RiesgoCambios:
       type: object
       required: [versionEsperada]
       additionalProperties: false
       properties:
         versionEsperada: {type: integer, minimum: 1}
+        escenario: {type: string, minLength: 1, maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
         titulo: {type: string, minLength: 1, maxLength: 120}
         descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
           type: [string, 'null']
           format: uuid
           maxLength: 36
+    TipoEvaluacionRiesgo:
+      type: string
+      enum: [inicial, revaluacion, revision, residual]
+      description: «revision» es una revisión sin cambio del análisis. «residual» se usará con el plan de tratamiento.
+    MotivoRevaluacion:
+      type: string
+      enum: [periodica, cambio_significativo, incidente, cambio_criterios_contexto]
+    EstadoRevisionRiesgo:
+      type: string
+      enum: [sin_fecha, vencida, vence_pronto, al_dia]
+      description: «vencida» si la fecha ya pasó y «vence_pronto» si es hoy o en los próximos 30 días (fecha de Ecuador).
+    EvaluacionRiesgo:
+      type: object
+      required: [id, numero, tipo, probabilidad, impacto, puntaje, nivel, motivo, nota, criteriosVersion, migrada, creadoPor, creadoEn]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1, maximum: 500}
+        tipo:
+          $ref: '#/components/schemas/TipoEvaluacionRiesgo'
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        puntaje: {type: integer, minimum: 1, maximum: 25}
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        motivo:
+          type: [string, 'null']
+          enum: [periodica, cambio_significativo, incidente, cambio_criterios_contexto, null]
+        nota: {type: [string, 'null'], maxLength: 500}
+        criteriosVersion:
+          type: [integer, 'null']
+          minimum: 1
+          description: Versión de criterios con que se evaluó; nula = escala por omisión de la herramienta.
+        migrada: {type: boolean, description: Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva.}
+        creadoPor: {type: string, format: uuid, maxLength: 36}
+        creadoEn: {type: string, format: date-time, maxLength: 40}
+    RevaluacionEntrada:
+      type: object
+      required: [versionEsperada, probabilidad, impacto, motivo]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        motivo:
+          $ref: '#/components/schemas/MotivoRevaluacion'
+        nota: {type: [string, 'null'], maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
+    RevisionEntrada:
+      type: object
+      required: [versionEsperada]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        nota: {type: [string, 'null'], maxLength: 500}
+        proximaRevision:
+          type: [string, 'null']
+          format: date
+          maxLength: 10
+          description: Ausente o nula = un año después de hoy (fecha de Ecuador).
+    RiesgoEvaluado:
+      type: object
+      required: [riesgo, evaluacion, proximaRevision]
+      additionalProperties: false
+      properties:
+        riesgo:
+          $ref: '#/components/schemas/Riesgo'
+        evaluacion:
+          $ref: '#/components/schemas/EvaluacionRiesgo'
+        proximaRevision: {type: string, format: date, maxLength: 10}
     RiesgoVersion:
       type: object
       required: [versionEsperada]
@@ -9246,3 +9892,442 @@ components:
                 cancelada:
                   type: integer
                   minimum: 0
+    TipoActivo:
+      type: string
+      enum:
+      - informacion
+      - aplicacion_sistema
+      - infraestructura
+      - persona
+      - servicio_terceros
+      - instalacion
+    ClasificacionActivo:
+      type: string
+      enum:
+      - publica
+      - interna
+      - confidencial
+      - restringida
+    EstadoActivo:
+      type: string
+      enum:
+      - vigente
+      - retirado
+    Activo:
+      type: object
+      description: 'La clasificación es informativa: no limita quién lee.'
+      required:
+      - id
+      - codigo
+      - nombre
+      - descripcion
+      - tipo
+      - clasificacion
+      - responsableId
+      - estado
+      - version
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        codigo:
+          type: string
+          maxLength: 8
+          pattern: ^A-[0-9]{3,6}$
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        tipo:
+          $ref: '#/components/schemas/TipoActivo'
+        clasificacion:
+          $ref: '#/components/schemas/ClasificacionActivo'
+        responsableId:
+          type: string
+          format: uuid
+          maxLength: 36
+        estado:
+          $ref: '#/components/schemas/EstadoActivo'
+        version:
+          type: integer
+          minimum: 1
+    ActivoListado:
+      type: object
+      required:
+      - id
+      - codigo
+      - nombre
+      - descripcion
+      - tipo
+      - clasificacion
+      - responsableId
+      - estado
+      - version
+      - riesgos
+      - sinRiesgos
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        codigo:
+          type: string
+          maxLength: 8
+          pattern: ^A-[0-9]{3,6}$
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        tipo:
+          $ref: '#/components/schemas/TipoActivo'
+        clasificacion:
+          $ref: '#/components/schemas/ClasificacionActivo'
+        responsableId:
+          type: string
+          format: uuid
+          maxLength: 36
+        estado:
+          $ref: '#/components/schemas/EstadoActivo'
+        version:
+          type: integer
+          minimum: 1
+        riesgos:
+          type: integer
+          minimum: 0
+          maximum: 500
+        sinRiesgos:
+          type: boolean
+          description: 'Activo vigente sin ningún riesgo vigente ligado: es un aviso, no un error.'
+    ActivoDetalle:
+      type: object
+      required:
+      - id
+      - codigo
+      - nombre
+      - descripcion
+      - tipo
+      - clasificacion
+      - responsableId
+      - estado
+      - version
+      - riesgos
+      - nivelMasAlto
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          maxLength: 36
+        codigo:
+          type: string
+          maxLength: 8
+          pattern: ^A-[0-9]{3,6}$
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        tipo:
+          $ref: '#/components/schemas/TipoActivo'
+        clasificacion:
+          $ref: '#/components/schemas/ClasificacionActivo'
+        responsableId:
+          type: string
+          format: uuid
+          maxLength: 36
+        estado:
+          $ref: '#/components/schemas/EstadoActivo'
+        version:
+          type: integer
+          minimum: 1
+        riesgos:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - id
+            - codigo
+            - titulo
+            - nivel
+            - puntaje
+            - estado
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+                maxLength: 36
+              codigo:
+                type: string
+                maxLength: 8
+                pattern: ^R-[0-9]{3,6}$
+              titulo:
+                type: string
+                maxLength: 120
+              nivel:
+                $ref: '#/components/schemas/NivelRiesgo'
+              puntaje:
+                type: integer
+                minimum: 1
+                maximum: 25
+              estado:
+                $ref: '#/components/schemas/EstadoRiesgo'
+        nivelMasAlto:
+          oneOf:
+          - $ref: '#/components/schemas/NivelRiesgo'
+          - type: 'null'
+    ActivoEntrada:
+      type: object
+      description: El código lo asigna el sistema. El responsable debe ser una persona activa de la empresa.
+      required:
+      - nombre
+      - tipo
+      - clasificacion
+      - responsableId
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+          minLength: 1
+        descripcion:
+          type: string
+          maxLength: 500
+        tipo:
+          $ref: '#/components/schemas/TipoActivo'
+        clasificacion:
+          $ref: '#/components/schemas/ClasificacionActivo'
+        responsableId:
+          type: string
+          format: uuid
+          maxLength: 36
+    ActivoCambios:
+      type: object
+      description: Lo ausente no se toca; `null` borra la descripción.
+      required:
+      - versionEsperada
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+          minLength: 1
+        descripcion:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        tipo:
+          $ref: '#/components/schemas/TipoActivo'
+        clasificacion:
+          $ref: '#/components/schemas/ClasificacionActivo'
+        responsableId:
+          type: string
+          format: uuid
+          maxLength: 36
+        versionEsperada:
+          type: integer
+          minimum: 1
+    ActivoVersion:
+      type: object
+      required:
+      - versionEsperada
+      additionalProperties: false
+      properties:
+        versionEsperada:
+          type: integer
+          minimum: 1
+    AvisoRetiroActivo:
+      type: object
+      description: 'Riesgos vigentes cuyo único activo vigente es este: quedarían sin ningún activo.'
+      required:
+      - activoId
+      - codigo
+      - riesgosSinActivo
+      additionalProperties: false
+      properties:
+        activoId:
+          type: string
+          format: uuid
+          maxLength: 36
+        codigo:
+          type: string
+          maxLength: 8
+          pattern: ^A-[0-9]{3,6}$
+        riesgosSinActivo:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - id
+            - codigo
+            - titulo
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+                maxLength: 36
+              codigo:
+                type: string
+                maxLength: 8
+                pattern: ^R-[0-9]{3,6}$
+              titulo:
+                type: string
+                maxLength: 120
+    LigaActivo:
+      type: object
+      required:
+      - activoId
+      additionalProperties: false
+      properties:
+        activoId:
+          type: string
+          format: uuid
+          maxLength: 36
+    LigaActivoResultado:
+      type: object
+      required:
+      - creado
+      additionalProperties: false
+      properties:
+        creado:
+          type: boolean
+    CeldaMatriz:
+      type: object
+      required:
+      - probabilidad
+      - impacto
+      - puntaje
+      - nivel
+      - cantidad
+      additionalProperties: false
+      properties:
+        probabilidad:
+          type: integer
+          minimum: 1
+          maximum: 5
+        impacto:
+          type: integer
+          minimum: 1
+          maximum: 5
+        puntaje:
+          type: integer
+          minimum: 1
+          maximum: 25
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        cantidad:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: Riesgos vigentes en esa celda.
+    Criterios:
+      type: object
+      description: Los cortes del nivel son fijos (bajo 1 a 4, medio 5 a 9, alto 10 a 15, crítico 16 a 25); la empresa configura las descripciones y el nivel de aceptación.
+      required:
+      - origen
+      - version
+      - probabilidad
+      - impacto
+      - nivelAceptacion
+      - creadoEn
+      - riesgosVigentes
+      - matriz
+      additionalProperties: false
+      properties:
+        origen:
+          type: string
+          enum:
+          - omision
+          - empresa
+          description: «omision» = la escala de la herramienta, no los criterios de la empresa.
+        version:
+          type: integer
+          minimum: 0
+          description: 0 = escala por omisión.
+        probabilidad:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+          minItems: 5
+          description: Descripción de cada valor de probabilidad, del 1 al 5.
+        impacto:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+          minItems: 5
+          description: Descripción de cada valor de impacto, del 1 al 5.
+        nivelAceptacion:
+          oneOf:
+          - $ref: '#/components/schemas/NivelRiesgo'
+          - type: 'null'
+          description: Hasta qué nivel de riesgo residual puede aceptarlo su responsable sin escalarlo. Nulo mientras la empresa no lo defina.
+        creadoEn:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          maxLength: 40
+        riesgosVigentes:
+          type: integer
+          minimum: 0
+          maximum: 500
+        matriz:
+          type: array
+          maxItems: 25
+          items:
+            $ref: '#/components/schemas/CeldaMatriz'
+          minItems: 25
+    CriteriosEntrada:
+      type: object
+      description: 'Guardar exactamente lo mismo no crea una versión nueva. Las descripciones son textos de la empresa: sin datos personales ni texto de las normas.'
+      required:
+      - probabilidad
+      - impacto
+      - nivelAceptacion
+      - versionEsperada
+      additionalProperties: false
+      properties:
+        probabilidad:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+            minLength: 1
+          minItems: 5
+        impacto:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 200
+            minLength: 1
+          minItems: 5
+        nivelAceptacion:
+          $ref: '#/components/schemas/NivelRiesgo'
+        versionEsperada:
+          type: integer
+          minimum: 0
+          description: La versión que la persona vio (0 = la escala por omisión). Si otra persona guardó antes, 409.

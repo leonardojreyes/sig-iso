@@ -32,13 +32,13 @@ const montar = () => {
     preverTratamiento: new PreverTratamientoUseCase(u, aut, cat, reloj),
     quitarPrevisto: new QuitarTratamientoPrevistoUseCase(u, aut),
     deControl: new RiesgosDeUnControlUseCase(u, aut),
-    listar: new ListarRiesgosUseCase(u, aut),
-    obtener: new ObtenerRiesgoUseCase(u, aut, cat),
+    listar: new ListarRiesgosUseCase(u, aut, reloj),
+    obtener: new ObtenerRiesgoUseCase(u, aut, cat, reloj),
   };
 };
 const yo = { empresaId: A, usuarioId: ADMIN };
 const yoB = { empresaId: B, usuarioId: ADMIN_B };
-const riesgo = { titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+const riesgo = { titulo: 'Pérdida de portátiles', escenario: 'Robo en un viaje', responsableId: ADMIN, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 const POL = { libreriaCodigo: entradas.politicas.libreriaCodigo, idEstable: entradas.politicas.idEstable };
 const CTX = { libreriaCodigo: entradas.contexto.libreriaCodigo, idEstable: entradas.contexto.idEstable };
 
@@ -211,7 +211,7 @@ describe('ver los vínculos (H2.4 y H2.5)', () => {
   it('la lista señala los «mitigar» sin ningún control vigente ni tratamiento previsto', async () => {
     const { vincular, preverTratamiento, retirarControl, crearRiesgo, crearControl, listar, r, c } = await escenario();
     const r2 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Con previsto' });
-    const r3 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Aceptado', decision: 'aceptar', responsableId: ADMIN });
+    const r3 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Aceptado', decision: 'retener', responsableId: ADMIN });
     const r4 = await crearRiesgo.ejecutar({ ...yo, ...riesgo, titulo: 'Solo control retirado' });
     const c2 = await crearControl.ejecutar({ ...yo, codigo: 'C-002', nombre: 'Copias' });
     await vincular.ejecutar({ ...yo, riesgoId: r.id, controlId: c.id });
@@ -225,6 +225,6 @@ describe('ver los vínculos (H2.4 y H2.5)', () => {
       ['R-003', 0, 0, false], // aceptado: no exige control
       ['R-004', 0, 0, true], // su único control está retirado
     ]);
-    expect(r3.decision).toBe('aceptar');
+    expect(r3.decision).toBe('retener');
   });
 });

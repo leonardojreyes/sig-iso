@@ -6,6 +6,7 @@ import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 import { AvisoDeEscritura } from './aviso-escritura';
 import { MarcoApp } from './marco';
+import { MarcaRevision } from './riesgo-evaluaciones';
 
 /** Una persona de la empresa que puede responder por un riesgo (solo la ve quien administra). */
 export interface OpcionPersona {
@@ -30,7 +31,7 @@ export const InsigniaNivel = ({ nivel, probabilidad, impacto, puntaje }: { nivel
   <Badge tono={TONO_NIVEL[nivel]}>{es.riesgos.nivelDetalle(es.riesgos.niveles[nivel], probabilidad, impacto, puntaje)}</Badge>
 );
 
-const Opciones15 = () => (
+export const Opciones15 = () => (
   <>
     {[1, 2, 3, 4, 5].map((n) => (
       <option key={n} value={n}>
@@ -41,8 +42,10 @@ const Opciones15 = () => (
 );
 
 /** Los campos de un riesgo, para crearlo o cambiarlo. `id` distingue los formularios de la misma página. */
-export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: readonly OpcionPersona[]; valores?: { titulo: string; descripcion: string | null; probabilidad: number; impacto: number; decision: string; responsableId: string | null } }) => {
+export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: readonly OpcionPersona[]; valores?: { titulo: string; descripcion: string | null; escenario: string | null; decision: string; responsableId: string | null } }) => {
   const t = es.riesgos;
+  // Sin valores = riesgo nuevo: pide el análisis inicial y exige escenario y responsable. Al cambiar, el análisis se revalúa aparte.
+  const nuevo = valores === undefined;
   const actual = valores?.responsableId ?? '';
   const hayActual = actual === '' || personas.some((p) => p.id === actual);
   return (
@@ -58,18 +61,29 @@ export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: 
           {t.descripcionAyuda} {t.advertencia}
         </p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-probabilidad`}>{t.probabilidad}</Label>
-        <Select id={`${id}-probabilidad`} name="probabilidad" required aria-describedby={`${id}-escala`} defaultValue={String(valores?.probabilidad ?? 3)}>
-          <Opciones15 />
-        </Select>
+      <div className="flex flex-col gap-1.5 md:col-span-3">
+        <Label htmlFor={`${id}-escenario`}>{t.escenario}</Label>
+        <Textarea id={`${id}-escenario`} name="escenario" required={nuevo} maxLength={500} defaultValue={valores?.escenario ?? ''} aria-describedby={`${id}-escenario-ayuda`} className="min-h-20" />
+        <p id={`${id}-escenario-ayuda`} className="text-sm text-fg-muted">
+          {t.escenarioAyuda}
+        </p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-impacto`}>{t.impacto}</Label>
-        <Select id={`${id}-impacto`} name="impacto" required aria-describedby={`${id}-escala`} defaultValue={String(valores?.impacto ?? 3)}>
-          <Opciones15 />
-        </Select>
-      </div>
+      {nuevo && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-probabilidad`}>{t.probabilidad}</Label>
+            <Select id={`${id}-probabilidad`} name="probabilidad" required aria-describedby={`${id}-escala`} defaultValue="3">
+              <Opciones15 />
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-impacto`}>{t.impacto}</Label>
+            <Select id={`${id}-impacto`} name="impacto" required aria-describedby={`${id}-escala`} defaultValue="3">
+              <Opciones15 />
+            </Select>
+          </div>
+        </>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-decision`}>{t.decision}</Label>
         <Select id={`${id}-decision`} name="decision" required defaultValue={valores?.decision ?? 'mitigar'}>
@@ -82,8 +96,10 @@ export const CamposRiesgo = ({ id, personas, valores }: { id: string; personas: 
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-responsable`}>{t.responsable}</Label>
-        <Select id={`${id}-responsable`} name="responsableId" defaultValue={actual} aria-describedby={`${id}-responsable-ayuda`}>
-          <option value="">{t.sinResponsable}</option>
+        <Select id={`${id}-responsable`} name="responsableId" required={nuevo} defaultValue={actual} aria-describedby={`${id}-responsable-ayuda`}>
+          <option value="" disabled={nuevo}>
+            {nuevo ? t.elegirResponsable : t.sinResponsable}
+          </option>
           {!hayActual && <option value={actual}>{t.sinResponsableAsignado}</option>}
           {personas.map((p) => (
             <option key={p.id} value={p.id}>
@@ -162,6 +178,7 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
               <tr>
                 <Th scope="col">{t.columnas.riesgo}</Th>
                 <Th scope="col">{t.columnas.nivel}</Th>
+                <Th scope="col">{t.columnas.revision}</Th>
                 <Th scope="col">{t.columnas.decision}</Th>
                 <Th scope="col">{t.columnas.tratamiento}</Th>
               </tr>
@@ -181,12 +198,14 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
                   <Td>
                     <InsigniaNivel nivel={r.nivel} probabilidad={r.probabilidad} impacto={r.impacto} puntaje={r.puntaje} />
                   </Td>
+                  <Td>{r.estado === 'vigente' ? <MarcaRevision estado={r.estadoRevision} fecha={r.proximaRevision} /> : t.revisionNoAplica}</Td>
                   <Td>{t.decisiones[r.decision]}</Td>
                   <Td>
                     <p className="text-sm text-fg">{t.tratamientoResumen(r.controles, r.tratamientosPrevistos)}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {r.estado === 'retirado' ? <Badge>{t.estadoRetirado}</Badge> : <Badge tono="success">{t.estadoVigente}</Badge>}
                       {r.sinTratamiento && <Badge tono="warning">{t.sinTratamiento}</Badge>}
+                      {r.estado === 'vigente' && r.incompleto && <Badge tono="warning">{t.incompleto}</Badge>}
                     </div>
                   </Td>
                 </tr>

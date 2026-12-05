@@ -14,7 +14,7 @@ const CODIGO_RIESGO = texto(8, { pattern: '^R-[0-9]{3,6}$' });
 const CODIGO_CONTROL = texto(20, { pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$' });
 
 export const NIVELES = ['bajo', 'medio', 'alto', 'critico'];
-export const DECISIONES = ['mitigar', 'aceptar', 'transferir', 'evitar'];
+export const DECISIONES = ['mitigar', 'retener', 'transferir', 'evitar'];
 export const TIPOS_MOTIVO_API = ['legal', 'contractual', 'negocio', 'otro'];
 export const TIPOS_REFERENCIA_API = ['analisis', 'plan'];
 const VIAS = ['control', 'previsto'];
@@ -35,12 +35,17 @@ const PROPIEDADES_RIESGO: Record<string, Esquema> = {
   responsableId: nulo(texto(36, { format: 'uuid' })),
   estado: enumerado(['vigente', 'retirado']),
   version: entero(1),
+  escenario: nulo(texto(500)),
+  proximaRevision: nulo(texto(10, { format: 'date' })),
+  incompleto: { type: 'boolean' },
 };
+const ESTADO_REVISION = enumerado(['sin_fecha', 'vencida', 'vence_pronto', 'al_dia']);
 
 export const RIESGO = objeto(PROPIEDADES_RIESGO);
 export const RIESGOS = lista(RIESGO, 500);
 export const RIESGO_LISTADO = objeto({
   ...PROPIEDADES_RIESGO,
+  estadoRevision: ESTADO_REVISION,
   controles: entero(0, 50),
   tratamientosPrevistos: entero(0, 50),
   sinTratamiento: { type: 'boolean' },
@@ -48,9 +53,27 @@ export const RIESGO_LISTADO = objeto({
 export const RIESGOS_LISTADO = lista(RIESGO_LISTADO, 500);
 export const RIESGO_DETALLE = objeto({
   ...PROPIEDADES_RIESGO,
+  estadoRevision: ESTADO_REVISION,
   controles: lista(objeto({ id: UUID, codigo: CODIGO_CONTROL, nombre: texto(120), estado: enumerado(['vigente', 'retirado']) }), 50),
   tratamientosPrevistos: lista(objeto({ libreriaCodigo: texto(64), idEstable: texto(41), titulo: nulo(texto(200)) }), 50),
 });
+const EVALUACION_RIESGO = objeto({
+  id: UUID,
+  numero: entero(1, 500),
+  tipo: enumerado(['inicial', 'revaluacion', 'revision', 'residual']),
+  probabilidad: entero(1, 5),
+  impacto: entero(1, 5),
+  puntaje: entero(1, 25),
+  nivel: enumerado(NIVELES),
+  motivo: nulo(enumerado(['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'])),
+  nota: nulo(texto(500)),
+  criteriosVersion: nulo(entero(1)),
+  migrada: { type: 'boolean' },
+  creadoPor: UUID,
+  creadoEn: texto(40, { format: 'date-time' }),
+});
+export const EVALUACIONES_RIESGO = lista(EVALUACION_RIESGO, 500);
+export const RIESGO_EVALUADO = objeto({ riesgo: RIESGO, evaluacion: EVALUACION_RIESGO, proximaRevision: texto(10, { format: 'date' }) });
 export const AVISO_RETIRO_RIESGO = objeto({
   riesgoId: UUID,
   codigo: CODIGO_RIESGO,

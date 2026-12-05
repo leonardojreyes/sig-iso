@@ -168,7 +168,7 @@ describe('derivarDeclaracion con justificación', () => {
       ...base, ...aplica, controles: [ctl('c1', 'C-001', false)], mapeos: [mapeo('c1')],
       justificacion: just({
         motivos: [motivo('negocio', 'Necesidad del negocio')],
-        riesgos: [riesgo('1'), riesgo('2', { decision: 'aceptar' }), riesgo('3'), riesgo('4', { vigente: false })],
+        riesgos: [riesgo('1'), riesgo('2', { decision: 'retener' }), riesgo('3'), riesgo('4', { vigente: false })],
         vinculosControl: [{ riesgoId: '1', controlId: 'c1' }], // control retirado: no cuenta
         vinculosEntrada: [{ riesgoId: '3', libreriaCodigo: 'otra', idEstable: 'x' }], // previsto en otra entrada: sí cuenta como tratamiento
       }),

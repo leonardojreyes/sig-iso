@@ -33,7 +33,7 @@ const montar = () => {
   };
 };
 const yo = { empresaId: A, usuarioId: ADMIN };
-const riesgo = { titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
+const riesgo = { titulo: 'Pérdida de portátiles', escenario: 'Robo en un viaje', responsableId: ADMIN, probabilidad: 3, impacto: 4, decision: 'mitigar' as const };
 const e = (x: typeof POL) => ({ libreriaCodigo: x.libreriaCodigo, idEstable: x.idEstable });
 
 describe('aviso previo al retiro de un riesgo', () => {
