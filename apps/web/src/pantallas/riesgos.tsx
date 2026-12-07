@@ -126,6 +126,11 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
       <h1 className="mb-2 text-2xl font-semibold text-fg">{t.titulo}</h1>
       <p className="mb-2 max-w-3xl text-sm text-fg-muted">{t.ayuda}</p>
       <p className="mb-4 max-w-3xl text-sm text-fg-muted">{t.advertencia}</p>
+      <p className="mb-4">
+        <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center text-sm font-medium text-primary underline" href={`/e/${empresa.id}/acciones`}>
+          {es.accionesLista.titulo}
+        </a>
+      </p>
       <AvisoDeEscritura aviso={aviso} />
       {!puedeGestionar && <p className="mb-4 text-sm text-fg-muted">{t.soloLectura}</p>}
 

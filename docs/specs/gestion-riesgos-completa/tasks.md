@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 23; la 24 a medias (contrato, API y pantalla del plan hechos; falta la lista global de acciones)** (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 24** (la 24 con axe en navegador real pendiente de la verificación final) (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
@@ -55,7 +55,7 @@
 | 21  | ✅ Casos de uso de acciones: crear, cambiar, `cambiarEstadoAccion` (solo `estado`, `nota`, `fecha_real`, versión esperada), verificar eficacia, aviso si el control no está implementado; **pruebas negativas** del permiso por objeto (acción ajena; administrador responsable); bitácora `accion.*`              | 2, 19, 20 |
 | 22  | ✅ Casos de uso del plan: aprobar con constancia (responsable, quien registra, tipo, ubicación y fecha; «misma persona» derivada), devolver a borrador solo por contenido, decisión o responsable del riesgo; sin responsable no se aprueba; bitácora `plan.aprobado\|devuelto_a_borrador` en la misma transacción | 21        |
 | 23  | ✅ Adaptadores y pruebas de integración de 21 y 22: **aislamiento**, rollback, cambio de estado del colaborador que **no** invalida el plan, carrera de versión                                                                                                                                                    | 21, 22    |
-| 24  | ◐ **Contrato, API y pantalla del plan por riesgo hechos (2026-12-07; `/riesgos/{id}/plan`: acciones, alta, estado, aprobación e historial; axe y pruebas en verde). Falta la lista global `/acciones` con filtros y vencidas, y el axe en navegador real.** Contrato, API y web: `/riesgos/{id}/acciones`, `/plan` y `/aprobacion`; lista de acciones (filtros, vencidas con palabras); el colaborador edita solo el estado de las suyas; textos es-EC; axe                                                                                                                 | 23        |
+| 24  | ✅ Contrato, API, pantalla del plan por riesgo (`/riesgos/{id}/plan`) y lista global `/acciones` con filtros (estado, responsable, vencidas; con palabras, no solo color), textos es-EC y axe en pruebas (jsdom). Pendiente de la verificación final: axe en navegador real. | 23        |
 
 ## Fase 5 — Residual y aceptación (hito B)
 

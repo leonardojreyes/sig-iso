@@ -2,6 +2,7 @@
 // un parámetro. Si algo falla no se muestra nada a medias.
 import { consultarApi } from '../api/cliente';
 import type {
+  Accion,
   Plan,
   MotivoDeclaracion,
   AvisoRetiroRiesgo,
@@ -20,6 +21,7 @@ import type {
 import {
   validarMotivosDeclaracion,
   validarAvisoRetiroRiesgo,
+  validarAcciones,
   validarPlan,
   validarRiesgoDetalle,
   validarRiesgos,
@@ -34,6 +36,7 @@ import {
   validarVersionesDeclaracion,
 } from '../api/validadores';
 import { construirConsulta, type FiltrosDiagnostico } from './filtros';
+import { construirConsultaAcciones, type FiltrosAcciones } from './filtros-acciones';
 import { construirConsultaRiesgos, type FiltrosRiesgos } from './filtros-riesgos';
 import { construirConsultaControles, type FiltrosControles } from './filtros-controles';
 import { UUID } from '../validacion/patrones';
@@ -246,5 +249,16 @@ export const cargarPlan = async (p: Base & { id: string }): Promise<{ readonly t
   const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/plan` });
   if (!r.ok) return fallo(r.motivo);
   const datos = validarPlan(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** Las acciones de la empresa (todas las de sus riesgos), con los filtros de la dirección. La API decide qué ve cada persona. */
+export const cargarAcciones = async (p: Base & { filtros: FiltrosAcciones }): Promise<ResultadoCarga<Accion[]>> => {
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/acciones${construirConsultaAcciones(p.filtros)}` });
+  if (!r.ok) {
+    const f = fallo(r.motivo);
+    return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
+  }
+  const datos = validarAcciones(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };
