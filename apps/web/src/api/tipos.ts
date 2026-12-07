@@ -1,7 +1,6 @@
 // Formas de las respuestas de la API que usa la web (espejo de packages/contracts/openapi.yaml). Se validan al recibirlas.
 export type AlcanceComun = 'comun' | 'parcial' | 'especifico';
-export type Rol =
-  'administrador_sig' | 'dueno_proceso' | 'auditor_interno' | 'auditor_externo' | 'colaborador' | 'alta_direccion';
+export type Rol = 'administrador_sig' | 'dueno_proceso' | 'auditor_interno' | 'auditor_externo' | 'colaborador' | 'alta_direccion';
 
 export interface LibreriaResumen {
   readonly id: string;
@@ -297,9 +296,19 @@ export interface JustificacionVersion {
   readonly escala: EscalaRiesgo;
   readonly conMotivo: number;
   readonly riesgosVigentes: number;
-  readonly motivos: readonly { readonly libreriaCodigo: string; readonly idEstable: string; readonly tipo: TipoMotivo; readonly nota: string }[];
+  readonly motivos: readonly {
+    readonly libreriaCodigo: string;
+    readonly idEstable: string;
+    readonly tipo: TipoMotivo;
+    readonly nota: string;
+  }[];
   readonly riesgos: readonly RiesgoCongelado[];
-  readonly riesgosPorFila: readonly { readonly libreriaCodigo: string; readonly idEstable: string; readonly riesgoCodigo: string; readonly via: ViaRiesgo }[];
+  readonly riesgosPorFila: readonly {
+    readonly libreriaCodigo: string;
+    readonly idEstable: string;
+    readonly riesgoCodigo: string;
+    readonly via: ViaRiesgo;
+  }[];
   readonly referencias: readonly Omit<ReferenciaDeclaracion, 'version'>[];
 }
 
@@ -321,7 +330,8 @@ export interface Declaracion {
 }
 
 export type EstadoCargaLibreria = 'cargada' | 'ya_cargada' | 'rechazada';
-export type MotivoCargaLibreria = 'tipo_no_permitido' | 'tamano_excedido' | 'formato_invalido' | 'contenido_no_permitido' | 'codigo_no_permitido' | 'hash_distinto';
+export type MotivoCargaLibreria =
+  'tipo_no_permitido' | 'tamano_excedido' | 'formato_invalido' | 'contenido_no_permitido' | 'codigo_no_permitido' | 'hash_distinto';
 
 /** Qué falló y dónde; nunca el contenido del archivo. */
 export interface ErrorCargaLibreria {
@@ -450,4 +460,65 @@ export interface MotivoDeclaracion {
   readonly tipo: TipoMotivo;
   readonly nota: string;
   readonly version: number;
+}
+
+// ---- Acciones de tratamiento y plan (fase 4, ADR 037 y tarea 24)
+
+export type TipoAccion = 'control_nuevo' | 'mejora_control' | 'transferencia_seguro' | 'eliminacion_actividad' | 'otra';
+export type EstadoAccion = 'pendiente' | 'en_curso' | 'hecha' | 'cancelada';
+export type AvisoAccion = 'control_no_implementado';
+export type EstadoPlan = 'no_corresponde' | 'borrador' | 'aprobado';
+export type AvisoPlan = 'sin_acciones' | 'mitigar_sin_control';
+export type CausaCambioPlan = 'acciones' | 'decision' | 'responsable';
+export type TipoConstancia = 'acta' | 'correo' | 'reunion' | 'otro';
+export interface VerificacionAccion {
+  readonly fecha: string;
+  readonly nota: string;
+}
+export interface Accion {
+  readonly id: string;
+  readonly riesgoId: string;
+  readonly codigo: string;
+  readonly numero: number;
+  readonly descripcion: string;
+  readonly tipo: TipoAccion;
+  readonly responsableId: string;
+  readonly fechaObjetivo: string;
+  readonly controlId: string | null;
+  readonly estado: EstadoAccion;
+  readonly fechaReal: string | null;
+  readonly nota: string | null;
+  readonly verificacion: VerificacionAccion | null;
+  readonly vencida: boolean;
+  readonly version: number;
+}
+export interface AccionConAvisos {
+  readonly accion: Accion;
+  readonly avisos: readonly AvisoAccion[];
+}
+export interface ConstanciaPlan {
+  readonly tipo: TipoConstancia;
+  readonly referencia: string;
+  readonly fecha: string;
+}
+export interface AprobacionPlan {
+  readonly id: string;
+  readonly numero: number;
+  readonly responsableId: string;
+  readonly registradaPor: string;
+  readonly decision: 'mitigar' | 'transferir' | 'evitar';
+  readonly constancia: ConstanciaPlan;
+  readonly mismaPersona: boolean;
+  readonly creadaEn: string;
+}
+export interface Plan {
+  readonly riesgoId: string;
+  readonly riesgoCodigo: string;
+  readonly estado: EstadoPlan;
+  readonly cambios: readonly CausaCambioPlan[];
+  readonly huella: string;
+  readonly avisos: readonly AvisoPlan[];
+  readonly acciones: readonly Accion[];
+  readonly aprobacion: AprobacionPlan | null;
+  readonly aprobaciones: readonly AprobacionPlan[];
 }

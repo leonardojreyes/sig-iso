@@ -2,6 +2,7 @@
 // un parámetro. Si algo falla no se muestra nada a medias.
 import { consultarApi } from '../api/cliente';
 import type {
+  Plan,
   MotivoDeclaracion,
   AvisoRetiroRiesgo,
   RiesgoDetalle,
@@ -19,6 +20,7 @@ import type {
 import {
   validarMotivosDeclaracion,
   validarAvisoRetiroRiesgo,
+  validarPlan,
   validarRiesgoDetalle,
   validarRiesgos,
   validarEvaluacionesRiesgo,
@@ -235,5 +237,14 @@ export const cargarMotivosDeclaracion = async (p: Base): Promise<ResultadoCarga<
     return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
   }
   const datos = validarMotivosDeclaracion(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El plan de tratamiento de un riesgo: sus acciones, su estado y el historial de aprobaciones (404 si no existe o es de otra empresa). */
+export const cargarPlan = async (p: Base & { id: string }): Promise<{ readonly tipo: 'ok'; readonly datos: Plan } | Fallo> => {
+  if (!UUID.test(p.id)) return { tipo: 'no_encontrado' };
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/plan` });
+  if (!r.ok) return fallo(r.motivo);
+  const datos = validarPlan(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };

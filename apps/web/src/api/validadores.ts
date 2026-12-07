@@ -1,6 +1,10 @@
 // La respuesta de la API se trata como un dato externo: forma EXACTA (sin campos de más ni de menos), tipos, patrones y topes del
 // contrato. Lo que no cumple se rechaza entero (nunca se corrige ni se muestra a medias).
 import type {
+  Accion,
+  AccionConAvisos,
+  AprobacionPlan,
+  Plan,
   Alcance,
   EmpresaDePersona,
   CargaLibreria,
@@ -37,7 +41,8 @@ import type {
   MotivoDeclaracion,
   Riesgo,
   RiesgoDetalle,
-  RiesgoListado, EvaluacionRiesgo,
+  RiesgoListado,
+  EvaluacionRiesgo,
 } from './tipos';
 import { UUID } from '../validacion/patrones';
 import type { Personas, PersonaDeLaEmpresa, SolicitudDeAcceso } from './tipos';
@@ -526,7 +531,8 @@ const enLista = (v: unknown, lista: readonly string[]): v is string => typeof v 
 const validarEscala = (v: unknown): EscalaRiesgo | null => {
   const e = objeto(v);
   if (!e || !claves(e, ['escalaMax', 'corteMedio', 'corteAlto', 'corteCritico'])) return null;
-  if (!entero(e.escalaMax, 2) || e.escalaMax > 10 || !entero(e.corteMedio, 2) || !entero(e.corteAlto, 3) || !entero(e.corteCritico, 4)) return null;
+  if (!entero(e.escalaMax, 2) || e.escalaMax > 10 || !entero(e.corteMedio, 2) || !entero(e.corteAlto, 3) || !entero(e.corteCritico, 4))
+    return null;
   // Cortes ordenados y dentro de la escala (el puntaje más alto es escalaMax al cuadrado).
   if (!(e.corteMedio < e.corteAlto && e.corteAlto < e.corteCritico && e.corteCritico <= e.escalaMax * e.escalaMax)) return null;
   return e as unknown as EscalaRiesgo;
@@ -537,10 +543,25 @@ const validarReferencias = (v: unknown, conVersion: boolean): ReferenciaDeclarac
   const vistos = new Set<string>();
   for (const item of v) {
     const r = objeto(item);
-    if (!r || !claves(r, conVersion ? ['tipo', 'titulo', 'versionDoc', 'fecha', 'ubicacion', 'version'] : ['tipo', 'titulo', 'versionDoc', 'fecha', 'ubicacion'])) return null;
+    if (
+      !r ||
+      !claves(
+        r,
+        conVersion
+          ? ['tipo', 'titulo', 'versionDoc', 'fecha', 'ubicacion', 'version']
+          : ['tipo', 'titulo', 'versionDoc', 'fecha', 'ubicacion'],
+      )
+    )
+      return null;
     if (!enLista(r.tipo, TIPOS_REFERENCIA) || vistos.has(r.tipo)) return null;
     vistos.add(r.tipo);
-    if (!texto(r.titulo, 120, undefined, 1) || !texto(r.versionDoc, 40, undefined, 1) || !texto(r.fecha, 10, FECHA) || !texto(r.ubicacion, 200, undefined, 1)) return null;
+    if (
+      !texto(r.titulo, 120, undefined, 1) ||
+      !texto(r.versionDoc, 40, undefined, 1) ||
+      !texto(r.fecha, 10, FECHA) ||
+      !texto(r.ubicacion, 200, undefined, 1)
+    )
+      return null;
     if (conVersion && !entero(r.version, 1)) return null;
   }
   return v as ReferenciaDeclaracion[];
@@ -552,15 +573,36 @@ const claveFila = (o: Record<string, unknown>): string | null =>
 /** `justificacion` del borrador: forma exacta, topes del contrato y coherencia entre sus conteos, sus filas y sus bloqueos. */
 const validarJustificacionBorrador = (v: unknown, filasDeclaracion: readonly FilaDeclaracion[]): JustificacionBorrador | null => {
   const j = objeto(v);
-  if (!j || !claves(j, ['conMotivo', 'sinMotivo', 'riesgosVigentes', 'riesgosSinTratamiento', 'bloqueos', 'filas', 'referencias', 'escala', 'faltaPlanTratamiento'])) return null;
+  if (
+    !j ||
+    !claves(j, [
+      'conMotivo',
+      'sinMotivo',
+      'riesgosVigentes',
+      'riesgosSinTratamiento',
+      'bloqueos',
+      'filas',
+      'referencias',
+      'escala',
+      'faltaPlanTratamiento',
+    ])
+  )
+    return null;
   for (const k of ['conMotivo', 'sinMotivo', 'riesgosVigentes', 'riesgosSinTratamiento'] as const) if (!entero(j[k])) return null;
   if (typeof j.faltaPlanTratamiento !== 'boolean') return null;
-  if (!Array.isArray(j.bloqueos) || j.bloqueos.length > 3 || !j.bloqueos.every((b) => enLista(b, ['sin_filas', 'por_decidir', 'sin_motivo'])) || new Set(j.bloqueos).size !== j.bloqueos.length) return null;
+  if (
+    !Array.isArray(j.bloqueos) ||
+    j.bloqueos.length > 3 ||
+    !j.bloqueos.every((b) => enLista(b, ['sin_filas', 'por_decidir', 'sin_motivo'])) ||
+    new Set(j.bloqueos).size !== j.bloqueos.length
+  )
+    return null;
   if (!Array.isArray(j.filas) || j.filas.length > 500) return null;
   const vistas = new Set<string>();
   for (const item of j.filas) {
     const f = objeto(item);
-    if (!f || !claves(f, ['libreriaCodigo', 'idEstable', 'sinMotivo', 'motivos', 'riesgos']) || typeof f.sinMotivo !== 'boolean') return null;
+    if (!f || !claves(f, ['libreriaCodigo', 'idEstable', 'sinMotivo', 'motivos', 'riesgos']) || typeof f.sinMotivo !== 'boolean')
+      return null;
     const k = claveFila(f);
     if (!k || vistas.has(k)) return null;
     vistas.add(k);
@@ -568,12 +610,21 @@ const validarJustificacionBorrador = (v: unknown, filasDeclaracion: readonly Fil
     const tipos = new Set<string>();
     for (const m of f.motivos) {
       const o = objeto(m);
-      if (!o || !claves(o, ['tipo', 'nota']) || !enLista(o.tipo, TIPOS_MOTIVO) || tipos.has(o.tipo) || !texto(o.nota, 500, undefined, 1)) return null;
+      if (!o || !claves(o, ['tipo', 'nota']) || !enLista(o.tipo, TIPOS_MOTIVO) || tipos.has(o.tipo) || !texto(o.nota, 500, undefined, 1))
+        return null;
       tipos.add(o.tipo);
     }
     for (const r of f.riesgos) {
       const o = objeto(r);
-      if (!o || !claves(o, ['codigo', 'titulo', 'nivel', 'via']) || !texto(o.codigo, 8, CODIGO_RIESGO_RE) || !texto(o.titulo, 120, undefined, 1) || !enLista(o.nivel, NIVELES_RIESGO) || !enLista(o.via, VIAS_RIESGO)) return null;
+      if (
+        !o ||
+        !claves(o, ['codigo', 'titulo', 'nivel', 'via']) ||
+        !texto(o.codigo, 8, CODIGO_RIESGO_RE) ||
+        !texto(o.titulo, 120, undefined, 1) ||
+        !enLista(o.nivel, NIVELES_RIESGO) ||
+        !enLista(o.via, VIAS_RIESGO)
+      )
+        return null;
     }
     // Lo que no aplica no lleva motivos ni riesgos ni se le pide motivo; lo que aplica queda sin motivo solo si no trae ninguno.
     const decl = filasDeclaracion.find((x) => `${x.libreriaCodigo}|${x.idEstable}` === k);
@@ -605,24 +656,62 @@ const validarJustificacionVersion = (v: unknown, aplican: number): Justificacion
   const escala = validarEscala(j.escala);
   const referencias = validarReferencias(j.referencias, false);
   if (!escala || !referencias || !entero(j.conMotivo) || !entero(j.riesgosVigentes) || j.conMotivo !== aplican) return undefined; // al aprobar, todo control que aplica tenía motivo
-  if (!Array.isArray(j.motivos) || j.motivos.length > 500 || !Array.isArray(j.riesgos) || j.riesgos.length > 500 || !Array.isArray(j.riesgosPorFila) || j.riesgosPorFila.length > 5000) return undefined;
+  if (
+    !Array.isArray(j.motivos) ||
+    j.motivos.length > 500 ||
+    !Array.isArray(j.riesgos) ||
+    j.riesgos.length > 500 ||
+    !Array.isArray(j.riesgosPorFila) ||
+    j.riesgosPorFila.length > 5000
+  )
+    return undefined;
   for (const m of j.motivos) {
     const o = objeto(m);
-    if (!o || !claves(o, ['libreriaCodigo', 'idEstable', 'tipo', 'nota']) || !claveFila(o) || !enLista(o.tipo, TIPOS_MOTIVO) || !texto(o.nota, 500, undefined, 1)) return undefined;
+    if (
+      !o ||
+      !claves(o, ['libreriaCodigo', 'idEstable', 'tipo', 'nota']) ||
+      !claveFila(o) ||
+      !enLista(o.tipo, TIPOS_MOTIVO) ||
+      !texto(o.nota, 500, undefined, 1)
+    )
+      return undefined;
   }
   const codigos = new Set<string>();
   for (const r of j.riesgos) {
     const o = objeto(r);
-    if (!o || !claves(o, ['codigo', 'titulo', 'probabilidad', 'impacto', 'nivel', 'decision', 'responsableId', 'controles'])) return undefined;
-    if (!texto(o.codigo, 8, CODIGO_RIESGO_RE) || codigos.has(o.codigo) || !texto(o.titulo, 120, undefined, 1) || !entero(o.probabilidad, 1) || o.probabilidad > 10 || !entero(o.impacto, 1) || o.impacto > 10) return undefined;
-    if (!enLista(o.nivel, NIVELES_RIESGO) || !enLista(o.decision, DECISIONES_RIESGO) || (o.responsableId !== null && !texto(o.responsableId, 36, UUID))) return undefined;
+    if (!o || !claves(o, ['codigo', 'titulo', 'probabilidad', 'impacto', 'nivel', 'decision', 'responsableId', 'controles']))
+      return undefined;
+    if (
+      !texto(o.codigo, 8, CODIGO_RIESGO_RE) ||
+      codigos.has(o.codigo) ||
+      !texto(o.titulo, 120, undefined, 1) ||
+      !entero(o.probabilidad, 1) ||
+      o.probabilidad > 10 ||
+      !entero(o.impacto, 1) ||
+      o.impacto > 10
+    )
+      return undefined;
+    if (
+      !enLista(o.nivel, NIVELES_RIESGO) ||
+      !enLista(o.decision, DECISIONES_RIESGO) ||
+      (o.responsableId !== null && !texto(o.responsableId, 36, UUID))
+    )
+      return undefined;
     if (!Array.isArray(o.controles) || o.controles.length > 50 || !o.controles.every((c) => texto(c, 20, CONTROL_RE))) return undefined;
     codigos.add(o.codigo);
   }
   if (j.riesgosVigentes !== j.riesgos.length) return undefined;
   for (const x of j.riesgosPorFila) {
     const o = objeto(x);
-    if (!o || !claves(o, ['libreriaCodigo', 'idEstable', 'riesgoCodigo', 'via']) || !claveFila(o) || !texto(o.riesgoCodigo, 8, CODIGO_RIESGO_RE) || !codigos.has(o.riesgoCodigo) || !enLista(o.via, VIAS_RIESGO)) return undefined;
+    if (
+      !o ||
+      !claves(o, ['libreriaCodigo', 'idEstable', 'riesgoCodigo', 'via']) ||
+      !claveFila(o) ||
+      !texto(o.riesgoCodigo, 8, CODIGO_RIESGO_RE) ||
+      !codigos.has(o.riesgoCodigo) ||
+      !enLista(o.via, VIAS_RIESGO)
+    )
+      return undefined;
   }
   return { ...(j as unknown as JustificacionVersion), escala, referencias };
 };
@@ -780,7 +869,14 @@ export const validarPersonas = (cuerpo: unknown): Personas | null => {
     if (!texto(p.id, 36, UUID) || !texto(p.nombre, 120, undefined, 1) || !texto(p.correo, 254, CORREO, 3)) return null;
     if (!(p.rol === null || ROLES.includes(p.rol as Rol))) return null;
     if (!(p.bajaEn === null || texto(p.bajaEn, 40, FECHA_HORA)) || !entero(p.version, 1)) return null;
-    personas.push({ id: p.id, nombre: p.nombre, correo: p.correo, rol: p.rol as Rol | null, bajaEn: p.bajaEn as string | null, version: p.version });
+    personas.push({
+      id: p.id,
+      nombre: p.nombre,
+      correo: p.correo,
+      rol: p.rol as Rol | null,
+      bajaEn: p.bajaEn as string | null,
+      version: p.version,
+    });
   }
   const solicitudes: SolicitudDeAcceso[] = [];
   for (const item of o.solicitudes) {
@@ -794,10 +890,27 @@ export const validarPersonas = (cuerpo: unknown): Personas | null => {
 };
 
 // ---- Riesgos mínimos (ADR 037)
-const CAMPOS_RIESGO = ['id', 'codigo', 'titulo', 'descripcion', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'decision', 'responsableId', 'estado', 'version', 'escenario', 'proximaRevision', 'incompleto'] as const;
+const CAMPOS_RIESGO = [
+  'id',
+  'codigo',
+  'titulo',
+  'descripcion',
+  'probabilidad',
+  'impacto',
+  'puntaje',
+  'nivel',
+  'decision',
+  'responsableId',
+  'estado',
+  'version',
+  'escenario',
+  'proximaRevision',
+  'incompleto',
+] as const;
 const ESTADOS_REVISION: readonly string[] = ['sin_fecha', 'vencida', 'vence_pronto', 'al_dia'];
 /** La marca existe siempre y es «sin_fecha» exactamente cuando no hay fecha. */
-const revisionValida = (r: Record<string, unknown>): boolean => enLista(r.estadoRevision, ESTADOS_REVISION) && (r.estadoRevision === 'sin_fecha') === (r.proximaRevision === null);
+const revisionValida = (r: Record<string, unknown>): boolean =>
+  enLista(r.estadoRevision, ESTADOS_REVISION) && (r.estadoRevision === 'sin_fecha') === (r.proximaRevision === null);
 
 /** Un riesgo: forma exacta, rangos del contrato y coherencia (puntaje = probabilidad × impacto; «retener» trae responsable). */
 const riesgoValido = (r: Record<string, unknown>): boolean =>
@@ -805,8 +918,10 @@ const riesgoValido = (r: Record<string, unknown>): boolean =>
   texto(r.codigo, 8, CODIGO_RIESGO_RE) &&
   texto(r.titulo, 120, undefined, 1) &&
   (r.descripcion === null || texto(r.descripcion, 1000, undefined, 1)) &&
-  entero(r.probabilidad, 1) && r.probabilidad <= 5 &&
-  entero(r.impacto, 1) && r.impacto <= 5 &&
+  entero(r.probabilidad, 1) &&
+  r.probabilidad <= 5 &&
+  entero(r.impacto, 1) &&
+  r.impacto <= 5 &&
   r.puntaje === r.probabilidad * r.impacto &&
   enLista(r.nivel, NIVELES_RIESGO) &&
   enLista(r.decision, DECISIONES_RIESGO) &&
@@ -818,7 +933,21 @@ const riesgoValido = (r: Record<string, unknown>): boolean =>
   r.incompleto === (r.escenario === null || r.responsableId === null) &&
   (r.decision !== 'retener' || r.responsableId !== null);
 
-const CAMPOS_EVALUACION = ['id', 'numero', 'tipo', 'probabilidad', 'impacto', 'puntaje', 'nivel', 'motivo', 'nota', 'criteriosVersion', 'migrada', 'creadoPor', 'creadoEn'] as const;
+const CAMPOS_EVALUACION = [
+  'id',
+  'numero',
+  'tipo',
+  'probabilidad',
+  'impacto',
+  'puntaje',
+  'nivel',
+  'motivo',
+  'nota',
+  'criteriosVersion',
+  'migrada',
+  'creadoPor',
+  'creadoEn',
+] as const;
 const TIPOS_EVALUACION: readonly string[] = ['inicial', 'revaluacion', 'revision', 'residual'];
 const MOTIVOS_REVALUACION: readonly string[] = ['periodica', 'cambio_significativo', 'incidente', 'cambio_criterios_contexto'];
 
@@ -830,7 +959,15 @@ export const validarEvaluacionesRiesgo = (cuerpo: unknown): EvaluacionRiesgo[] |
     const e = objeto(item);
     if (!e || !claves(e, CAMPOS_EVALUACION)) return null;
     if (!texto(e.id, 36, UUID) || !entero(e.numero, anterior + 1) || e.numero > 500 || !enLista(e.tipo, TIPOS_EVALUACION)) return null;
-    if (!entero(e.probabilidad, 1) || e.probabilidad > 5 || !entero(e.impacto, 1) || e.impacto > 5 || e.puntaje !== e.probabilidad * e.impacto || !enLista(e.nivel, NIVELES_RIESGO)) return null;
+    if (
+      !entero(e.probabilidad, 1) ||
+      e.probabilidad > 5 ||
+      !entero(e.impacto, 1) ||
+      e.impacto > 5 ||
+      e.puntaje !== e.probabilidad * e.impacto ||
+      !enLista(e.nivel, NIVELES_RIESGO)
+    )
+      return null;
     if (!(e.motivo === null ? e.tipo !== 'revaluacion' : enLista(e.motivo, MOTIVOS_REVALUACION))) return null;
     if (!(e.nota === null || texto(e.nota, 500)) || !(e.criteriosVersion === null || entero(e.criteriosVersion, 1))) return null;
     if (typeof e.migrada !== 'boolean' || !texto(e.creadoPor, 36, UUID) || !texto(e.creadoEn, 40, FECHA_HORA)) return null;
@@ -844,10 +981,24 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
   const vistos = new Set<string>();
   for (const item of cuerpo) {
     const r = objeto(item);
-    if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision']) || !riesgoValido(r) || !revisionValida(r)) return null;
-    if (!entero(r.controles) || r.controles > 50 || !entero(r.tratamientosPrevistos) || r.tratamientosPrevistos > 50 || typeof r.sinTratamiento !== 'boolean') return null;
+    if (
+      !r ||
+      !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision']) ||
+      !riesgoValido(r) ||
+      !revisionValida(r)
+    )
+      return null;
+    if (
+      !entero(r.controles) ||
+      r.controles > 50 ||
+      !entero(r.tratamientosPrevistos) ||
+      r.tratamientosPrevistos > 50 ||
+      typeof r.sinTratamiento !== 'boolean'
+    )
+      return null;
     // «Sin tratamiento» solo puede ser cierto para un riesgo vigente que se mitiga y no tiene ningún vínculo.
-    if (r.sinTratamiento !== (r.estado === 'vigente' && r.decision === 'mitigar' && r.controles === 0 && r.tratamientosPrevistos === 0)) return null;
+    if (r.sinTratamiento !== (r.estado === 'vigente' && r.decision === 'mitigar' && r.controles === 0 && r.tratamientosPrevistos === 0))
+      return null;
     if (vistos.has(r.codigo as string)) return null;
     vistos.add(r.codigo as string);
   }
@@ -856,18 +1007,45 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
 
 export const validarRiesgoDetalle = (cuerpo: unknown): RiesgoDetalle | null => {
   const r = objeto(cuerpo);
-  if (!r || !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'estadoRevision']) || !riesgoValido(r) || !revisionValida(r)) return null;
-  if (!Array.isArray(r.controles) || r.controles.length > 50 || !Array.isArray(r.tratamientosPrevistos) || r.tratamientosPrevistos.length > 50) return null;
+  if (
+    !r ||
+    !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'estadoRevision']) ||
+    !riesgoValido(r) ||
+    !revisionValida(r)
+  )
+    return null;
+  if (
+    !Array.isArray(r.controles) ||
+    r.controles.length > 50 ||
+    !Array.isArray(r.tratamientosPrevistos) ||
+    r.tratamientosPrevistos.length > 50
+  )
+    return null;
   const ids = new Set<string>();
   for (const item of r.controles) {
     const c = objeto(item);
-    if (!c || !claves(c, ['id', 'codigo', 'nombre', 'estado']) || !texto(c.id, 36, UUID) || ids.has(c.id) || !texto(c.codigo, 20, CONTROL_RE) || !texto(c.nombre, 120, undefined, 1) || (c.estado !== 'vigente' && c.estado !== 'retirado')) return null;
+    if (
+      !c ||
+      !claves(c, ['id', 'codigo', 'nombre', 'estado']) ||
+      !texto(c.id, 36, UUID) ||
+      ids.has(c.id) ||
+      !texto(c.codigo, 20, CONTROL_RE) ||
+      !texto(c.nombre, 120, undefined, 1) ||
+      (c.estado !== 'vigente' && c.estado !== 'retirado')
+    )
+      return null;
     ids.add(c.id);
   }
   const vistos = new Set<string>();
   for (const item of r.tratamientosPrevistos) {
     const x = objeto(item);
-    if (!x || !claves(x, ['libreriaCodigo', 'idEstable', 'titulo']) || !claveFila(x) || (x.titulo !== null && !texto(x.titulo, 200, undefined, 1))) return null;
+    if (
+      !x ||
+      !claves(x, ['libreriaCodigo', 'idEstable', 'titulo']) ||
+      !claveFila(x) ||
+      (x.titulo !== null && !texto(x.titulo, 200, undefined, 1))
+    )
+      return null;
     const k = claveFila(x) as string;
     if (vistos.has(k)) return null;
     vistos.add(k);
@@ -877,7 +1055,13 @@ export const validarRiesgoDetalle = (cuerpo: unknown): RiesgoDetalle | null => {
 
 export const validarAvisoRetiroRiesgo = (cuerpo: unknown): AvisoRetiroRiesgo | null => {
   const a = objeto(cuerpo);
-  if (!a || !claves(a, ['riesgoId', 'codigo', 'controlesSinMotivo']) || !texto(a.riesgoId, 36, UUID) || !texto(a.codigo, 8, CODIGO_RIESGO_RE)) return null;
+  if (
+    !a ||
+    !claves(a, ['riesgoId', 'codigo', 'controlesSinMotivo']) ||
+    !texto(a.riesgoId, 36, UUID) ||
+    !texto(a.codigo, 8, CODIGO_RIESGO_RE)
+  )
+    return null;
   if (!Array.isArray(a.controlesSinMotivo) || a.controlesSinMotivo.length > 500) return null;
   const vistos = new Set<string>();
   for (const item of a.controlesSinMotivo) {
@@ -905,4 +1089,114 @@ export const validarMotivosDeclaracion = (cuerpo: unknown): MotivoDeclaracion[] 
     vistos.add(k);
   }
   return cuerpo as MotivoDeclaracion[];
+};
+
+// ---- Acciones y plan de tratamiento (tarea 24)
+
+const TIPOS_ACCION = ['control_nuevo', 'mejora_control', 'transferencia_seguro', 'eliminacion_actividad', 'otra'];
+const ESTADOS_ACCION = ['pendiente', 'en_curso', 'hecha', 'cancelada'];
+const AVISOS_ACCION = ['control_no_implementado'];
+const ESTADOS_PLAN = ['no_corresponde', 'borrador', 'aprobado'];
+const AVISOS_PLAN = ['sin_acciones', 'mitigar_sin_control'];
+const CAUSAS_PLAN = ['acciones', 'decision', 'responsable'];
+const TIPOS_CONSTANCIA = ['acta', 'correo', 'reunion', 'otro'];
+const DECISIONES_PLAN = ['mitigar', 'transferir', 'evitar'];
+const CAMPOS_ACCION = [
+  'id',
+  'riesgoId',
+  'codigo',
+  'numero',
+  'descripcion',
+  'tipo',
+  'responsableId',
+  'fechaObjetivo',
+  'controlId',
+  'estado',
+  'fechaReal',
+  'nota',
+  'verificacion',
+  'vencida',
+  'version',
+];
+const CAMPOS_PLAN = ['riesgoId', 'riesgoCodigo', 'estado', 'cambios', 'huella', 'avisos', 'acciones', 'aprobacion', 'aprobaciones'];
+const CAMPOS_APROBACION = ['id', 'numero', 'responsableId', 'registradaPor', 'decision', 'constancia', 'mismaPersona', 'creadaEn'];
+
+// Una fecha de calendario real: `2026-02-31` no pasa (Date la normaliza, así que se comprueba la ida y vuelta).
+const fechaValida = (v: unknown): v is string => {
+  if (!texto(v, 10, FECHA)) return false;
+  const [anio, mes, dia] = v.split('-').map(Number);
+  const f = new Date(Date.UTC(anio, mes - 1, dia));
+  return f.getUTCFullYear() === anio && f.getUTCMonth() === mes - 1 && f.getUTCDate() === dia;
+};
+
+const accionValida = (item: unknown): Record<string, unknown> | null => {
+  const a = objeto(item);
+  if (!a || !claves(a, CAMPOS_ACCION)) return null;
+  if (!texto(a.id, 36, UUID) || !texto(a.riesgoId, 36, UUID) || !texto(a.codigo, 16, /^R-\d{3,6}\.T\d{1,4}$/)) return null;
+  if (!entero(a.numero, 1) || a.numero > 50 || !texto(a.descripcion, 500, undefined, 1) || !enLista(a.tipo, TIPOS_ACCION)) return null;
+  if (!texto(a.responsableId, 36, UUID) || !fechaValida(a.fechaObjetivo) || !(a.controlId === null || texto(a.controlId, 36, UUID)))
+    return null;
+  if (!enLista(a.estado, ESTADOS_ACCION) || !(a.fechaReal === null || fechaValida(a.fechaReal))) return null;
+  if (!(a.nota === null || texto(a.nota, 500)) || typeof a.vencida !== 'boolean' || !entero(a.version, 1)) return null;
+  const v = a.verificacion;
+  if (v !== null) {
+    const o = objeto(v);
+    if (!o || !claves(o, ['fecha', 'nota']) || !fechaValida(o.fecha) || !texto(o.nota, 500)) return null;
+  }
+  return a;
+};
+
+export const validarAccion = (cuerpo: unknown): Accion | null => accionValida(cuerpo) as Accion | null;
+
+export const validarAcciones = (cuerpo: unknown): Accion[] | null => {
+  if (!Array.isArray(cuerpo) || cuerpo.length > 25000) return null;
+  for (const item of cuerpo) if (!accionValida(item)) return null;
+  return cuerpo as Accion[];
+};
+
+export const validarAccionConAvisos = (cuerpo: unknown): AccionConAvisos | null => {
+  const o = objeto(cuerpo);
+  if (!o || !claves(o, ['accion', 'avisos']) || !accionValida(o.accion)) return null;
+  if (!Array.isArray(o.avisos) || o.avisos.length > 1 || !o.avisos.every((x) => enLista(x, AVISOS_ACCION))) return null;
+  return cuerpo as AccionConAvisos;
+};
+
+const aprobacionValida = (item: unknown): AprobacionPlan | null => {
+  const a = objeto(item);
+  if (!a || !claves(a, CAMPOS_APROBACION)) return null;
+  const c = objeto(a.constancia);
+  if (
+    !c ||
+    !claves(c, ['tipo', 'referencia', 'fecha']) ||
+    !enLista(c.tipo, TIPOS_CONSTANCIA) ||
+    !texto(c.referencia, 200, undefined, 1) ||
+    !fechaValida(c.fecha)
+  )
+    return null;
+  if (
+    !texto(a.id, 36, UUID) ||
+    !entero(a.numero, 1) ||
+    a.numero > 100 ||
+    !texto(a.responsableId, 36, UUID) ||
+    !texto(a.registradaPor, 36, UUID)
+  )
+    return null;
+  if (!enLista(a.decision, DECISIONES_PLAN) || typeof a.mismaPersona !== 'boolean' || !texto(a.creadaEn, 40, FECHA_HORA)) return null;
+  return a as unknown as AprobacionPlan;
+};
+
+export const validarPlan = (cuerpo: unknown): Plan | null => {
+  const p = objeto(cuerpo);
+  if (!p || !claves(p, CAMPOS_PLAN)) return null;
+  if (!texto(p.riesgoId, 36, UUID) || !texto(p.riesgoCodigo, 8, /^R-\d{3,6}$/) || !enLista(p.estado, ESTADOS_PLAN)) return null;
+  if (!Array.isArray(p.cambios) || p.cambios.length > 3 || !p.cambios.every((x) => enLista(x, CAUSAS_PLAN))) return null;
+  if (!texto(p.huella, 64, /^[0-9a-f]{64}$/)) return null;
+  if (!Array.isArray(p.avisos) || p.avisos.length > 2 || !p.avisos.every((x) => enLista(x, AVISOS_PLAN))) return null;
+  if (!Array.isArray(p.acciones) || p.acciones.length > 50 || !p.acciones.every((x) => accionValida(x))) return null;
+  if (!Array.isArray(p.aprobaciones) || p.aprobaciones.length > 100) return null;
+  const aprobaciones = p.aprobaciones.map(aprobacionValida);
+  if (aprobaciones.some((x) => x === null)) return null;
+  const ultima = p.aprobacion === null ? null : aprobacionValida(p.aprobacion);
+  if (p.aprobacion !== null && ultima === null) return null;
+  return p as unknown as Plan;
 };

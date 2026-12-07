@@ -45,6 +45,9 @@ export type AvisoEscritura =
   | 'desvinculado'
   | 'tratamiento_previsto'
   | 'tratamiento_quitado'
+  | 'accion_creada'
+  | 'estado_cambiado'
+  | 'plan_aprobado'
   | 'documento_creado'
   | 'documento_guardado'
   | 'documento_retirado'
@@ -127,6 +130,9 @@ const AVISOS: readonly string[] = [
   'desvinculado',
   'tratamiento_previsto',
   'tratamiento_quitado',
+  'accion_creada',
+  'estado_cambiado',
+  'plan_aprobado',
   'documento_creado',
   'documento_guardado',
   'documento_retirado',
@@ -1044,5 +1050,94 @@ export const quitarReferenciaDeclaracion = (peticion: Request, entrada: Entrada)
       const tipo = campo(f, 'tipo');
       const version = versionOpcional(f);
       return tipo && TIPOS_REFERENCIA.includes(tipo) && typeof version === 'number' ? { tipo, versionEsperada: version } : null;
+    },
+  });
+
+// ---- Acciones de tratamiento y plan (tarea 24): la API decide permisos, orden de evaluación y bitácora; la web solo reenvía.
+
+const ACCION_TIPOS = ['control_nuevo', 'mejora_control', 'transferencia_seguro', 'eliminacion_actividad', 'otra'];
+const ACCION_ESTADOS = ['pendiente', 'en_curso', 'hecha', 'cancelada'];
+const FECHA_FORMULARIO = /^\d{4}-\d{2}-\d{2}$/;
+const CONSTANCIA_TIPOS = ['acta', 'correo', 'reunion', 'otro'];
+const HUELLA = /^[0-9a-f]{64}$/;
+
+const idAccion = (f: FormData): string | null => {
+  const id = campo(f, 'accionId');
+  return id && UUID.test(id) ? id.toLowerCase() : null;
+};
+/** Se vuelve al plan del riesgo si el formulario trae uno válido; si no, a la lista de riesgos. */
+const volverAPlan = (f: FormData | null): string => {
+  const id = f ? idRiesgo(f) : null;
+  return id ? `riesgos/${id}/plan` : 'riesgos';
+};
+
+/** Una acción nueva: descripción, tipo, responsable, fecha objetivo y, si lo hay, el control que la implanta. */
+const accionNueva = (f: FormData): Record<string, unknown> | null => {
+  const descripcion = campo(f, 'descripcion')?.trim();
+  const tipo = campo(f, 'tipo');
+  const responsableId = campo(f, 'responsableId');
+  const fechaObjetivo = campo(f, 'fechaObjetivo');
+  const controlId = opcional(f, 'controlId');
+  if (!descripcion || descripcion.length > 500 || !tipo || !ACCION_TIPOS.includes(tipo)) return null;
+  if (!responsableId || !UUID.test(responsableId) || !fechaObjetivo || !FECHA_FORMULARIO.test(fechaObjetivo)) return null;
+  if (controlId !== null && !UUID.test(controlId)) return null;
+  return { descripcion, tipo, responsableId: responsableId.toLowerCase(), fechaObjetivo, controlId: controlId?.toLowerCase() ?? null };
+};
+
+export const crearAccion = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverAPlan,
+    metodoApi: 'POST',
+    rutaApi: (f) => {
+      const id = idRiesgo(f);
+      return id ? `/riesgos/${id}/acciones` : null;
+    },
+    exito: 'accion_creada',
+    cuerpo: accionNueva,
+  });
+
+/** Cambia solo el estado (y la fecha real o la nota), con la versión que la persona vio. La nota vacía se quita. */
+export const cambiarEstadoAccion = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverAPlan,
+    metodoApi: 'PUT',
+    rutaApi: (f) => {
+      const id = idAccion(f);
+      return id ? `/acciones/${id}/estado` : null;
+    },
+    exito: 'estado_cambiado',
+    cuerpo: (f) => {
+      const version = versionRiesgo(f);
+      const estado = campo(f, 'estado');
+      const fechaReal = opcional(f, 'fechaReal');
+      if (version === null || !estado || !ACCION_ESTADOS.includes(estado)) return null;
+      if (fechaReal !== null && !FECHA_FORMULARIO.test(fechaReal)) return null;
+      const nota = opcional(f, 'nota');
+      if (nota !== null && nota.length > 500) return null;
+      return { versionEsperada: version, estado, ...(fechaReal === null ? {} : { fechaReal }), nota };
+    },
+  });
+
+/** Aprueba el plan con la huella que la persona vio y la constancia de la conformidad del responsable. */
+export const aprobarPlan = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverAPlan,
+    metodoApi: 'POST',
+    rutaApi: (f) => {
+      const id = idRiesgo(f);
+      return id ? `/riesgos/${id}/plan/aprobacion` : null;
+    },
+    exito: 'plan_aprobado',
+    cuerpo: (f) => {
+      const huella = campo(f, 'huella');
+      const tipo = campo(f, 'constanciaTipo');
+      const referencia = campo(f, 'constanciaReferencia')?.trim();
+      const fecha = campo(f, 'constanciaFecha');
+      if (!huella || !HUELLA.test(huella) || !tipo || !CONSTANCIA_TIPOS.includes(tipo)) return null;
+      if (!referencia || referencia.length > 200 || !fecha || !FECHA_FORMULARIO.test(fecha)) return null;
+      return { huella, constancia: { tipo, referencia, fecha } };
     },
   });
