@@ -59,6 +59,11 @@ export { AnularHallazgoUseCase, CambiarHallazgoUseCase, ListarHallazgosUseCase, 
 export { CerrarAuditoriaUseCase, EmitirInformeUseCase, ExportarInformeUseCase, type ExportacionInforme, ObtenerInformeUseCase, ObtenerPanelAuditoriaUseCase, type HashTexto, type InformeContenido, type InformeDto, type PanelAuditoriaDto } from './application/informe.use-cases.js';
 export { esNoConformidad, MOTIVOS_ANULACION, TIPOS_HALLAZGO } from './domain/hallazgo.js';
 export { serializarCanonico } from './domain/canonico.js';
+// Acciones de tratamiento y plan (ADR 038)
+export { ACCIONES_POR_RIESGO_MAX, CambiarAccionUseCase, CambiarEstadoAccionUseCase, CrearAccionUseCase, ListarAccionesUseCase, VerificarEficaciaAccionUseCase, type AccionConAvisosDto, type AccionDto, type AvisoAccion } from './application/acciones.use-cases.js';
+export { AprobarPlanUseCase, APROBACIONES_POR_RIESGO_MAX, ObtenerPlanUseCase, type AprobacionPlanDto, type PlanDto } from './application/plan.use-cases.js';
+export { ESTADOS_ACCION, TIPOS_ACCION } from './domain/accion-tratamiento.js';
+export { TIPOS_CONSTANCIA, type FuncionHuella } from './domain/plan.js';
 // Activos de información (ADR 038)
 export { ACTIVOS_POR_RIESGO_MAX, ActivosDeUnRiesgoUseCase, AvisoRetiroActivoUseCase, CambiarActivoUseCase, CrearActivoUseCase, DesligarActivoUseCase, LigarActivoUseCase, ListarActivosUseCase, ObtenerActivoUseCase, RetirarActivoUseCase, TOPE_ACTIVOS, type ActivoDetalleDto, type ActivoDto, type ActivoListadoDto, type AvisoRetiroActivoDto } from './application/activos.use-cases.js';
 export { CLASIFICACIONES_ACTIVO, TIPOS_ACTIVO, type ClasificacionActivo, type TipoActivo } from './domain/activo.js';

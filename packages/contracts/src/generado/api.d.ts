@@ -2334,6 +2334,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/acciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Acciones de tratamiento de la empresa
+         * @description Con filtros opcionales por riesgo, responsable, estado y vencidas (fecha objetivo pasada y sin hacer, con la fecha de Ecuador). Ordenadas por código. Orden de evaluación: 401, 403, 400.
+         */
+        get: operations["listarAcciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/acciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crea una acción de tratamiento de un riesgo
+         * @description El código «R-001.T1» es correlativo por riesgo y no se reutiliza. Solo en un riesgo vigente que no se retiene (409). Si el plan estaba aprobado, vuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["crearAccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambia el contenido de una acción
+         * @description Exige la versión que la persona vio. Una acción cancelada no se edita (409). Cambiar el contenido de un plan aprobado lo devuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        put: operations["cambiarAccion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambia el estado de una acción
+         * @description Permiso por objeto: quien administra riesgos cambia cualquier acción y puede cancelar o reactivar; la persona responsable de la acción, con el permiso de estado, solo avanza la suya (pendiente, en curso, hecha) y no cancela. Cualquier otra persona recibe 403. Al pasar a «hecha» se registra la fecha real y, si hay control vinculado que no figura como implementado, se avisa sin cambiar nada. El avance no devuelve a borrador un plan aprobado; cancelar o reactivar sí. Orden de evaluación: 401, 403, 400, 404, 403 (acción ajena), 409.
+         */
+        put: operations["cambiarEstadoAccion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acciones/{id}/verificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verifica la eficacia de una acción hecha
+         * @description Fecha entre la fecha real y hoy, y una nota breve de qué se comprobó. No cambia el plan. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["verificarEficaciaAccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El plan de tratamiento de un riesgo
+         * @description Sus acciones, su estado derivado (borrador, aprobado o no corresponde), por qué volvió a borrador, los avisos, la huella del contenido de hoy y el historial de aprobaciones. Orden de evaluación: 401, 403, 400, 404.
+         */
+        get: operations["obtenerPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/plan/aprobacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprueba el plan de tratamiento de un riesgo
+         * @description Lo registra el administrador SIG a nombre del responsable del riesgo, con la constancia de su conformidad. Es distinto de aceptar el riesgo residual. Exige la huella del plan que la persona vio (409 si cambió). 409 también si el riesgo no tiene responsable, se retiene o está retirado, no tiene acciones vigentes o el plan ya está aprobado. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["aprobarPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4272,6 +4412,158 @@ export interface components {
             nivelAceptacion: components["schemas"]["NivelRiesgo"];
             /** @description La versión que la persona vio (0 = la escala por omisión). Si otra persona guardó antes, 409. */
             versionEsperada: number;
+        };
+        /** @enum {string} */
+        TipoAccion: "control_nuevo" | "mejora_control" | "transferencia_seguro" | "eliminacion_actividad" | "otra";
+        /**
+         * @description «Vencida» no es un estado: se deriva de la fecha objetivo (campo `vencida`).
+         * @enum {string}
+         */
+        EstadoAccion: "pendiente" | "en_curso" | "hecha" | "cancelada";
+        /** @enum {string} */
+        TipoConstancia: "acta" | "correo" | "reunion" | "otro";
+        /**
+         * @description El control vinculado no figura como implementado (no cubre ninguna entrada de las normas, o alguna no está evaluada «cumple»).
+         * @enum {string}
+         */
+        AvisoAccion: "control_no_implementado";
+        /** @enum {string} */
+        EstadoPlan: "no_corresponde" | "borrador" | "aprobado";
+        /** @enum {string} */
+        CausaCambioPlan: "acciones" | "decision" | "responsable";
+        /** @enum {string} */
+        AvisoPlan: "sin_acciones" | "mitigar_sin_control";
+        Accion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            riesgoId: string;
+            codigo: string;
+            numero: number;
+            descripcion: string;
+            tipo: components["schemas"]["TipoAccion"];
+            /** Format: uuid */
+            responsableId: string;
+            /** Format: date */
+            fechaObjetivo: string;
+            /** Format: uuid */
+            controlId: string | null;
+            estado: components["schemas"]["EstadoAccion"];
+            /** Format: date */
+            fechaReal: string | null;
+            nota: string | null;
+            verificacion: components["schemas"]["VerificacionAccion"];
+            vencida: boolean;
+            version: number;
+        };
+        /** @description Verificación de la eficacia de una acción hecha; nula si aún no se verificó. */
+        VerificacionAccion: {
+            /** Format: date */
+            fecha: string;
+            nota: string;
+        } | null;
+        AccionEntrada: {
+            descripcion: string;
+            tipo: components["schemas"]["TipoAccion"];
+            /**
+             * Format: uuid
+             * @description Persona activa de la empresa.
+             */
+            responsableId: string;
+            /** Format: date */
+            fechaObjetivo: string;
+            /**
+             * Format: uuid
+             * @description Control vigente de la empresa que la acción implanta.
+             */
+            controlId?: string | null;
+        };
+        AccionCambios: {
+            versionEsperada: number;
+            descripcion?: string;
+            tipo?: components["schemas"]["TipoAccion"];
+            /** Format: uuid */
+            responsableId?: string;
+            /** Format: date */
+            fechaObjetivo?: string;
+            /**
+             * Format: uuid
+             * @description Ausente = se conserva; nulo = se quita.
+             */
+            controlId?: string | null;
+        };
+        AccionEstadoEntrada: {
+            versionEsperada: number;
+            estado: components["schemas"]["EstadoAccion"];
+            /**
+             * Format: date
+             * @description Solo al pasar a «hecha»; por omisión, hoy (fecha de Ecuador); nunca futura.
+             */
+            fechaReal?: string | null;
+            /** @description Ausente = se conserva; vacía o nula = se quita. */
+            nota?: string | null;
+        };
+        AccionConAvisos: {
+            accion: components["schemas"]["Accion"];
+            avisos: components["schemas"]["AvisoAccion"][];
+        };
+        AccionVerificacionEntrada: {
+            versionEsperada: number;
+            /** Format: date */
+            fecha: string;
+            nota: string;
+        };
+        /** @description Cómo se constató la conformidad del responsable del riesgo con el plan. */
+        ConstanciaPlan: {
+            tipo: components["schemas"]["TipoConstancia"];
+            /** @description Dónde se puede recuperar (acta, carpeta, asunto del correo). */
+            referencia: string;
+            /**
+             * Format: date
+             * @description No futura.
+             */
+            fecha: string;
+        };
+        AprobacionPlan: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
+            /**
+             * Format: uuid
+             * @description El responsable del riesgo que aprobó.
+             */
+            responsableId: string;
+            /**
+             * Format: uuid
+             * @description Quien registró la aprobación.
+             */
+            registradaPor: string;
+            /** @enum {string} */
+            decision: "mitigar" | "transferir" | "evitar";
+            constancia: components["schemas"]["ConstanciaPlan"];
+            /** @description Derivado; quien registró es el propio responsable. */
+            mismaPersona: boolean;
+            /** Format: date-time */
+            creadaEn: string;
+        };
+        Plan: {
+            /** Format: uuid */
+            riesgoId: string;
+            riesgoCodigo: string;
+            estado: components["schemas"]["EstadoPlan"];
+            /** @description Por qué volvió a borrador un plan que ya se había aprobado. */
+            cambios: components["schemas"]["CausaCambioPlan"][];
+            /** @description Huella del contenido del plan de hoy; se manda al aprobar. */
+            huella: string;
+            avisos: components["schemas"]["AvisoPlan"][];
+            acciones: components["schemas"]["Accion"][];
+            /** @description La última aprobación, aunque ya no valga. */
+            aprobacion: components["schemas"]["AprobacionPlan"] | null;
+            aprobaciones: components["schemas"]["AprobacionPlan"][];
+        };
+        PlanAprobacionEntrada: {
+            huella: string;
+            constancia: components["schemas"]["ConstanciaPlan"];
         };
     };
     responses: {
@@ -8686,6 +8978,242 @@ export interface operations {
             400: components["responses"]["ParametrosInvalidos"];
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    listarAcciones: {
+        parameters: {
+            query?: {
+                riesgoId?: string;
+                responsableId?: string;
+                estado?: components["schemas"]["EstadoAccion"];
+                vencidas?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La lista. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accion"][];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    crearAccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionEntrada"];
+            };
+        };
+        responses: {
+            /** @description La acción creada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accion"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    cambiarAccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionCambios"];
+            };
+        };
+        responses: {
+            /** @description La acción cambiada. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accion"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    cambiarEstadoAccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionEstadoEntrada"];
+            };
+        };
+        responses: {
+            /** @description La acción con sus avisos. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccionConAvisos"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    verificarEficaciaAccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionVerificacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description La acción verificada. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accion"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    obtenerPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El plan. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    aprobarPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAprobacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description El plan aprobado. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
             409: components["responses"]["Conflicto"];
             429: components["responses"]["LimiteExcedido"];
             500: components["responses"]["ErrorInterno"];

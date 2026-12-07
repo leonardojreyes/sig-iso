@@ -6,6 +6,8 @@ import { CertificacionController } from './certificacion.controller.js';
 import { ControlesController } from './controles.controller.js';
 import { CriteriosController } from './criterios.controller.js';
 import { CRITERIOS, type CasosCriterios } from './criterios.casos.js';
+import { AccionesController } from './acciones.controller.js';
+import { ACCIONES, type CasosAcciones } from './acciones.casos.js';
 import { ActivosController } from './activos.controller.js';
 import { ACTIVOS, type CasosActivos } from './activos.casos.js';
 import { DocumentosController, PrepararSubirVersion } from './documentos.controller.js';
@@ -65,6 +67,8 @@ export interface OpcionesCertificacionApi {
   readonly documentos: CasosDocumentales;
   /** Activos de información (ADR 038). */
   readonly activos: CasosActivos;
+  /** Acciones de tratamiento y plan (ADR 038). */
+  readonly acciones: CasosAcciones;
   /** Criterios de evaluación (ADR 038). */
   readonly criterios: CasosCriterios;
   /** Auditoría interna (ADR 040): los casos de uso llegan agrupados. */
@@ -77,7 +81,7 @@ export class CertificacionApiModule {
   static register(opciones: OpcionesCertificacionApi): DynamicModule {
     return {
       module: CertificacionApiModule,
-      controllers: [CertificacionController, ControlesController, EvidenciasController, DeclaracionController, RiesgosController, EvaluacionesRiesgoController, JustificacionDeclaracionController, AuditoriaController, DocumentosController, ActivosController, CriteriosController],
+      controllers: [CertificacionController, ControlesController, EvidenciasController, DeclaracionController, RiesgosController, EvaluacionesRiesgoController, JustificacionDeclaracionController, AuditoriaController, DocumentosController, ActivosController, AccionesController, CriteriosController],
       providers: [
         { provide: LISTAR_ALCANCES, useValue: opciones.alcances },
         { provide: GUARDAR_ALCANCE, useValue: opciones.guardarAlcance },
@@ -123,6 +127,7 @@ export class CertificacionApiModule {
         { provide: QUITAR_REFERENCIA, useValue: opciones.quitarReferencia },
         { provide: DOCUMENTOS, useValue: opciones.documentos },
         { provide: ACTIVOS, useValue: opciones.activos },
+        { provide: ACCIONES, useValue: opciones.acciones },
         { provide: CRITERIOS, useValue: opciones.criterios },
         { provide: AUDITORIA, useValue: opciones.auditoria },
         PrepararSubirVersion,
