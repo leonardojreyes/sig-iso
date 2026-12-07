@@ -148,7 +148,7 @@ export const componerDesdeEntorno = (env: Entorno, dependencias: { readonly auto
       revisarRiesgo: new RevisarRiesgoUseCase(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
       crearRiesgo: new CrearRiesgoUseCase(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
       obtenerRiesgo: new ObtenerRiesgoUseCase(unidadCertificacion, autorizacion, catalogo, reloj),
-      cambiarRiesgo: new CambiarRiesgoUseCase(unidadCertificacion, autorizacion, reloj),
+      cambiarRiesgo: new CambiarRiesgoUseCase(unidadCertificacion, autorizacion, reloj, (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
       avisarRetiroRiesgo: new AvisoRetiroRiesgoUseCase(unidadCertificacion, autorizacion, catalogo),
       retirarRiesgo: new RetirarRiesgoUseCase(unidadCertificacion, autorizacion, reloj),
       vincularRiesgoControl: new VincularRiesgoControlUseCase(unidadCertificacion, autorizacion, reloj),

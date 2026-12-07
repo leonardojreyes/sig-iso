@@ -17,6 +17,9 @@ import { ReferenciaKysely } from './referencia-kysely.adapter.js';
 import { RiesgoKysely } from './riesgo-kysely.adapter.js';
 import { crearUnidadDeTrabajoCertificacion } from './unidad-de-trabajo-certificacion.js';
 import { VinculoRiesgoKysely } from './vinculo-riesgo-kysely.adapter.js';
+import { createHash } from 'node:crypto';
+
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
 
 // Con PostgreSQL real: riesgos, vínculos, motivos y referencias (ADR 037): el hecho de bitácora y el cambio en UNA transacción,
 // concurrencia optimista, el código correlativo bajo carrera, el aviso previo al retiro y el AISLAMIENTO entre empresas (regla 2).
@@ -48,7 +51,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
   const yoB = { empresaId: B, usuarioId: UB };
 
   const crearRiesgo = () => new CrearRiesgoUseCase(unidad(), permitir, reloj, nuevoId);
-  const cambiarRiesgo = () => new CambiarRiesgoUseCase(unidad(), permitir, reloj);
+  const cambiarRiesgo = () => new CambiarRiesgoUseCase(unidad(), permitir, reloj, sha256);
   const retirarRiesgo = () => new RetirarRiesgoUseCase(unidad(), permitir, reloj);
   const listarRiesgos = () => new ListarRiesgosUseCase(unidad(), permitir, reloj);
   const obtenerRiesgo = () => new ObtenerRiesgoUseCase(unidad(), permitir, catalogo, reloj);
@@ -168,7 +171,7 @@ describe.skipIf(!hayBase)('riesgos, vínculos, motivos y referencias sobre Postg
     await expect(new CrearRiesgoUseCase(conBitacoraCaida(), permitir, reloj, nuevoId).ejecutar({ ...yo, ...riesgo })).rejects.toThrow('bitácora caída');
     expect(await contar('riesgo')).toBe(antes);
     const r = await crearRiesgo().ejecutar({ ...yo, ...riesgo });
-    await expect(new CambiarRiesgoUseCase(conBitacoraCaida(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'x' })).rejects.toThrow('bitácora caída');
+    await expect(new CambiarRiesgoUseCase(conBitacoraCaida(), permitir, reloj, sha256).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'x' })).rejects.toThrow('bitácora caída');
     await expect(new RetirarRiesgoUseCase(conBitacoraCaida(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1 })).rejects.toThrow('bitácora caída');
     expect(await obtenerRiesgo().ejecutar({ ...yo, id: r.id })).toMatchObject({ version: 1, estado: 'vigente', impacto: 4 });
   });

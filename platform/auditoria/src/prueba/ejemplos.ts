@@ -76,6 +76,7 @@ export const ejemplos: Record<AccionBitacora, EventoBitacora> = {
   'accion.cambiada': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'accion.cambiada', resultado: 'ok', objeto: 'accion_tratamiento:R-001.T1' },
   'accion.estado_cambiado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'accion.estado_cambiado', resultado: 'ok', objeto: 'accion_tratamiento:R-001.T1', despues: { estado: 'hecha' } },
   'accion.verificada': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'accion.verificada', resultado: 'ok', objeto: 'accion_tratamiento:R-001.T1' },
+  'plan.aprobado': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'plan.aprobado', resultado: 'ok', objeto: 'plan:R-001', despues: { constancia_tipo: 'acta', misma_persona: false } },
   'plan.devuelto_a_borrador': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'plan.devuelto_a_borrador', resultado: 'ok', objeto: 'plan:R-001', despues: { cambio: 'acciones' } },
   'evaluacion.registrada': { empresaId: EMPRESA, actor: { tipo: 'usuario', usuarioId: USUARIO }, accion: 'evaluacion.registrada', resultado: 'ok', objeto: 'evaluacion_riesgo:R-001.E2', despues: { tipo: 'revaluacion', motivo: 'periodica' } },
   'evaluacion.migrada': { empresaId: EMPRESA, actor: { tipo: 'sistema' }, accion: 'evaluacion.migrada', resultado: 'ok', objeto: 'evaluacion_riesgo:R-001.E1' },

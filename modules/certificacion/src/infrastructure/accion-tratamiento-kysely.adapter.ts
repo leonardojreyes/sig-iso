@@ -145,4 +145,12 @@ export class PlanAprobacionKysely implements PlanAprobacionRepositoryPort {
       }),
     );
   }
+
+  async agregar(p: AprobacionPlan): Promise<boolean> {
+    const x = await sql`insert into plan_aprobacion (id, empresa_id, riesgo_id, numero, huella, decision, responsable_id, constancia_tipo, constancia_referencia, constancia_fecha, creado_por, creado_en)
+                          values (${p.id}, ${this.empresaId}, ${p.riesgoId}, ${p.numero}, ${p.huella}, ${p.decision}, ${p.responsableId}, ${p.constancia.tipo}, ${p.constancia.referencia},
+                            ${p.constancia.fecha}, ${p.creadoPor}, ${p.creadoEn})
+                        on conflict (empresa_id, riesgo_id, numero) do nothing`.execute(this.db);
+    return (x.numAffectedRows ?? 0n) === 1n;
+  }
 }

@@ -48,7 +48,7 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
       revisarRiesgo: new RevisarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
     crearRiesgo: new CrearRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
     obtenerRiesgo: new ObtenerRiesgoUseCase(unidad, autorizacion, catalogo, reloj),
-    cambiarRiesgo: new CambiarRiesgoUseCase(unidad, autorizacion, reloj),
+    cambiarRiesgo: new CambiarRiesgoUseCase(unidad, autorizacion, reloj, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     avisarRetiroRiesgo: new AvisoRetiroRiesgoUseCase(unidad, autorizacion, catalogo),
     retirarRiesgo: new RetirarRiesgoUseCase(unidad, autorizacion, reloj),
     vincularRiesgoControl: new VincularRiesgoControlUseCase(unidad, autorizacion, reloj),

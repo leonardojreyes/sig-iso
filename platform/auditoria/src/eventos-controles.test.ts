@@ -136,6 +136,7 @@ describe("el objeto de una acción de tratamiento y de su plan (ADR 038) solo es
     ["accion.estado_cambiado", "accion_tratamiento:R-1000.T3"],
     ["accion.verificada", "accion_tratamiento:R-001.T1"],
     ["plan.devuelto_a_borrador", "plan:R-001"],
+    ["plan.aprobado", "plan:R-014"],
   ] as const)("%s acepta su identificador (%s)", (accion, objeto) => {
     expect(() => validarEvento({ ...ejemplos[accion], objeto })).not.toThrow();
   });
@@ -148,6 +149,7 @@ describe("el objeto de una acción de tratamiento y de su plan (ADR 038) solo es
     ["accion.verificada", "accion_tratamiento:R-001.T1.x"],
     ["plan.devuelto_a_borrador", "plan:R-001.T1"],
     ["plan.devuelto_a_borrador", "plan:Plan del riesgo"],
+    ["plan.aprobado", "plan:R-001.T1"],
   ] as const)("%s rechaza %s", (accion, objeto) => {
     expect(() => validarEvento({ ...ejemplos[accion], objeto })).toThrow();
   });
@@ -159,6 +161,10 @@ describe("el objeto de una acción de tratamiento y de su plan (ADR 038) solo es
     expect(() => validarEvento({ ...ejemplos["plan.devuelto_a_borrador"], despues: { cambio: "porque sí" } } as never)).toThrow();
     for (const cambio of ["acciones", "decision", "responsable"])
       expect(() => validarEvento({ ...ejemplos["plan.devuelto_a_borrador"], despues: { cambio } } as never), cambio).not.toThrow();
+    for (const tipo of ["acta", "correo", "reunion", "otro"])
+      expect(() => validarEvento({ ...ejemplos["plan.aprobado"], despues: { constancia_tipo: tipo, misma_persona: false } } as never), tipo).not.toThrow();
+    expect(() => validarEvento({ ...ejemplos["plan.aprobado"], despues: { constancia_tipo: "rumor", misma_persona: false } } as never)).toThrow();
+    expect(() => validarEvento({ ...ejemplos["plan.aprobado"], despues: { constancia_tipo: "acta", referencia: "Acta 3" } } as never)).toThrow(); // la referencia es texto de la empresa
     for (const clave of ["nota", "descripcion", "responsable_id", "fecha_real"])
       expect(() => validarEvento({ ...ejemplos["accion.cambiada"], despues: { [clave]: "x" } } as never), clave).toThrow();
   });

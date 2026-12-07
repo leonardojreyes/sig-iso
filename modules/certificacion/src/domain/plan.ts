@@ -66,7 +66,8 @@ const uuid = (v: unknown, campo: string): string => {
   return v.toLowerCase();
 };
 
-const constancia = (c: Constancia): Constancia => {
+/** Valida la forma de la constancia (tipo de la lista cerrada, referencia breve y fecha real); sirve para dar 400 antes de buscar nada. */
+export const validarConstancia = (c: Constancia): Constancia => {
   if (!(TIPOS_CONSTANCIA as readonly unknown[]).includes(c?.tipo)) throw new ErrorCertificacion('constanciaTipo');
   if (!fechaValida(c.fecha)) throw new ErrorCertificacion('constanciaFecha');
   return Object.freeze({
@@ -106,7 +107,7 @@ export class AprobacionPlan {
       d.huella,
       d.decision,
       uuid(d.responsableId, 'responsableId'),
-      constancia(d.constancia),
+      validarConstancia(d.constancia),
       uuid(d.creadoPor, 'creadoPor'),
       d.creadoEn,
     );
@@ -131,7 +132,7 @@ export class AprobacionPlan {
     if (acciones.some((a) => a.riesgoId !== riesgo.id || a.empresaId !== riesgo.empresaId))
       throw new ErrorCertificacion('acciones', ['de_otro_riesgo']);
     if (!acciones.some((a) => a.cuenta)) throw new ErrorCertificacion('acciones', ['sin_acciones']);
-    const c = constancia(d.constancia);
+    const c = validarConstancia(d.constancia);
     if (c.fecha > d.hoy) throw new ErrorCertificacion('constanciaFecha', ['futura']);
     return AprobacionPlan.reconstruir({
       id: d.id,

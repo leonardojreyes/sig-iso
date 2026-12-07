@@ -1,12 +1,14 @@
 import { ErrorCertificacion } from '../domain/errores.js';
 import { EvaluacionRiesgo, estadoDeRevisionRiesgo, proximaRevisionPorOmision, type EstadoRevisionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { hoyEnEcuador } from '../domain/fechas.js';
+import type { FuncionHuella } from '../domain/plan.js';
 import { codigoDeRiesgo, Riesgo, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from '../domain/riesgo.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
 import { exigirPermiso, identificar, objetoDeEvaluacion, validarUuid } from './comunes.js';
 import type { CatalogoLecturaPort } from './catalogo-lectura.port.js';
 import type { NuevoId } from './controles.use-cases.js';
 import type { ContextoCertificacion, Reloj } from './contexto.js';
+import { registrarDevolucionDelPlan } from './devolucion-plan.js';
 import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError } from './errores.js';
 import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
 
@@ -146,7 +148,7 @@ export interface CambiosRiesgoEntrada {
 
 /** Cambia un riesgo vigente (solo administradores). Concurrencia optimista por versión: la segunda persona recibe 409. */
 export class CambiarRiesgoUseCase {
-  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly reloj: Reloj) {}
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly reloj: Reloj, private readonly hash: FuncionHuella) {}
 
   async ejecutar(entrada: CambiosRiesgoEntrada & { empresaId: string; usuarioId: string; id: string; versionEsperada?: number }): Promise<RiesgoDto> {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
@@ -178,6 +180,9 @@ export class CambiarRiesgoUseCase {
       await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'riesgo.cambiado', resultado: 'ok', objeto: `riesgo:${nuevo.codigo}`,
         // Solo QUÉ campos cambiaron, nunca los valores.
         despues: { titulo_cambiado: nuevo.titulo !== previo.titulo, descripcion_cambiada: nuevo.descripcion !== previo.descripcion, decision_cambiada: nuevo.decision !== previo.decision, responsable_cambiado: nuevo.responsableId !== previo.responsableId, escenario_cambiado: nuevo.escenario !== previo.escenario, proxima_revision_cambiada: nuevo.proximaRevision !== previo.proximaRevision } });
+      // Cambiar la decisión o el responsable del riesgo invalida la aprobación del plan: queda el rastro, en la misma transacción.
+      const acciones = await c.acciones.listarDeRiesgo(previo.id);
+      await registrarDevolucionDelPlan(c, this.hash, { riesgo: previo, acciones }, { riesgo: nuevo, acciones }, usuarioId);
       return aDtoRiesgo(nuevo);
     });
   }

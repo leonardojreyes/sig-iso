@@ -10,6 +10,9 @@ import { ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, 
 import { CambiarRiesgoUseCase, CrearRiesgoUseCase, RetirarRiesgoUseCase } from '../application/riesgos.use-cases.js';
 import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { crearUnidadDeTrabajoCertificacion } from './unidad-de-trabajo-certificacion.js';
+import { createHash } from 'node:crypto';
+
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
 
 // Con PostgreSQL real: historial de evaluaciones de riesgos (ADR 038, migración 0028): el análisis vigente del riesgo coincide con la última
 // evaluación, escenario y próxima revisión se guardan, el hecho `evaluacion.migrada` se deja una sola vez y la empresa B no ve ni toca lo de A.
@@ -36,7 +39,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
   const casos = (u: Unidad = unidad()) => {
     return {
       crear: new CrearRiesgoUseCase(u, permitir, reloj, nuevoId),
-      cambiar: new CambiarRiesgoUseCase(u, permitir, reloj),
+      cambiar: new CambiarRiesgoUseCase(u, permitir, reloj, sha256),
       revaluar: new RevaluarRiesgoUseCase(u, permitir, reloj, nuevoId),
       revisar: new RevisarRiesgoUseCase(u, permitir, reloj, nuevoId),
       listar: new ListarEvaluacionesRiesgoUseCase(u, permitir),

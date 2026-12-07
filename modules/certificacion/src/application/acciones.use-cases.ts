@@ -1,12 +1,13 @@
 import { AccionTratamiento, codigoDeAccion, ESTADOS_ACCION, type EstadoAccion, type TipoAccion, type Verificacion } from '../domain/accion-tratamiento.js';
 import { ErrorCertificacion } from '../domain/errores.js';
 import { fechaValida, hoyEnEcuador } from '../domain/fechas.js';
-import { estadoDelPlan, type FuncionHuella } from '../domain/plan.js';
+import type { FuncionHuella } from '../domain/plan.js';
 import type { Riesgo } from '../domain/riesgo.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
 import { exigirPermiso, identificar, validarUuid } from './comunes.js';
 import type { NuevoId } from './controles.use-cases.js';
 import type { ContextoCertificacion, Reloj } from './contexto.js';
+import { registrarDevolucionDelPlan } from './devolucion-plan.js';
 import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
 import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
 
@@ -91,33 +92,6 @@ const exigirControlVigente = async (c: ContextoCertificacion, controlId: string)
   if (!control || control.estado !== 'vigente') throw new ParametroInvalidoError('controlId');
 };
 
-/**
- * Si el plan estaba aprobado y los cambios de las acciones lo dejan distinto del aprobado, deja el hecho `plan.devuelto_a_borrador`.
- * El estado del plan no se guarda: se deriva, y este hecho es el rastro de que dejó de valer (actor = quien cambió).
- */
-const registrarDevolucionDelPlan = async (
-  c: ContextoCertificacion,
-  hash: FuncionHuella,
-  riesgo: Riesgo,
-  antes: readonly AccionTratamiento[],
-  despues: readonly AccionTratamiento[],
-  usuarioId: string,
-): Promise<void> => {
-  const aprobaciones = await c.planes.listarDeRiesgo(riesgo.id);
-  if (aprobaciones.length === 0) return;
-  const previo = estadoDelPlan(riesgo, antes, aprobaciones, hash);
-  const nuevo = estadoDelPlan(riesgo, despues, aprobaciones, hash);
-  if (previo.estado !== 'aprobado' || nuevo.estado !== 'borrador') return;
-  await c.bitacora.registrar({
-    empresaId: riesgo.empresaId,
-    actor: { tipo: 'usuario', usuarioId },
-    accion: 'plan.devuelto_a_borrador',
-    resultado: 'ok',
-    objeto: `plan:${riesgo.codigo}`,
-    despues: { cambio: 'acciones' },
-  });
-};
-
 /** Las acciones del riesgo tal como quedan al reemplazar (o agregar) una. */
 const conAccion = (acciones: readonly AccionTratamiento[], nueva: AccionTratamiento): AccionTratamiento[] =>
   acciones.some((a) => a.id === nueva.id) ? acciones.map((a) => (a.id === nueva.id ? nueva : a)) : [...acciones, nueva];
@@ -183,7 +157,7 @@ export class CrearAccionUseCase {
         const accion = armar(await c.acciones.siguienteNumero(riesgoId));
         if (!(await c.acciones.crear(accion, usuarioId, ahora))) continue;
         await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'accion.creada', resultado: 'ok', objeto: objetoDeAccion(riesgo.codigo, accion.numero) });
-        await registrarDevolucionDelPlan(c, this.hash, riesgo, previas, conAccion(previas, accion), usuarioId);
+        await registrarDevolucionDelPlan(c, this.hash, { riesgo, acciones: previas }, { riesgo, acciones: conAccion(previas, accion) }, usuarioId);
         return aDtoAccion(accion, riesgo.codigo, hoyEnEcuador(ahora));
       }
       throw new ConflictoError('codigo_repetido');
@@ -240,7 +214,7 @@ export class CambiarAccionUseCase {
       const antes = await c.acciones.listarDeRiesgo(previo.riesgoId);
       if (!(await c.acciones.actualizar(nueva, usuarioId, ahora, previo.version))) throw new ConflictoDeVersionError();
       await c.bitacora.registrar({ empresaId, actor: { tipo: 'usuario', usuarioId }, accion: 'accion.cambiada', resultado: 'ok', objeto: objetoDeAccion(riesgo.codigo, nueva.numero) });
-      await registrarDevolucionDelPlan(c, this.hash, riesgo, antes, conAccion(antes, nueva), usuarioId);
+      await registrarDevolucionDelPlan(c, this.hash, { riesgo, acciones: antes }, { riesgo, acciones: conAccion(antes, nueva) }, usuarioId);
       return aDtoAccion(nueva, riesgo.codigo, hoyEnEcuador(ahora));
     });
   }
@@ -316,7 +290,7 @@ export class CambiarEstadoAccionUseCase {
         objeto: objetoDeAccion(riesgo.codigo, nueva.numero),
         despues: { estado: nueva.estado },
       });
-      await registrarDevolucionDelPlan(c, this.hash, riesgo, antes, conAccion(antes, nueva), usuarioId);
+      await registrarDevolucionDelPlan(c, this.hash, { riesgo, acciones: antes }, { riesgo, acciones: conAccion(antes, nueva) }, usuarioId);
       const avisos: AvisoAccion[] = [];
       if (nueva.estado === 'hecha' && previo.estado !== 'hecha' && nueva.controlId !== null && !(await controlImplementado(c, nueva.controlId))) avisos.push('control_no_implementado');
       return { accion: aDtoAccion(nueva, riesgo.codigo, hoy), avisos };
