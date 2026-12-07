@@ -1,7 +1,10 @@
 // Fakes en memoria de la gestión de riesgos completa (ADR 038). Igual que `fakes.ts`: separan por empresa y revierten si la acción falla,
 // pero NO emulan las claves foráneas ni la RLS: eso lo demuestran las pruebas con PostgreSQL real.
 import type { EmpresaId } from '@sig/tenancy';
+import type { AccionTratamiento } from '../../domain/accion-tratamiento.js';
 import type { Activo } from '../../domain/activo.js';
+import type { AprobacionPlan } from '../../domain/plan.js';
+import type { AccionTratamientoRepositoryPort, PlanAprobacionRepositoryPort } from '../acciones.port.js';
 import type { EvaluacionRiesgo } from '../../domain/evaluacion-riesgo.js';
 import type { EvaluacionRiesgoRepositoryPort } from '../evaluaciones-riesgo.port.js';
 import type { CriteriosRepositoryPort, FilaCriterios } from '../criterios.port.js';
@@ -16,18 +19,24 @@ export class EstadoRiesgosFalso {
   criterios = new Map<string, FilaCriterios>();
   /** `id` → evaluación de riesgo (cada una lleva su empresa). */
   evaluacionesRiesgo = new Map<string, EvaluacionRiesgo>();
+  /** `id` → acción de tratamiento (cada una lleva su empresa). */
+  acciones = new Map<string, AccionTratamiento>();
+  /** `id` → aprobación del plan (cada una lleva su empresa). */
+  aprobaciones = new Map<string, AprobacionPlan>();
   /** Si se pone, la próxima escritura de activo devuelve «falso» (otra persona escribió en medio). */
   carrera = false;
 
   copiar(): EstadoRiesgosFalso['__copia'] {
-    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo) };
+    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo), ac: new Map(this.acciones), ap: new Map(this.aprobaciones) };
   }
-  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo> };
+  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo>; ac: Map<string, AccionTratamiento>; ap: Map<string, AprobacionPlan> };
   restaurar(c: EstadoRiesgosFalso['__copia']): void {
     this.activos = c.a;
     this.ligasActivo = c.la;
     this.criterios = c.cr;
     this.evaluacionesRiesgo = c.er;
+    this.acciones = c.ac;
+    this.aprobaciones = c.ap;
   }
 }
 
@@ -41,7 +50,7 @@ export const crearRepositoriosRiesgosFalsos = (
   estado: EstadoRiesgosFalso,
   empresaId: EmpresaId,
   ayudas: AyudasEvaluacionFalsas,
-): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort; evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort } => {
+): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort; evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort; acciones: AccionTratamientoRepositoryPort; planes: PlanAprobacionRepositoryPort } => {
   const propios = (): Activo[] => [...estado.activos.values()].filter((a) => a.empresaId === empresaId);
   const activos: ActivoRepositoryPort = {
     listar: async () => propios().sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true })),
@@ -104,5 +113,28 @@ export const crearRepositoriosRiesgosFalsos = (
         .sort((a, b) => a.riesgoCodigo.localeCompare(b.riesgoCodigo, 'es', { numeric: true }) || a.numero - b.numero);
     },
   };
-  return { activos, ligasActivo, criterios, evaluacionesRiesgo };
+  const propiasAc = (): AccionTratamiento[] =>
+    [...estado.acciones.values()].filter((a) => a.empresaId === empresaId).sort((a, b) => a.riesgoId.localeCompare(b.riesgoId) || a.numero - b.numero);
+  const acciones: AccionTratamientoRepositoryPort = {
+    listar: async () => propiasAc(),
+    listarDeRiesgo: async (riesgoId) => propiasAc().filter((a) => a.riesgoId === riesgoId),
+    obtener: async (id) => propiasAc().find((a) => a.id === id) ?? null,
+    siguienteNumero: async (riesgoId) => Math.max(0, ...propiasAc().filter((a) => a.riesgoId === riesgoId).map((a) => a.numero)) + 1,
+    crear: async (a) => {
+      if (estado.carrera || propiasAc().some((x) => x.riesgoId === a.riesgoId && x.numero === a.numero)) return false;
+      estado.acciones.set(a.id, a);
+      return true;
+    },
+    actualizar: async (a, _u, _t, esperada) => {
+      const actual = propiasAc().find((x) => x.id === a.id);
+      if (estado.carrera || !actual || actual.version !== esperada) return false;
+      estado.acciones.set(a.id, a);
+      return true;
+    },
+  };
+  const planes: PlanAprobacionRepositoryPort = {
+    listarDeRiesgo: async (riesgoId) =>
+      [...estado.aprobaciones.values()].filter((p) => p.empresaId === empresaId && p.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero),
+  };
+  return { activos, ligasActivo, criterios, evaluacionesRiesgo, acciones, planes };
 };

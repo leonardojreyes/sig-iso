@@ -4,8 +4,8 @@
 
 ## Resumen (2026-12-04)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 20 de 39 hechas** (hito A integrado en `main`, PR #35; fase 4 de 7 en curso). Rama `feature/gestion-riesgos-hito-b`. Migraciones usadas: `0026` (activos), `0027` (criterios), `0028` (evaluaciones) y `0029` (acciones y aprobación del plan).
-- **Siguiente:** tarea 21 de 39 (fase 4 de 7: plan de tratamiento): casos de uso de las acciones y permiso por objeto. Después el resto del hito B (hasta la 30) y el C (31 a 39). Al actualizar una base con riesgos: `pnpm db:migrate` y `pnpm riesgos:registrar-migradas` (guía de ejecución).
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 21 de 39 hechas** (hito A integrado en `main`, PR #35; fase 4 de 7 en curso). Rama `feature/gestion-riesgos-hito-b`. Migraciones usadas: `0026` (activos), `0027` (criterios), `0028` (evaluaciones) y `0029` (acciones y aprobación del plan).
+- **Siguiente:** tarea 22 de 39 (fase 4 de 7: plan de tratamiento): casos de uso del plan (aprobar con constancia, devolver a borrador por decisión o responsable del riesgo). Después el resto del hito B (hasta la 30) y el C (31 a 39). Al actualizar una base con riesgos: `pnpm db:migrate` y `pnpm riesgos:registrar-migradas` (guía de ejecución).
 - **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29) Auditoría interna (#31) y el hito A de Gestión de riesgos completa (#35). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Pendiente del responsable:** decidir qué hacer con los PR #13, #14, #16, #17 y #25 (0.7, 0.8 y 0.9, fuera del MVP) y cerrar el #24 (ya entró en `main`); decisiones de producto de los «Límites conocidos» de los ADR 039 y 040.

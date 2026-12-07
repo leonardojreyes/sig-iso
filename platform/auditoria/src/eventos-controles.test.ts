@@ -129,6 +129,41 @@ describe("el objeto de un riesgo", () => {
   });
 });
 
+describe("el objeto de una acción de tratamiento y de su plan (ADR 038) solo es su código, nunca texto de la empresa", () => {
+  it.each([
+    ["accion.creada", "accion_tratamiento:R-001.T1"],
+    ["accion.cambiada", "accion_tratamiento:R-012.T25"],
+    ["accion.estado_cambiado", "accion_tratamiento:R-1000.T3"],
+    ["accion.verificada", "accion_tratamiento:R-001.T1"],
+    ["plan.devuelto_a_borrador", "plan:R-001"],
+  ] as const)("%s acepta su identificador (%s)", (accion, objeto) => {
+    expect(() => validarEvento({ ...ejemplos[accion], objeto })).not.toThrow();
+  });
+
+  it.each([
+    ["accion.creada", "accion_tratamiento:Activar el doble factor"],
+    ["accion.creada", "accion_tratamiento:R-001"],
+    ["accion.cambiada", "accion_tratamiento:R-001.T"],
+    ["accion.estado_cambiado", "accion_tratamiento:A-001.T1"],
+    ["accion.verificada", "accion_tratamiento:R-001.T1.x"],
+    ["plan.devuelto_a_borrador", "plan:R-001.T1"],
+    ["plan.devuelto_a_borrador", "plan:Plan del riesgo"],
+  ] as const)("%s rechaza %s", (accion, objeto) => {
+    expect(() => validarEvento({ ...ejemplos[accion], objeto })).toThrow();
+  });
+
+  it("el estado y la causa son listas cerradas; no hay notas, descripciones ni personas", () => {
+    expect(() => validarEvento({ ...ejemplos["accion.estado_cambiado"], despues: { estado: "vencida" } } as never)).toThrow();
+    for (const estado of ["pendiente", "en_curso", "hecha", "cancelada"])
+      expect(() => validarEvento({ ...ejemplos["accion.estado_cambiado"], despues: { estado } } as never), estado).not.toThrow();
+    expect(() => validarEvento({ ...ejemplos["plan.devuelto_a_borrador"], despues: { cambio: "porque sí" } } as never)).toThrow();
+    for (const cambio of ["acciones", "decision", "responsable"])
+      expect(() => validarEvento({ ...ejemplos["plan.devuelto_a_borrador"], despues: { cambio } } as never), cambio).not.toThrow();
+    for (const clave of ["nota", "descripcion", "responsable_id", "fecha_real"])
+      expect(() => validarEvento({ ...ejemplos["accion.cambiada"], despues: { [clave]: "x" } } as never), clave).toThrow();
+  });
+});
+
 describe("el objeto de un activo (ADR 038) solo es su código o la liga con un riesgo, nunca texto de la empresa", () => {
   it.each([
     ["activo.creado", "activo:A-001"],

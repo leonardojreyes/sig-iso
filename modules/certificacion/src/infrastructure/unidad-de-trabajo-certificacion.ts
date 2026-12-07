@@ -2,6 +2,7 @@ import { Bitacora, BitacoraKysely } from '@sig/auditoria';
 import { UnidadDeTrabajoKysely } from '@sig/db';
 import type { Kysely } from 'kysely';
 import type { ContextoCertificacion } from '../application/contexto.js';
+import { AccionTratamientoKysely, PlanAprobacionKysely } from './accion-tratamiento-kysely.adapter.js';
 import { ActivoKysely, RiesgoActivoKysely } from './activo-kysely.adapter.js';
 import { AlcanceKysely } from './alcance-kysely.adapter.js';
 import { AuditoriaKysely, AyudasKysely, HallazgoKysely, InformeKysely, ItemKysely, ProcesoKysely, ProgramaKysely, RelacionKysely } from './auditoria-kysely.adapter.js';
@@ -38,6 +39,8 @@ export const crearUnidadDeTrabajoCertificacion = (db: Kysely<unknown>): UnidadDe
     ligasActivo: new RiesgoActivoKysely(trx, empresaId),
     criterios: new CriteriosKysely(trx, empresaId),
     evaluacionesRiesgo: new EvaluacionRiesgoKysely(trx, empresaId),
+    acciones: new AccionTratamientoKysely(trx, empresaId),
+    planes: new PlanAprobacionKysely(trx, empresaId),
     documentos: new DocumentoKysely(trx, empresaId),
     versionesDocumento: new VersionDocumentoKysely(trx, empresaId),
     destinatarios: new DestinatarioKysely(trx, empresaId),
