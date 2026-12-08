@@ -5253,6 +5253,157 @@ paths:
           $ref: '#/components/responses/LimiteExcedido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/residual:
+    post:
+      operationId: registrarResidual
+      summary: Escribe el riesgo residual esperado de un riesgo
+      description: |
+        Probabilidad e impacto después de los controles, dentro de la escala del análisis vigente (no puede superarlo). Solo para riesgos con residual propio (mitigar o transferir). Un riesgo retenido, evitado o retirado responde 409. La nota es texto de la empresa, sin datos personales. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidualEntrada'
+      responses:
+        '201':
+          description: El residual registrado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidualRegistrado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/aceptacion:
+    get:
+      operationId: obtenerAceptacion
+      summary: Estado de la aceptación del residual de un riesgo
+      description: |
+        El estado se calcula hoy con las reglas vigentes (análisis, residual, decisión, responsable, nivel de aceptación de la empresa). Orden de evaluación: 401, 403, 400, 404.
+      tags: [riesgos]
+      x-permiso: riesgos.ver
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: El estado de aceptación.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionEstado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: registrarAceptacion
+      summary: Acepta el residual de un riesgo
+      description: |
+        Lo registra quien tiene el permiso de aceptar, con la constancia de la aceptación y su justificación. Exige responsable, criterios de la empresa y residual escrito. Un residual por encima del nivel de aceptación exige una aceptación excepcional con quien autoriza y un vencimiento futuro. Responde 409 si ya hay una aceptación vigente, si el riesgo no requiere aceptación o si falta algún dato. Avisos (no bloquean): residual esperado, plan sin aprobar y coincidencia de roles. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.aceptar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AceptacionEntrada'
+      responses:
+        '201':
+          description: La aceptación registrada y el estado resultante.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionRegistrada'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/evitar:
+    post:
+      operationId: confirmarEvitar
+      summary: Confirma que un riesgo se evita eliminando la actividad
+      description: |
+        Solo con una acción de eliminación de la actividad ya hecha, del propio riesgo. Responde 409 si la acción no está hecha, si la decisión del riesgo no es «evitar» o si ya se confirmó. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvitarEntrada'
+      responses:
+        '201':
+          description: La confirmación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvitarConfirmado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
   securitySchemes:
     bearerAuth:
@@ -10726,6 +10877,88 @@ components:
         versionEsperada: {type: integer, minimum: 1}
         fecha: {type: string, format: date, maxLength: 10}
         nota: {type: string, minLength: 1, maxLength: 500}
+    ResidualEntrada:
+      type: object
+      required: [probabilidad, impacto]
+      additionalProperties: false
+      properties:
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        nota: {type: [string, 'null'], maxLength: 1000}
+    ResidualRegistrado:
+      type: object
+      required: [id, numero, probabilidad, impacto, nivel, puntaje]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        puntaje: {type: integer, minimum: 1, maximum: 25}
+    EstadoAceptacion:
+      type: string
+      enum: [sin_evaluar, sin_aceptar, vigente, vencida_por_cambios, excepcional, no_requiere]
+    AvisoAceptacion:
+      type: string
+      enum: [residual_esperado, plan_sin_aprobar, roles_coincidentes]
+    AceptacionEntrada:
+      type: object
+      required: [constancia, nota]
+      additionalProperties: false
+      properties:
+        constancia:
+          $ref: '#/components/schemas/ConstanciaPlan'
+        nota: {type: string, minLength: 1, maxLength: 1000, description: 'Justificación de la aceptación; texto de la empresa.'}
+        excepcional:
+          type: [object, 'null']
+          description: Obligatoria solo si el residual supera el nivel de aceptación.
+          required: [autorizaId, vencimiento]
+          additionalProperties: false
+          properties:
+            autorizaId: {type: string, format: uuid, maxLength: 36}
+            vencimiento: {type: string, format: date, maxLength: 10, description: 'Futuro; después de esta fecha la excepción deja de valer.'}
+    AceptacionRegistrada:
+      type: object
+      required: [id, numero, nivelResidual, nivelAceptacion, excepcional, estado, avisos]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
+        nivelResidual:
+          $ref: '#/components/schemas/NivelRiesgo'
+        nivelAceptacion:
+          $ref: '#/components/schemas/NivelRiesgo'
+        excepcional: {type: boolean}
+        estado:
+          $ref: '#/components/schemas/EstadoAceptacion'
+        avisos:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AvisoAceptacion'
+    AceptacionEstado:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoAceptacion'
+    EvitarEntrada:
+      type: object
+      required: [accionId, nota]
+      additionalProperties: false
+      properties:
+        accionId: {type: string, format: uuid, maxLength: 36, description: 'Acción de eliminación de la actividad, ya hecha, de este riesgo.'}
+        nota: {type: string, minLength: 1, maxLength: 1000}
+    EvitarConfirmado:
+      type: object
+      required: [id, numero]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
     ConstanciaPlan:
       type: object
       description: Cómo se constató la conformidad del responsable del riesgo con el plan.

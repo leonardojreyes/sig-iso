@@ -2474,6 +2474,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/riesgos/{id}/residual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escribe el riesgo residual esperado de un riesgo
+         * @description Probabilidad e impacto después de los controles, dentro de la escala del análisis vigente (no puede superarlo). Solo para riesgos con residual propio (mitigar o transferir). Un riesgo retenido, evitado o retirado responde 409. La nota es texto de la empresa, sin datos personales. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["registrarResidual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/aceptacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de la aceptación del residual de un riesgo
+         * @description El estado se calcula hoy con las reglas vigentes (análisis, residual, decisión, responsable, nivel de aceptación de la empresa). Orden de evaluación: 401, 403, 400, 404.
+         */
+        get: operations["obtenerAceptacion"];
+        put?: never;
+        /**
+         * Acepta el residual de un riesgo
+         * @description Lo registra quien tiene el permiso de aceptar, con la constancia de la aceptación y su justificación. Exige responsable, criterios de la empresa y residual escrito. Un residual por encima del nivel de aceptación exige una aceptación excepcional con quien autoriza y un vencimiento futuro. Responde 409 si ya hay una aceptación vigente, si el riesgo no requiere aceptación o si falta algún dato. Avisos (no bloquean): residual esperado, plan sin aprobar y coincidencia de roles. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["registrarAceptacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/riesgos/{id}/evitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma que un riesgo se evita eliminando la actividad
+         * @description Solo con una acción de eliminación de la actividad ya hecha, del propio riesgo. Responde 409 si la acción no está hecha, si la decisión del riesgo no es «evitar» o si ya se confirmó. Orden de evaluación: 401, 403, 400, 404, 409.
+         */
+        post: operations["confirmarEvitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4512,6 +4576,65 @@ export interface components {
             /** Format: date */
             fecha: string;
             nota: string;
+        };
+        ResidualEntrada: {
+            probabilidad: number;
+            impacto: number;
+            nota?: string | null;
+        };
+        ResidualRegistrado: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
+            probabilidad: number;
+            impacto: number;
+            nivel: components["schemas"]["NivelRiesgo"];
+            puntaje: number;
+        };
+        /** @enum {string} */
+        EstadoAceptacion: "sin_evaluar" | "sin_aceptar" | "vigente" | "vencida_por_cambios" | "excepcional" | "no_requiere";
+        /** @enum {string} */
+        AvisoAceptacion: "residual_esperado" | "plan_sin_aprobar" | "roles_coincidentes";
+        AceptacionEntrada: {
+            constancia: components["schemas"]["ConstanciaPlan"];
+            /** @description Justificación de la aceptación; texto de la empresa. */
+            nota: string;
+            /** @description Obligatoria solo si el residual supera el nivel de aceptación. */
+            excepcional?: {
+                /** Format: uuid */
+                autorizaId: string;
+                /**
+                 * Format: date
+                 * @description Futuro; después de esta fecha la excepción deja de valer.
+                 */
+                vencimiento: string;
+            } | null;
+        };
+        AceptacionRegistrada: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
+            nivelResidual: components["schemas"]["NivelRiesgo"];
+            nivelAceptacion: components["schemas"]["NivelRiesgo"];
+            excepcional: boolean;
+            estado: components["schemas"]["EstadoAceptacion"];
+            avisos: components["schemas"]["AvisoAceptacion"][];
+        };
+        AceptacionEstado: {
+            estado: components["schemas"]["EstadoAceptacion"];
+        };
+        EvitarEntrada: {
+            /**
+             * Format: uuid
+             * @description Acción de eliminación de la actividad, ya hecha, de este riesgo.
+             */
+            accionId: string;
+            nota: string;
+        };
+        EvitarConfirmado: {
+            /** Format: uuid */
+            id: string;
+            numero: number;
         };
         /** @description Cómo se constató la conformidad del responsable del riesgo con el plan. */
         ConstanciaPlan: {
@@ -9208,6 +9331,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Plan"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    registrarResidual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResidualEntrada"];
+            };
+        };
+        responses: {
+            /** @description El residual registrado. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResidualRegistrado"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    obtenerAceptacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El estado de aceptación. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AceptacionEstado"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    registrarAceptacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceptacionEntrada"];
+            };
+        };
+        responses: {
+            /** @description La aceptación registrada y el estado resultante. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AceptacionRegistrada"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    confirmarEvitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador del recurso (UUID en forma canónica; sin llaves ni guiones omitidos). */
+                id: components["parameters"]["IdRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvitarEntrada"];
+            };
+        };
+        responses: {
+            /** @description La confirmación registrada. */
+            201: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvitarConfirmado"];
                 };
             };
             400: components["responses"]["ParametrosInvalidos"];

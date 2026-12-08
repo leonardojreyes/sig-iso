@@ -134,6 +134,11 @@ const GESTION_RIESGOS_ADR038: readonly (readonly [string, string, string[], bool
   ['POST /acciones/{id}/verificacion', 'riesgos.gestionar', ['path:id'], true, true],
   ['GET /riesgos/{id}/plan', 'riesgos.ver', ['path:id'], false, true],
   ['POST /riesgos/{id}/plan/aprobacion', 'riesgos.aceptar', ['path:id'], true, true],
+  // Residual, aceptación y «evitar» confirmado (ADR 038)
+  ['POST /riesgos/{id}/residual', 'riesgos.gestionar', ['path:id'], true, true],
+  ['GET /riesgos/{id}/aceptacion', 'riesgos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/aceptacion', 'riesgos.aceptar', ['path:id'], true, true],
+  ['POST /riesgos/{id}/evitar', 'riesgos.gestionar', ['path:id'], true, true],
 ];
 const OPS_GESTION_RIESGOS = GESTION_RIESGOS_ADR038.map((x) => x[0]);
 

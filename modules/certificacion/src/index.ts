@@ -28,6 +28,7 @@ export { EvidenciaKysely } from './infrastructure/evidencia-kysely.adapter.js';
 export { MapeoKysely } from './infrastructure/mapeo-kysely.adapter.js';
 export { EvaluacionKysely } from './infrastructure/evaluacion-kysely.adapter.js';
 export { crearUnidadDeTrabajoCertificacion } from './infrastructure/unidad-de-trabajo-certificacion.js';
+export { EvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export type { EstadoRevisionRiesgo, MotivoRevaluacion, TipoEvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export { aDtoEvaluacionRiesgo, ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, TOPE_EVALUACIONES, type EvaluacionRiesgoDto, type RiesgoEvaluadoDto } from './application/evaluaciones-riesgo.use-cases.js';
 export { CambiarRiesgoUseCase, CrearRiesgoUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, RetirarRiesgoUseCase, TOPE_RIESGOS, aDtoRiesgo, type CambiosRiesgoEntrada, type ControlDeRiesgoDto, type DatosRiesgoEntrada, type RiesgoDetalleDto, type RevisionDeRiesgoDto, type RiesgoDto, type RiesgoListadoDto, type TratamientoPrevistoDto } from './application/riesgos.use-cases.js';
@@ -71,3 +72,5 @@ export { CLASIFICACIONES_ACTIVO, TIPOS_ACTIVO, type ClasificacionActivo, type Ti
 export { CRITERIOS_POR_OMISION, DESCRIPCION_CRITERIO_MAX, NIVELES_ACEPTACION, calcularMatriz, type CeldaMatriz, type CriteriosVigentes, type DescripcionesEscala, type NivelAceptacion } from './domain/criterios.js';
 export { GuardarCriteriosUseCase, ObtenerCriteriosUseCase, type CriteriosDto } from './application/criterios.use-cases.js';
 export type { CriteriosRepositoryPort, DatosCriterios, FilaCriterios } from './application/criterios.port.js';
+export { ConfirmarEvitarUseCase, ObtenerAceptacionUseCase, RegistrarAceptacionUseCase, RegistrarResidualUseCase, type AceptacionDto, type AvisoAceptacion, type EstadoAceptacionDto, type ResidualDto } from './application/aceptacion.use-cases.js';
+export type { EstadoAceptacion } from './domain/aceptacion.js';

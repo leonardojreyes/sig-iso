@@ -10,6 +10,7 @@ import { AdoptarLibreriaUseCase, CargarLibreriaUseCase, crearUnidadDeTrabajoCarg
 import { crearCasosAuditoria } from './certificacion/auditoria.casos.js';
 import { crearCasosCriterios } from './certificacion/criterios.casos.js';
 import { crearCasosAcciones } from './certificacion/acciones.casos.js';
+import { crearCasosAceptacion } from './certificacion/aceptacion.casos.js';
 import { crearCasosActivos } from './certificacion/activos.casos.js';
 import { crearCasosDocumentales } from './certificacion/documentos.casos.js';
 import type { OpcionesAutenticacion } from './autenticacion/autenticacion.module.js';
@@ -166,6 +167,7 @@ export const componerDesdeEntorno = (env: Entorno, dependencias: { readonly auto
       documentos: crearCasosDocumentales(unidadCertificacion, autorizacion, catalogo, almacen, reloj, () => randomUUID()),
       activos: crearCasosActivos(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
       acciones: crearCasosAcciones(unidadCertificacion, autorizacion, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
+      aceptacion: crearCasosAceptacion(unidadCertificacion, autorizacion, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
       criterios: crearCasosCriterios(unidadCertificacion, autorizacion, reloj),
       auditoria: crearCasosAuditoria(unidadCertificacion, autorizacion, catalogo, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex'), new GeneradorDocumentoDocx()),
     },

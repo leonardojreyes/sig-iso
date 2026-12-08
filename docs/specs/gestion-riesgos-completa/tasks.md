@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 28** (la 24 con axe en navegador real pendiente de la verificación final) (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 29** (la 24 con axe en navegador real pendiente de la verificación final) (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
@@ -65,7 +65,7 @@
 | 26  | ✅ Dominio puro: residual (tope ≤ análisis vigente, «por revisar» al revaluar), reglas de «retener», «transferir» (siempre residual) y «evitar» (solo con acción hecha), `estadoDeAceptacion` (sin evaluar, sin aceptar, vigente, vencida por cambios, excepcional, no requiere) con análisis, residual, decisión, responsable y `nivel_aceptacion` + pruebas (≥ 80 %) ‖ | 18        |
 | 27  | ✅ Casos de uso de residual y aceptación: `RegistrarResidualUseCase`, `RegistrarAceptacionUseCase` (permiso `riesgos.aceptar`; sin criterios, responsable o residual no se acepta; excepcional con autoridad y vencimiento; avisos de residual esperado, plan sin aprobar y roles coincidentes) y `ConfirmarEvitarUseCase`; bitácora `residual.registrado`, `riesgo.aceptado`, `evitar.confirmado`; puerto `AceptacionRepositoryPort` y adaptador Kysely; 24 pruebas de casos de uso. | 2, 25, 26 |
 | 28  | ✅ Adaptador `AceptacionKysely` y pruebas de integración contra PostgreSQL (10): aislamiento entre empresas, rollback si falla la bitácora, residual y aceptación con hechos en la bitácora, invalidación al cambiar responsable, decisión, análisis o nivel de aceptación, y no al cambiar solo una descripción; concurrencia (una sola aceptación); «evitar» confirmado. | 27        |
-| 29  | Contrato y API: `/riesgos/{id}/residual` y `/aceptacion`; guarda de privacidad (constancias con `maxLength`); tipos; 403 al colaborador; conformidad                                                                                                                                                                                                                  | 28        |
+| 29  | ✅ Contrato y API: `POST /riesgos/{id}/residual` (`riesgos.gestionar`), `GET` y `POST /riesgos/{id}/aceptacion` (lectura con `riesgos.ver`; registro con `riesgos.aceptar`), `POST /riesgos/{id}/evitar` (`riesgos.gestionar`); esquemas con `maxLength` y constancia y nota acotadas; tipos regenerados; 403 al colaborador en las escrituras; empresa desde el token; conformidad OpenAPI en verde; 11 pruebas de API (401, 403, 400, 404 cruzado, 409, excepcional y empresa del cuerpo ignorada). | 28        |
 | 30  | Web: residual y aceptación en el detalle y la lista (nivel inicial y residual, estado en palabras, «excepcional» visible); el colaborador solo ve; textos es-EC; axe. **Pasada breve de `arquitecto`** y **cierre del hito B:** PR                                                                                                                                    | 24, 29    |
 
 ## Fase 6 — Declaración, Word y resumen (hito C)

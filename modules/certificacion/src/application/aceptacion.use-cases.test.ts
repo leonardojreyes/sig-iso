@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AccionTratamiento } from '../domain/accion-tratamiento.js';
 import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { Riesgo } from '../domain/riesgo.js';
-import { ConfirmarEvitarUseCase, RegistrarAceptacionUseCase, RegistrarResidualUseCase } from './aceptacion.use-cases.js';
+import { ConfirmarEvitarUseCase, ObtenerAceptacionUseCase, RegistrarAceptacionUseCase, RegistrarResidualUseCase } from './aceptacion.use-cases.js';
 import { ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
-import { A, ADMIN, COLAB, EstadoFalso, crearAutorizacionFalsa, crearUnidadFalsa } from './prueba/fakes.js';
+import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearUnidadFalsa } from './prueba/fakes.js';
 
 const RESP = '88888888-8888-4888-8888-888888888888';
 const AUTO = '55555555-5555-4555-8555-555555555555';
@@ -276,5 +276,31 @@ describe('ConfirmarEvitarUseCase', () => {
     const r = m.riesgo(1, { decision: 'evitar' });
     const a = m.accion(r.id, { tipo: 'eliminacion_actividad', estado: 'hecha', fechaReal: '2026-12-01', verificacion: null });
     expect(await falla(confirmar(m, r.id, a.id, COLAB))).toBeInstanceOf(SinPermisoError);
+  });
+});
+
+describe('ObtenerAceptacionUseCase', () => {
+  const UB = 'b1b1b1b1-0000-4000-8000-000000000001';
+  it('devuelve el estado de hoy: sin evaluar, y vigente después de aceptar', async () => {
+    const m = montar();
+    const r = m.riesgo(1);
+    const leer = () => new ObtenerAceptacionUseCase(m.unidad, m.aut, m.reloj).ejecutar({ empresaId: A, usuarioId: COLAB, riesgoId: r.id });
+    expect(await leer()).toEqual({ estado: 'sin_evaluar' });
+    await residual(m, r.id, 2, 2);
+    await aceptar(m, r.id);
+    expect(await leer()).toEqual({ estado: 'vigente' });
+  });
+  it('un riesgo de otra empresa, o inexistente, responde no encontrado', async () => {
+    const m = montar();
+    m.estado.conceder(UB, B, 'riesgos.ver');
+    const r = m.riesgo(1);
+    const otra = new ObtenerAceptacionUseCase(m.unidad, m.aut, m.reloj);
+    expect(await falla(otra.ejecutar({ empresaId: B, usuarioId: UB, riesgoId: r.id }))).toBeInstanceOf(EntradaNoEncontradaError);
+    expect(await falla(otra.ejecutar({ empresaId: A, usuarioId: COLAB, riesgoId: 'dddddddd-0000-4000-8000-0000000000ff' }))).toBeInstanceOf(EntradaNoEncontradaError);
+  });
+  it('sin el permiso de ver riesgos no se lee', async () => {
+    const m = montar();
+    const r = m.riesgo(1);
+    expect(await falla(new ObtenerAceptacionUseCase(m.unidad, m.aut, m.reloj).ejecutar({ empresaId: A, usuarioId: '12121212-1212-4121-8121-121212121212', riesgoId: r.id }))).toBeInstanceOf(SinPermisoError);
   });
 });

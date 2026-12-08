@@ -364,3 +364,24 @@ export const estadoDelRiesgo = async (c: ContextoCertificacion, riesgoId: string
     hoy,
   });
 };
+
+export interface EstadoAceptacionDto {
+  readonly estado: EstadoAceptacion;
+}
+
+/** El estado de la aceptación de un riesgo, calculado hoy. Lo puede leer quien ve riesgos. Otra empresa o un riesgo inexistente: 404. */
+export class ObtenerAceptacionUseCase {
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly reloj: Reloj) {}
+
+  async ejecutar(entrada: { empresaId: string; usuarioId: string; riesgoId: string }): Promise<EstadoAceptacionDto> {
+    const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
+    await exigirPermiso(this.autorizacion, usuarioId, 'riesgos.ver', empresaId);
+    const riesgoId = validarUuid(entrada.riesgoId, 'riesgoId');
+    const hoy = hoyEnEcuador(this.reloj());
+    return this.unidad.ejecutar(empresaId, async (c) => {
+      const estado = await estadoDelRiesgo(c, riesgoId, hoy);
+      if (estado === null) throw new EntradaNoEncontradaError();
+      return { estado };
+    });
+  }
+}
