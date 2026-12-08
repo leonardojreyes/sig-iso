@@ -17,12 +17,14 @@ import type {
   MarcoControles,
   VersionDeclaracion,
   VersionDeclaracionConFilas,
+  AceptacionEstado,
 } from '../api/tipos';
 import {
   validarMotivosDeclaracion,
   validarAvisoRetiroRiesgo,
   validarAcciones,
   validarPlan,
+  validarAceptacionEstado,
   validarRiesgoDetalle,
   validarRiesgos,
   validarEvaluacionesRiesgo,
@@ -249,6 +251,15 @@ export const cargarPlan = async (p: Base & { id: string }): Promise<{ readonly t
   const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/plan` });
   if (!r.ok) return fallo(r.motivo);
   const datos = validarPlan(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El estado de la aceptación del residual de un riesgo (la API lo calcula hoy). Otra empresa o un riesgo inexistente: no encontrado. */
+export const cargarAceptacion = async (p: Base & { id: string }): Promise<{ readonly tipo: 'ok'; readonly datos: AceptacionEstado } | Fallo> => {
+  if (!UUID.test(p.id)) return { tipo: 'no_encontrado' };
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/aceptacion` });
+  if (!r.ok) return fallo(r.motivo);
+  const datos = validarAceptacionEstado(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };
 

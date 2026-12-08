@@ -48,6 +48,8 @@ export type AvisoEscritura =
   | 'accion_creada'
   | 'estado_cambiado'
   | 'plan_aprobado'
+  | 'residual_registrado'
+  | 'riesgo_aceptado'
   | 'documento_creado'
   | 'documento_guardado'
   | 'documento_retirado'
@@ -133,6 +135,8 @@ const AVISOS: readonly string[] = [
   'accion_creada',
   'estado_cambiado',
   'plan_aprobado',
+  'residual_registrado',
+  'riesgo_aceptado',
   'documento_creado',
   'documento_guardado',
   'documento_retirado',
@@ -1141,3 +1145,66 @@ export const aprobarPlan = (peticion: Request, entrada: Entrada): Promise<Respon
       return { huella, constancia: { tipo, referencia, fecha } };
     },
   });
+
+const volverAAceptacion = (f: FormData | null): string => {
+  const id = f ? idRiesgo(f) : null;
+  return id ? `riesgos/${id}/aceptacion` : 'riesgos';
+};
+
+const ESCALA_FORMULARIO = /^[1-5]$/;
+
+/** Residual esperado: probabilidad e impacto de 1 a 5 y una nota opcional. Solo quien administra riesgos (la API decide). */
+export const registrarResidual = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverAAceptacion,
+    metodoApi: 'POST',
+    rutaApi: (f) => {
+      const id = idRiesgo(f);
+      return id ? `/riesgos/${id}/residual` : null;
+    },
+    exito: 'residual_registrado',
+    cuerpo: (f) => {
+      const probabilidad = campo(f, 'probabilidad');
+      const impacto = campo(f, 'impacto');
+      const nota = opcional(f, 'nota');
+      if (!probabilidad || !ESCALA_FORMULARIO.test(probabilidad) || !impacto || !ESCALA_FORMULARIO.test(impacto)) return null;
+      if (nota !== null && nota.length > 1000) return null;
+      return { probabilidad: Number(probabilidad), impacto: Number(impacto), ...(nota === null ? {} : { nota }) };
+    },
+  });
+
+/**
+ * Aceptación del residual: constancia obligatoria y justificación. Si el residual supera el nivel de la empresa, quien registra marca
+ * «excepcional» y nombra a quien autoriza y el vencimiento; la API comprueba el resto.
+ */
+export const registrarAceptacion = (peticion: Request, entrada: Entrada): Promise<Response> =>
+  reenviar(peticion, entrada, {
+    pantalla: 'riesgos',
+    volverA: volverAAceptacion,
+    metodoApi: 'POST',
+    rutaApi: (f) => {
+      const id = idRiesgo(f);
+      return id ? `/riesgos/${id}/aceptacion` : null;
+    },
+    exito: 'riesgo_aceptado',
+    cuerpo: (f) => {
+      const tipo = campo(f, 'constanciaTipo');
+      const referencia = campo(f, 'constanciaReferencia')?.trim();
+      const fecha = campo(f, 'constanciaFecha');
+      const nota = campo(f, 'nota')?.trim();
+      if (!tipo || !CONSTANCIA_TIPOS.includes(tipo)) return null;
+      if (!referencia || referencia.length > 200 || !fecha || !FECHA_FORMULARIO.test(fecha)) return null;
+      if (!nota || nota.length > 1000) return null;
+      const excepcional = campo(f, 'excepcional') === 'on';
+      let excepcionalCuerpo: { autorizaId: string; vencimiento: string } | null = null;
+      if (excepcional) {
+        const autorizaId = campo(f, 'autorizaId');
+        const vencimiento = campo(f, 'vencimiento');
+        if (!autorizaId || !UUID.test(autorizaId) || !vencimiento || !FECHA_FORMULARIO.test(vencimiento)) return null;
+        excepcionalCuerpo = { autorizaId: autorizaId.toLowerCase(), vencimiento };
+      }
+      return { constancia: { tipo, referencia, fecha }, nota, excepcional: excepcionalCuerpo };
+    },
+  });
+

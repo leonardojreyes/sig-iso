@@ -522,3 +522,10 @@ export interface Plan {
   readonly aprobacion: AprobacionPlan | null;
   readonly aprobaciones: readonly AprobacionPlan[];
 }
+
+export type EstadoAceptacion = 'sin_evaluar' | 'sin_aceptar' | 'vigente' | 'vencida_por_cambios' | 'excepcional' | 'no_requiere';
+
+/** Estado de la aceptación del residual de un riesgo, calculado hoy por la API (contrato: AceptacionEstado). */
+export interface AceptacionEstado {
+  readonly estado: EstadoAceptacion;
+}

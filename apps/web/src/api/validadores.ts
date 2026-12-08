@@ -45,7 +45,7 @@ import type {
   EvaluacionRiesgo,
 } from './tipos';
 import { UUID } from '../validacion/patrones';
-import type { Personas, PersonaDeLaEmpresa, SolicitudDeAcceso } from './tipos';
+import type { AceptacionEstado, EstadoAceptacion, Personas, PersonaDeLaEmpresa, SolicitudDeAcceso } from './tipos';
 
 const ROLES: readonly string[] = [
   'administrador_sig',
@@ -1183,6 +1183,15 @@ const aprobacionValida = (item: unknown): AprobacionPlan | null => {
     return null;
   if (!enLista(a.decision, DECISIONES_PLAN) || typeof a.mismaPersona !== 'boolean' || !texto(a.creadaEn, 40, FECHA_HORA)) return null;
   return a as unknown as AprobacionPlan;
+};
+
+const ESTADOS_ACEPTACION: readonly string[] = ['sin_evaluar', 'sin_aceptar', 'vigente', 'vencida_por_cambios', 'excepcional', 'no_requiere'];
+
+/** El estado de la aceptación: solo las seis formas del contrato. Cualquier otra cosa no se muestra como válida. */
+export const validarAceptacionEstado = (cuerpo: unknown): AceptacionEstado | null => {
+  const p = objeto(cuerpo);
+  if (!p || !claves(p, ['estado'])) return null;
+  return enLista(p.estado, ESTADOS_ACEPTACION) ? { estado: p.estado as EstadoAceptacion } : null;
 };
 
 export const validarPlan = (cuerpo: unknown): Plan | null => {
