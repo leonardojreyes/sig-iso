@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation
 import type { IdentidadVerificada } from '@sig/autenticacion';
 import { Identidad } from '../autenticacion/identidad.js';
 import { ParametroIdRuta, RespuestasProblema } from '../documentacion.js';
+import type { EntradaAceptacion, EntradaEvitar, EntradaResidual } from '@sig/certificacion';
 import { ACEPTACION, type CasosAceptacion } from './aceptacion.casos.js';
 import { CuerpoAceptacionEntrada, CuerpoEvitarEntrada, CuerpoResidualEntrada } from './cuerpos-aceptacion.dto.js';
 import { ACEPTACION_ESTADO, ACEPTACION_REGISTRADA, EVITAR_CONFIRMADO, RESIDUAL_REGISTRADO } from './esquemas-aceptacion.js';
@@ -17,6 +18,13 @@ const elegir = (cuerpo: unknown, claves: readonly string[]): Cuerpo => {
   for (const k of claves) if (o[k] !== undefined) r[k] = o[k];
   return r;
 };
+
+/**
+ * Forma la entrada del caso de uso con las claves del cuerpo que el contrato permite. Los valores NO se validan aquí: el caso de uso los
+ * valida después del permiso (orden 401 → 403 → 400 → 404 → 409).
+ */
+const entradaDe = <T>(identidad: IdentidadVerificada, riesgoId: string, cuerpo: unknown, claves: readonly string[]): T =>
+  ({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, riesgoId, ...elegir(cuerpo, claves) }) as unknown as T;
 
 /**
  * Residual, aceptación y «evitar» confirmado de cada riesgo (ADR 038). La empresa y la persona salen SOLO del token verificado. El permiso lo
@@ -36,7 +44,7 @@ export class AceptacionController {
   @ApiCreatedResponse({ schema: RESIDUAL_REGISTRADO })
   @RespuestasProblema(400, 401, 403, 404, 409, 429, 500)
   async residual(@Param('id') id: string, @Identidad() identidad: IdentidadVerificada, @Body() cuerpo: unknown) {
-    return this.c.residual.ejecutar({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, riesgoId: id, ...elegir(cuerpo, ['probabilidad', 'impacto', 'nota']) } as never);
+    return this.c.residual.ejecutar(entradaDe<EntradaResidual>(identidad, id, cuerpo, ['probabilidad', 'impacto', 'nota']));
   }
 
   @Get('riesgos/:id/aceptacion')
@@ -56,7 +64,7 @@ export class AceptacionController {
   @ApiCreatedResponse({ schema: ACEPTACION_REGISTRADA })
   @RespuestasProblema(400, 401, 403, 404, 409, 429, 500)
   async aceptar(@Param('id') id: string, @Identidad() identidad: IdentidadVerificada, @Body() cuerpo: unknown) {
-    return this.c.aceptar.ejecutar({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, riesgoId: id, ...elegir(cuerpo, ['constancia', 'nota', 'excepcional']) } as never);
+    return this.c.aceptar.ejecutar(entradaDe<EntradaAceptacion>(identidad, id, cuerpo, ['constancia', 'nota', 'excepcional']));
   }
 
   @Post('riesgos/:id/evitar')
@@ -67,6 +75,6 @@ export class AceptacionController {
   @ApiCreatedResponse({ schema: EVITAR_CONFIRMADO })
   @RespuestasProblema(400, 401, 403, 404, 409, 429, 500)
   async evitar(@Param('id') id: string, @Identidad() identidad: IdentidadVerificada, @Body() cuerpo: unknown) {
-    return this.c.evitar.ejecutar({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, riesgoId: id, ...elegir(cuerpo, ['accionId', 'nota']) } as never);
+    return this.c.evitar.ejecutar(entradaDe<EntradaEvitar>(identidad, id, cuerpo, ['accionId', 'nota']));
   }
 }

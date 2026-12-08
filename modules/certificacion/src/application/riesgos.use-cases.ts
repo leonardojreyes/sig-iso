@@ -1,6 +1,6 @@
 import { ErrorCertificacion } from '../domain/errores.js';
 import type { EstadoAceptacion } from '../domain/aceptacion.js';
-import { estadosDeAceptacionPorRiesgo } from './aceptacion.use-cases.js';
+import { estadosDeAceptacionPorRiesgo } from './estado-aceptacion.js';
 import { EvaluacionRiesgo, estadoDeRevisionRiesgo, proximaRevisionPorOmision, type EstadoRevisionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { hoyEnEcuador } from '../domain/fechas.js';
 import type { FuncionHuella } from '../domain/plan.js';

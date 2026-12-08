@@ -187,7 +187,7 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
     const accion = await casos().crearAccion.ejecutar({ ...yo, riesgoId: r.id, descripcion: 'Eliminar el servicio', tipo: 'eliminacion_actividad', responsableId: UC, fechaObjetivo: '2027-01-31' } as never);
     expect(await estadoDe(r.id)).toBe('sin_evaluar'); // «evitar» sin eliminación hecha aún no tiene residual que aceptar
     await casos().estadoAccion.ejecutar({ ...yo, id: accion.id, versionEsperada: accion.version, estado: 'hecha' } as never);
-    expect(await estadoDe(r.id)).toBe('no_requiere');
+    expect(await estadoDe(r.id)).toBe('sin_aceptar'); // eliminación hecha, pero sin confirmar: no basta para «no requiere»
     await casos().evitar.ejecutar({ ...yo, riesgoId: r.id, accionId: accion.id, nota: 'El servicio se dio de baja' });
     expect(await estadoDe(r.id)).toBe('no_requiere');
     const [f] = await fila(r.id);

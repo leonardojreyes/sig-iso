@@ -141,9 +141,12 @@ export class EvaluacionRiesgo {
    * Residual escrito por una persona tras tratar (H5.1). Necesita un análisis vigente: el tope contra él lo comprueba el caso de uso con
    * `comprobarTopeResidual`. No es un análisis, así que no cambia cuál es la evaluación vigente.
    */
-  static residual(historial: readonly EvaluacionRiesgo[], d: NuevaEvaluacion & { readonly probabilidad: number; readonly impacto: number }): EvaluacionRiesgo {
+  static residual(
+    historial: readonly EvaluacionRiesgo[],
+    d: NuevaEvaluacion & { readonly probabilidad: number; readonly impacto: number; readonly criteriosVersion?: number | null },
+  ): EvaluacionRiesgo {
     const { riesgoId, numero } = siguiente(historial, d.empresaId);
-    return EvaluacionRiesgo.reconstruir({ ...d, riesgoId, numero, tipo: 'residual', motivo: null, criteriosVersion: null });
+    return EvaluacionRiesgo.reconstruir({ ...d, riesgoId, numero, tipo: 'residual', motivo: null, criteriosVersion: d.criteriosVersion ?? null });
   }
 
   /**

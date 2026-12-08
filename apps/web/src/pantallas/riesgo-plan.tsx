@@ -39,7 +39,7 @@ const FilaAccion = ({ accion, nombreResponsable, puedeCambiar, puedeCancelar, ri
         <p className="text-fg">{accion.descripcion}</p>
         <p className="text-sm text-fg-muted">{t.tiposCorto[accion.tipo]}</p>
         <p className="text-sm text-fg-muted">{controlNombre ?? t.sinControl}</p>
-        {accion.verificacion && <p className="text-sm text-fg-muted">{`Verificada el ${accion.verificacion.fecha}`}</p>}
+        {accion.verificacion && <p className="text-sm text-fg-muted">{es.plan.verificadaEl(accion.verificacion.fecha)}</p>}
       </Td>
       <Td>{nombreResponsable}</Td>
       <Td>
@@ -55,7 +55,7 @@ const FilaAccion = ({ accion, nombreResponsable, puedeCambiar, puedeCancelar, ri
       </Td>
       <Td>
         <Badge>{t.estadosAccion[accion.estado]}</Badge>
-        {accion.fechaReal && <p className="text-sm text-fg-muted">{`Hecha el ${accion.fechaReal}`}</p>}
+        {accion.fechaReal && <p className="text-sm text-fg-muted">{es.plan.hechaEl(accion.fechaReal)}</p>}
         {puedeCambiar && accion.estado !== 'cancelada' && (
           <form method="post" action={`/e/${empresaId}/riesgos/cambiar-estado-accion`} className="mt-2 grid gap-2">
             <input type="hidden" name="riesgoId" value={riesgoId} />

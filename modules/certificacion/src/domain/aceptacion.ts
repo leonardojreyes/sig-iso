@@ -78,9 +78,12 @@ export const origenResidual = (decision: DecisionTratamiento, acciones: readonly
   return 'escrito';
 };
 
-/** El análisis vigente: la evaluación no residual con el número más alto. */
+/**
+ * El análisis vigente para la aceptación: el último que cambió probabilidad o impacto. Una revisión sin cambio (`revision`) no cuenta: la
+ * revisión periódica no obliga a reescribir el residual ni a volver a aceptar (ajuste 4 y H3.1).
+ */
 export const analisisVigenteDe = (historial: readonly EvaluacionParaAceptacion[]): EvaluacionParaAceptacion | null =>
-  historial.filter((e) => e.tipo !== 'residual').reduce<EvaluacionParaAceptacion | null>((a, e) => (a === null || e.numero > a.numero ? e : a), null);
+  historial.filter((e) => e.tipo !== 'residual' && e.tipo !== 'revision').reduce<EvaluacionParaAceptacion | null>((a, e) => (a === null || e.numero > a.numero ? e : a), null);
 
 /** El último residual escrito (el de número más alto), o nulo si no hay ninguno. */
 export const ultimoResidual = (historial: readonly EvaluacionParaAceptacion[]): EvaluacionParaAceptacion | null =>
@@ -113,7 +116,8 @@ export interface EntradaEstadoAceptacion {
 /** Estado de la aceptación de un riesgo: lo que la persona ve y lo que la Declaración usa. Es puro: depende solo de sus parámetros. */
 export const estadoDeAceptacion = (e: EntradaEstadoAceptacion): EstadoAceptacion => {
   const origen = origenResidual(e.decision, e.acciones);
-  if (origen === 'no_aplica') return 'no_requiere';
+  // «No requiere» solo con la confirmación de «evitar» registrada (H5.2): sin ella, la acción de eliminación hecha no basta.
+  if (origen === 'no_aplica') return e.aceptacion?.tipo === 'evitar_confirmado' ? 'no_requiere' : 'sin_aceptar';
 
   const analisis = analisisVigenteDe(e.historial);
   if (analisis === null) return 'sin_evaluar';

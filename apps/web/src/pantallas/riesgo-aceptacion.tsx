@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, CardTitle, Campo, Input, Select, Textarea } from '@sig/ui';
+import { Alert, Badge, Button, Card, CardTitle, Campo, Checkbox, Input, Select, Textarea } from '@sig/ui';
 import type { AceptacionEstado, EstadoAceptacion } from '../api/tipos';
 import type { AvisoEscritura } from '../certificacion/escribir';
 import { es } from '../i18n/es-EC';
@@ -109,11 +109,8 @@ export const PantallaRiesgoAceptacion = ({ empresa, persona, riesgo, estado, per
             <Campo etiqueta={t.constanciaFecha} requerido>{(p) => <Input {...p} type="date" name="constanciaFecha" required />}</Campo>
             <Campo etiqueta={t.justificacion} requerido>{(p) => <Textarea {...p} name="nota" required maxLength={1000} />}</Campo>
             <div className="md:col-span-2 grid gap-3">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="excepcional" value="on" />
-                {t.excepcional}
-              </label>
-              <Campo etiqueta={t.autoriza}>{(p) => <Select {...p} name="autorizaId" defaultValue="">
+              <Campo etiqueta={t.excepcional}>{(p) => <Checkbox {...p} name="excepcional" value="on" />}</Campo>
+              <Campo etiqueta={t.autoriza} ayuda={t.autorizaAyuda}>{(p) => <Select {...p} name="autorizaId" defaultValue="">
                   <option value="">—</option>
                   {personas.map((x) => (
                     <option key={x.id} value={x.id}>{x.nombre}</option>

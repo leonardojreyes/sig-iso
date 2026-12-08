@@ -150,8 +150,17 @@ describe('estadoDeAceptacion (H5.5)', () => {
     const evitar = { ...ACEPTACION, tipo: 'evitar_confirmado' as const };
     expect(estadoDeAceptacion(base({ aceptacion: evitar }))).toBe('sin_aceptar');
   });
-  it('evitar con la eliminación hecha: no requiere', () => {
-    expect(estadoDeAceptacion(base({ decision: 'evitar', acciones: [ELIMINACION_HECHA], historial: [ANALISIS] }))).toBe('no_requiere');
+  it('evitar con la eliminación hecha y la confirmación registrada: no requiere', () => {
+    const confirmado = { tipo: 'evitar_confirmado', analisisId: ANALISIS.id, residualId: null, decision: 'evitar', responsableId: 'p1', nivelAceptacion: 'medio', excepcional: false, vencimiento: null };
+    expect(estadoDeAceptacion(base({ decision: 'evitar', acciones: [ELIMINACION_HECHA], historial: [ANALISIS], aceptacion: confirmado as never }))).toBe('no_requiere');
+  });
+  it('evitar con la eliminación hecha pero sin confirmar: sin aceptar, no «no requiere»', () => {
+    expect(estadoDeAceptacion(base({ decision: 'evitar', acciones: [ELIMINACION_HECHA], historial: [ANALISIS], aceptacion: null }))).toBe('sin_aceptar');
+  });
+  it('una revisión sin cambio no invalida la aceptación', () => {
+    const REVISION = { id: 'rev1', numero: 3, tipo: 'revision', probabilidad: 3, impacto: 4 } as const;
+    const a = { tipo: 'aceptacion', analisisId: ANALISIS.id, residualId: RESIDUAL.id, decision: 'mitigar', responsableId: 'p1', nivelAceptacion: 'medio', excepcional: false, vencimiento: null };
+    expect(estadoDeAceptacion(base({ historial: [ANALISIS, RESIDUAL, REVISION as never], aceptacion: a as never }))).toBe('vigente');
   });
   it('evitar sin la eliminación hecha sigue exigiendo residual y aceptación', () => {
     expect(estadoDeAceptacion(base({ decision: 'evitar', acciones: [], historial: [ANALISIS] }))).toBe('sin_evaluar');
