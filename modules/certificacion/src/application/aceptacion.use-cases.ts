@@ -344,3 +344,23 @@ export class ConfirmarEvitarUseCase {
     });
   }
 }
+
+/**
+ * Estado de aceptación de un riesgo leído de la base, con la misma regla que usa el caso de uso al aceptar.
+ * Nulo si el riesgo no existe en la empresa. La usan las pruebas de integración y la lectura del riesgo.
+ */
+export const estadoDelRiesgo = async (c: ContextoCertificacion, riesgoId: string, hoy: string): Promise<EstadoAceptacion | null> => {
+  const riesgo = await c.riesgos.obtener(riesgoId);
+  if (!riesgo) return null;
+  const criterios = await c.criterios.vigente();
+  const previas = await c.aceptaciones.listarDeRiesgo(riesgoId);
+  return estadoDeAceptacion({
+    decision: riesgo.decision,
+    responsableId: riesgo.responsableId,
+    historial: await c.evaluacionesRiesgo.listar(riesgoId),
+    acciones: await c.acciones.listarDeRiesgo(riesgoId),
+    nivelAceptacion: criterios?.nivelAceptacion ?? null,
+    aceptacion: previas.length > 0 ? previas[previas.length - 1]! : null,
+    hoy,
+  });
+};
