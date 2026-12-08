@@ -68,6 +68,7 @@ const ESPERADO: Record<string, Partial<Record<RolBd, string[]>>> = {
   riesgo_activo: { app: ["SELECT", "INSERT", "DELETE"] }, // la liga se quita con rastro, nunca se actualiza (migración 0026)
   accion_tratamiento: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE: una acción se cancela (migración 0029)
   plan_aprobacion: { app: ["SELECT", "INSERT"] }, // hecho inmutable: ni UPDATE ni DELETE (migración 0029)
+  riesgo_aceptacion: { app: ["SELECT", "INSERT"] }, // aceptación inmutable: una nueva sustituye a la anterior, nunca UPDATE ni DELETE (migración 0030)
   persona_proceso: { app: ["SELECT", "INSERT", "DELETE"] }, // la relación se quita con rastro (migración 0023)
   programa_auditoria: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE (migración 0024)
   programa_norma: { app: ["SELECT", "INSERT", "DELETE"] }, // configuración que se quita con rastro (migración 0024)
@@ -452,7 +453,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         relname: string;
         relrowsecurity: boolean;
         relforcerowsecurity: boolean;
-      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('accion_tratamiento', 'plan_aprobacion', 'alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
+      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('accion_tratamiento', 'plan_aprobacion', 'alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_aceptacion', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
         owner(),
       );
       expect(r.rows.map((f) => f.relname)).toEqual([
@@ -501,6 +502,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         "referencia_tratamiento",
         "retencion_tipo",
         "riesgo",
+        "riesgo_aceptacion",
         "riesgo_activo",
         "riesgo_control",
         "riesgo_entrada",
