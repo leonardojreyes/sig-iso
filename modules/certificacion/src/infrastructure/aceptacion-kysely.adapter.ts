@@ -75,6 +75,11 @@ export class AceptacionKysely implements AceptacionRepositoryPort {
     return r.rows.map((f) => this.aDominio(f));
   }
 
+  async listarDeEmpresa(): Promise<readonly FilaAceptacion[]> {
+    const r = await sql<Fila>`select ${COLUMNAS} from riesgo_aceptacion where empresa_id = ${this.empresaId} order by riesgo_id, numero`.execute(this.db);
+    return r.rows.map((f) => this.aDominio(f));
+  }
+
   async siguienteNumero(riesgoId: string): Promise<number> {
     const r = await sql<{ n: number }>`select coalesce(max(numero), 0) + 1 as n from riesgo_aceptacion where empresa_id = ${this.empresaId} and riesgo_id = ${riesgoId}`.execute(this.db);
     return Number(r.rows[0]?.n ?? 1);

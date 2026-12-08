@@ -32,6 +32,8 @@ export interface FilaAceptacion extends AceptacionDelResidual {
 export interface AceptacionRepositoryPort {
   /** Las de un riesgo, de la primera a la última (la vigente, si la hay, es la última de su tipo). */
   listarDeRiesgo(riesgoId: string): Promise<readonly FilaAceptacion[]>;
+  /** Todas las de la empresa, por riesgo y número (lectura en bloque para la lista de riesgos). */
+  listarDeEmpresa(): Promise<readonly FilaAceptacion[]>;
   /** El número que sigue al mayor del riesgo (1 si no tiene ninguna). */
   siguienteNumero(riesgoId: string): Promise<number>;
   /** Falso si ese número ya existe en el riesgo (otra persona registró una entre la lectura y la escritura). */

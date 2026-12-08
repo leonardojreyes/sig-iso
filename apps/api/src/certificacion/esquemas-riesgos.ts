@@ -49,6 +49,7 @@ export const RIESGO_LISTADO = objeto({
   controles: entero(0, 50),
   tratamientosPrevistos: entero(0, 50),
   sinTratamiento: { type: 'boolean' },
+  aceptacion: { type: 'string', enum: ['sin_evaluar', 'sin_aceptar', 'vigente', 'vencida_por_cambios', 'excepcional', 'no_requiere'] },
 });
 export const RIESGOS_LISTADO = lista(RIESGO_LISTADO, 500);
 export const RIESGO_DETALLE = objeto({

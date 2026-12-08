@@ -200,6 +200,7 @@ describe.skipIf(!hayBase)('evaluaciones de riesgos sobre PostgreSQL real', () =>
           ...c,
           evaluacionesRiesgo: {
             listar: (id) => c.evaluacionesRiesgo.listar(id),
+            listarDeEmpresa: () => c.evaluacionesRiesgo.listarDeEmpresa(),
             ultimasFechas: () => c.evaluacionesRiesgo.ultimasFechas(),
             migradasSinHecho: () => c.evaluacionesRiesgo.migradasSinHecho(),
             agregar: async (e) => {

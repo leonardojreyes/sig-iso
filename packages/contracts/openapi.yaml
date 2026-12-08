@@ -6869,7 +6869,7 @@ components:
         incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento, aceptacion]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6908,6 +6908,8 @@ components:
         controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
         tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
         sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar» y no tiene ningún control vigente ni tratamiento previsto.}
+        aceptacion:
+          $ref: '#/components/schemas/EstadoAceptacion'
     ControlDeRiesgo:
       type: object
       required: [id, codigo, nombre, estado]

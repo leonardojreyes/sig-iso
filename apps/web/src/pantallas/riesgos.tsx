@@ -9,6 +9,16 @@ import { MarcoApp } from './marco';
 import { MarcaRevision } from './riesgo-evaluaciones';
 
 /** Una persona de la empresa que puede responder por un riesgo (solo la ve quien administra). */
+/** Tono del estado de aceptación en la lista (los mismos estados que el detalle de aceptación). */
+const TONO_ACEPTACION: Record<RiesgoListado['aceptacion'], 'success' | 'info' | 'warning' | 'danger' | 'neutral'> = {
+  sin_evaluar: 'neutral',
+  sin_aceptar: 'info',
+  vigente: 'success',
+  vencida_por_cambios: 'warning',
+  excepcional: 'danger',
+  no_requiere: 'neutral',
+};
+
 export interface OpcionPersona {
   readonly id: string;
   readonly nombre: string;
@@ -210,6 +220,7 @@ export const PantallaRiesgos = ({ empresa, persona, riesgos, personas, filtros, 
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {r.estado === 'retirado' ? <Badge>{t.estadoRetirado}</Badge> : <Badge tono="success">{t.estadoVigente}</Badge>}
                       {r.sinTratamiento && <Badge tono="warning">{t.sinTratamiento}</Badge>}
+                      <Badge tono={TONO_ACEPTACION[r.aceptacion]}>{es.aceptacion.estados[r.aceptacion]}</Badge>
                       {r.estado === 'vigente' && r.incompleto && <Badge tono="warning">{t.incompleto}</Badge>}
                     </div>
                   </Td>

@@ -586,7 +586,7 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
   it('conjunto exacto de propiedades de los esquemas nuevos', () => {
     const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
     expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'escenario', 'estado', 'id', 'impacto', 'incompleto', 'nivel', 'probabilidad', 'proximaRevision', 'puntaje', 'responsableId', 'titulo', 'version']);
-    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
+    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'aceptacion', 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
     expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'tratamientosPrevistos'].sort());
     expect(props('MotivoDeclaracion')).toEqual(['idEstable', 'libreriaCodigo', 'nota', 'tipo', 'version']);
     expect(props('ReferenciaDeclaracion')).toEqual(['fecha', 'tipo', 'titulo', 'ubicacion', 'version', 'versionDoc']);

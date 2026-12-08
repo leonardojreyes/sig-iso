@@ -429,6 +429,8 @@ export interface RiesgoListado extends Riesgo {
   readonly controles: number;
   readonly tratamientosPrevistos: number;
   readonly sinTratamiento: boolean;
+  /** Estado de la aceptación del residual, calculado hoy por la API. */
+  readonly aceptacion: EstadoAceptacion;
 }
 export interface ControlDeRiesgo {
   readonly id: string;

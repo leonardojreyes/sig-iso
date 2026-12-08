@@ -3,6 +3,7 @@ import { AccionTratamiento } from '../domain/accion-tratamiento.js';
 import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { Riesgo } from '../domain/riesgo.js';
 import { ConfirmarEvitarUseCase, ObtenerAceptacionUseCase, RegistrarAceptacionUseCase, RegistrarResidualUseCase } from './aceptacion.use-cases.js';
+import { ListarRiesgosUseCase } from './riesgos.use-cases.js';
 import { ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
 import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearUnidadFalsa } from './prueba/fakes.js';
 
@@ -304,3 +305,29 @@ describe('ObtenerAceptacionUseCase', () => {
     expect(await falla(new ObtenerAceptacionUseCase(m.unidad, m.aut, m.reloj).ejecutar({ empresaId: A, usuarioId: '12121212-1212-4121-8121-121212121212', riesgoId: r.id }))).toBeInstanceOf(SinPermisoError);
   });
 });
+
+describe('la lista de riesgos trae el estado de aceptación de cada uno', () => {
+  const UB = 'b1b1b1b1-0000-4000-8000-000000000002';
+  it('igual que el detalle: vigente donde se aceptó, sin evaluar donde no hay residual', async () => {
+    const m = montar();
+    const r1 = m.riesgo(1);
+    const r2 = m.riesgo(2);
+    await residual(m, r1.id, 2, 2);
+    await aceptar(m, r1.id);
+    const lista = await new ListarRiesgosUseCase(m.unidad, m.aut, m.reloj).ejecutar({ empresaId: A, usuarioId: COLAB });
+    expect(lista.find((x) => x.id === r1.id)?.aceptacion).toBe('vigente');
+    expect(lista.find((x) => x.id === r2.id)?.aceptacion).toBe('sin_evaluar');
+    expect(await new ObtenerAceptacionUseCase(m.unidad, m.aut, m.reloj).ejecutar({ empresaId: A, usuarioId: COLAB, riesgoId: r1.id })).toEqual({ estado: 'vigente' });
+  });
+  it('la lectura en bloque de una empresa no incluye lo de otra', async () => {
+    const m = montar();
+    const r1 = m.riesgo(1);
+    await residual(m, r1.id, 2, 2);
+    await aceptar(m, r1.id);
+    m.estado.conceder(UB, B, 'riesgos.ver');
+    expect(await m.unidad.ejecutar(B, (c) => c.aceptaciones.listarDeEmpresa())).toEqual([]);
+    expect(await m.unidad.ejecutar(B, (c) => c.evaluacionesRiesgo.listarDeEmpresa())).toEqual([]);
+    expect(await m.unidad.ejecutar(A, (c) => c.aceptaciones.listarDeEmpresa())).toHaveLength(1);
+  });
+});
+

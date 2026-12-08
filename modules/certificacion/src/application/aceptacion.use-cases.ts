@@ -1,7 +1,8 @@
 // Residual y aceptación (spec H5, ADR 038). La aceptación la registra el administrador SIG (`riesgos.aceptar`), a nombre del responsable del
 // riesgo; el residual y la confirmación de «evitar», quien administra riesgos. Las reglas de estado son del dominio (`aceptacion.ts`); aquí
 // se validan los datos, se toma el número y se registra el hecho en la bitácora dentro de la misma transacción.
-import { calcularNivel, type NivelRiesgo } from '../domain/riesgo.js';
+import { calcularNivel, type DecisionTratamiento, type NivelRiesgo } from '../domain/riesgo.js';
+import type { AccionTratamiento } from '../domain/accion-tratamiento.js';
 import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import {
   analisisVigenteDe,
@@ -385,3 +386,35 @@ export class ObtenerAceptacionUseCase {
     });
   }
 }
+
+/**
+ * El estado de aceptación de TODOS los riesgos de una lista, con los datos ya leídos en bloque. Usa la misma regla que
+ * `estadoDelRiesgo` y que el caso de uso al aceptar: así la lista nunca dice una cosa y el detalle otra.
+ */
+export const estadosDeAceptacionPorRiesgo = (
+  riesgos: readonly { readonly id: string; readonly decision: DecisionTratamiento; readonly responsableId: string | null }[],
+  nivelAceptacion: NivelRiesgo | null,
+  evaluaciones: readonly EvaluacionRiesgo[],
+  acciones: readonly AccionTratamiento[],
+  aceptaciones: readonly FilaAceptacion[],
+  hoy: string,
+): ReadonlyMap<string, EstadoAceptacion> => {
+  const estados = new Map<string, EstadoAceptacion>();
+  for (const r of riesgos) {
+    const previas = aceptaciones.filter((f) => f.riesgoId === r.id).sort((a, b) => a.numero - b.numero);
+    estados.set(
+      r.id,
+      estadoDeAceptacion({
+        decision: r.decision,
+        responsableId: r.responsableId,
+        historial: evaluaciones.filter((e) => e.riesgoId === r.id),
+        acciones: acciones.filter((a) => a.riesgoId === r.id),
+        nivelAceptacion,
+        aceptacion: previas.at(-1) ?? null,
+        hoy,
+      }),
+    );
+  }
+  return estados;
+};
+

@@ -213,6 +213,15 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
     expect(await contar(r.id)).toBe(1);
   });
 
+  it('la lectura en bloque de la empresa trae solo sus aceptaciones, en orden, y nada de B', async () => {
+    const r = await riesgo();
+    await conPrevia(r.id);
+    await aceptar(r.id);
+    const deA = await unidad().ejecutar(A, (c) => c.aceptaciones.listarDeEmpresa());
+    expect(deA.filter((f) => f.riesgoId === r.id)).toHaveLength(1);
+    expect(await unidad().ejecutar(B, (c) => c.aceptaciones.listarDeEmpresa())).toEqual([]);
+  });
+
   it('cambiar el nivel de aceptación de la empresa invalida las aceptaciones (último: cambia los criterios de A)', async () => {
     const r = await riesgo();
     await conPrevia(r.id);

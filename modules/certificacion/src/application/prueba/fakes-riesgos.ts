@@ -26,13 +26,15 @@ export class EstadoRiesgosFalso {
   aprobaciones = new Map<string, AprobacionPlan>();
   /** `id` → aceptación del residual (cada una lleva su empresa). */
   aceptaciones = new Map<string, FilaAceptacion>();
+  /** `id` → empresa de cada aceptación (la fila no lleva la empresa; la lectura por empresa la necesita). */
+  aceptacionesEmpresa = new Map<string, string>();
   /** Si se pone, la próxima escritura de activo devuelve «falso» (otra persona escribió en medio). */
   carrera = false;
 
   copiar(): EstadoRiesgosFalso['__copia'] {
-    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo), ac: new Map(this.acciones), ap: new Map(this.aprobaciones), ac2: new Map(this.aceptaciones) };
+    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo), ac: new Map(this.acciones), ap: new Map(this.aprobaciones), ac2: new Map(this.aceptaciones), ae: new Map(this.aceptacionesEmpresa) };
   }
-  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo>; ac: Map<string, AccionTratamiento>; ap: Map<string, AprobacionPlan>; ac2: Map<string, FilaAceptacion> };
+  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo>; ac: Map<string, AccionTratamiento>; ap: Map<string, AprobacionPlan>; ac2: Map<string, FilaAceptacion>; ae: Map<string, string> };
   restaurar(c: EstadoRiesgosFalso['__copia']): void {
     this.activos = c.a;
     this.ligasActivo = c.la;
@@ -41,6 +43,7 @@ export class EstadoRiesgosFalso {
     this.acciones = c.ac;
     this.aprobaciones = c.ap;
     this.aceptaciones = c.ac2;
+    this.aceptacionesEmpresa = c.ae;
   }
 }
 
@@ -100,6 +103,8 @@ export const crearRepositoriosRiesgosFalsos = (
   };
   const propiasEv = (): EvaluacionRiesgo[] => [...estado.evaluacionesRiesgo.values()].filter((e) => e.empresaId === empresaId);
   const evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort = {
+    listarDeEmpresa: async () =>
+      [...estado.evaluacionesRiesgo.values()].filter((e) => e.empresaId === empresaId).sort((a, b) => (a.riesgoId === b.riesgoId ? a.numero - b.numero : a.riesgoId < b.riesgoId ? -1 : 1)),
     ultimasFechas: async () =>
       new Map(propiasEv().filter((e) => e.tipo !== 'residual').sort((a, b) => a.numero - b.numero).map((e) => [e.riesgoId, e.creadoEn])),
     listar: async (riesgoId) => propiasEv().filter((e) => e.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero),
@@ -147,11 +152,16 @@ export const crearRepositoriosRiesgosFalsos = (
   };
   const propiasAceptaciones = (riesgoId: string) => [...estado.aceptaciones.values()].filter((f) => f.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero);
   const aceptaciones: AceptacionRepositoryPort = {
+    listarDeEmpresa: async () =>
+      [...estado.aceptaciones.values()]
+        .filter((f) => estado.aceptacionesEmpresa.get(f.id) === empresaId)
+        .sort((a, b) => (a.riesgoId === b.riesgoId ? a.numero - b.numero : a.riesgoId < b.riesgoId ? -1 : 1)),
     listarDeRiesgo: async (riesgoId) => propiasAceptaciones(riesgoId),
     siguienteNumero: async (riesgoId) => Math.max(0, ...propiasAceptaciones(riesgoId).map((f) => f.numero)) + 1,
     agregar: async (f) => {
       if (estado.carrera || propiasAceptaciones(f.riesgoId).some((x) => x.numero === f.numero)) return false;
       estado.aceptaciones.set(f.id, f);
+      estado.aceptacionesEmpresa.set(f.id, empresaId);
       return true;
     },
   };

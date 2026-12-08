@@ -3187,6 +3187,7 @@ export interface components {
             tratamientosPrevistos: number;
             /** @description Está vigente */
             sinTratamiento: boolean;
+            aceptacion: components["schemas"]["EstadoAceptacion"];
         };
         ControlDeRiesgo: {
             /** Format: uuid */

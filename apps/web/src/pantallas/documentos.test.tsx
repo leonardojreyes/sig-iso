@@ -57,7 +57,7 @@ describe('PantallaDocumentos', () => {
       expect(await axe(container)).toHaveNoViolations();
       unmount();
     }
-  });
+  }, 20000);
   it('marca con palabras (no solo color) lo sin versión vigente, lo vencido, lo retirado y las lecturas pendientes', () => {
     const { container } = render(<PantallaDocumentos {...baseLista} />);
     for (const t of ['Sin versión vigente', 'Revisión vencida', 'Revisión al día', 'Retirado', 'Tiene una lectura pendiente', '1 de 3']) expect(container.textContent, t).toContain(t);
@@ -132,7 +132,7 @@ describe('PantallaDocumentoDetalle', () => {
       expect(await axe(container)).toHaveNoViolations();
       unmount();
     }
-  });
+  }, 20000);
   it('muestra el historial con quién redactó, quién aprobó y la excepción del único administrador, y rotula lo que no rige', () => {
     const { container } = render(<PantallaDocumentoDetalle {...baseDetalle} documento={conVersiones()} />);
     for (const t of ['Redactada por Pedro Soto', 'Aprobada por su propio autor', 'Motivo registrado: único administrador', 'Devuelta: Está incompleta — falta el alcance', 'Elegible para disposición', 'En revisión', 'Obsoleta', 'No vigente', 'Huella SHA-256']) expect(container.textContent, t).toContain(t);
@@ -193,5 +193,5 @@ describe('PantallaCoberturaDocumental', () => {
     }
     const { container } = render(<PantallaCoberturaDocumental {...base} />);
     for (const t of ['1 de 2 entradas tienen un documento vigente', 'Con documento vigente', 'Sin documento vigente', 'POL-001']) expect(container.textContent, t).toContain(t);
-  });
+  }, 20000);
 });

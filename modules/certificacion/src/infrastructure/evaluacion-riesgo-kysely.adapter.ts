@@ -31,8 +31,18 @@ export class EvaluacionRiesgoKysely implements EvaluacionRiesgoRepositoryPort {
   async listar(riesgoId: string): Promise<readonly EvaluacionRiesgo[]> {
     const r = await sql<Fila>`select id, riesgo_id, numero, tipo, probabilidad, impacto, motivo, nota, criterios_version, migrada, creado_por, creado_en
                               from riesgo_evaluacion where empresa_id = ${this.empresaId} and riesgo_id = ${riesgoId} order by numero`.execute(this.db);
-    return r.rows.map((f) =>
-      EvaluacionRiesgo.reconstruir({
+    return r.rows.map((f) => this.aDominio(f));
+  }
+
+  /** Todas las evaluaciones de la empresa, por riesgo y número (para calcular la aceptación de toda la lista). */
+  async listarDeEmpresa(): Promise<readonly EvaluacionRiesgo[]> {
+    const r = await sql<Fila>`select id, riesgo_id, numero, tipo, probabilidad, impacto, motivo, nota, criterios_version, migrada, creado_por, creado_en
+                              from riesgo_evaluacion where empresa_id = ${this.empresaId} order by riesgo_id, numero`.execute(this.db);
+    return r.rows.map((f) => this.aDominio(f));
+  }
+
+  private aDominio(f: Fila): EvaluacionRiesgo {
+    return EvaluacionRiesgo.reconstruir({
         id: f.id,
         empresaId: this.empresaId,
         riesgoId: f.riesgo_id,
@@ -46,8 +56,7 @@ export class EvaluacionRiesgoKysely implements EvaluacionRiesgoRepositoryPort {
         migrada: f.migrada,
         creadoPor: f.creado_por,
         creadoEn: f.creado_en,
-      }),
-    );
+    });
   }
 
   async ultimasFechas(): Promise<ReadonlyMap<string, Date>> {

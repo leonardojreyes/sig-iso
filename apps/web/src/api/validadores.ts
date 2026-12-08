@@ -983,7 +983,7 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
     const r = objeto(item);
     if (
       !r ||
-      !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision']) ||
+      !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision', 'aceptacion']) ||
       !riesgoValido(r) ||
       !revisionValida(r)
     )
@@ -993,7 +993,8 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
       r.controles > 50 ||
       !entero(r.tratamientosPrevistos) ||
       r.tratamientosPrevistos > 50 ||
-      typeof r.sinTratamiento !== 'boolean'
+      typeof r.sinTratamiento !== 'boolean' ||
+      !enLista(r.aceptacion, ESTADOS_ACEPTACION)
     )
       return null;
     // «Sin tratamiento» solo puede ser cierto para un riesgo vigente que se mitiga y no tiene ningún vínculo.
