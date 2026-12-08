@@ -54,6 +54,13 @@ export const comprobarTopeResidual = (analisis: { readonly probabilidad: number;
   if (residual.probabilidad > analisis.probabilidad || residual.impacto > analisis.impacto) throw new ErrorCertificacion('residual', ['supera_analisis']);
 };
 
+/** Orden de los niveles, de menor a mayor riesgo (los cortes fijos de la herramienta). */
+const ORDEN_NIVEL: readonly NivelRiesgo[] = ['bajo', 'medio', 'alto', 'critico'];
+
+/** Un residual por encima del nivel de aceptación no se acepta de rutina: exige aceptación excepcional (H5.4). */
+export const superaNivelAceptacion = (nivelResidual: NivelRiesgo, nivelAceptacion: NivelRiesgo): boolean =>
+  ORDEN_NIVEL.indexOf(nivelResidual) > ORDEN_NIVEL.indexOf(nivelAceptacion);
+
 /** La última acción de eliminación hecha que cuenta: con ella, «evitar» ya no necesita residual. */
 export const eliminacionHecha = (acciones: readonly AccionParaAceptacion[]): boolean =>
   acciones.some((a) => a.cuenta && a.tipo === 'eliminacion_actividad' && a.estado === 'hecha');

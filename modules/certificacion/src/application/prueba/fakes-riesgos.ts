@@ -1,3 +1,4 @@
+import type { AceptacionRepositoryPort, FilaAceptacion } from '../aceptacion.port.js';
 // Fakes en memoria de la gestión de riesgos completa (ADR 038). Igual que `fakes.ts`: separan por empresa y revierten si la acción falla,
 // pero NO emulan las claves foráneas ni la RLS: eso lo demuestran las pruebas con PostgreSQL real.
 import type { EmpresaId } from '@sig/tenancy';
@@ -23,13 +24,15 @@ export class EstadoRiesgosFalso {
   acciones = new Map<string, AccionTratamiento>();
   /** `id` → aprobación del plan (cada una lleva su empresa). */
   aprobaciones = new Map<string, AprobacionPlan>();
+  /** `id` → aceptación del residual (cada una lleva su empresa). */
+  aceptaciones = new Map<string, FilaAceptacion>();
   /** Si se pone, la próxima escritura de activo devuelve «falso» (otra persona escribió en medio). */
   carrera = false;
 
   copiar(): EstadoRiesgosFalso['__copia'] {
-    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo), ac: new Map(this.acciones), ap: new Map(this.aprobaciones) };
+    return { a: new Map(this.activos), la: new Set(this.ligasActivo), cr: new Map(this.criterios), er: new Map(this.evaluacionesRiesgo), ac: new Map(this.acciones), ap: new Map(this.aprobaciones), ac2: new Map(this.aceptaciones) };
   }
-  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo>; ac: Map<string, AccionTratamiento>; ap: Map<string, AprobacionPlan> };
+  declare __copia: { a: Map<string, Activo>; la: Set<string>; cr: Map<string, FilaCriterios>; er: Map<string, EvaluacionRiesgo>; ac: Map<string, AccionTratamiento>; ap: Map<string, AprobacionPlan>; ac2: Map<string, FilaAceptacion> };
   restaurar(c: EstadoRiesgosFalso['__copia']): void {
     this.activos = c.a;
     this.ligasActivo = c.la;
@@ -37,6 +40,7 @@ export class EstadoRiesgosFalso {
     this.evaluacionesRiesgo = c.er;
     this.acciones = c.ac;
     this.aprobaciones = c.ap;
+    this.aceptaciones = c.ac2;
   }
 }
 
@@ -50,7 +54,7 @@ export const crearRepositoriosRiesgosFalsos = (
   estado: EstadoRiesgosFalso,
   empresaId: EmpresaId,
   ayudas: AyudasEvaluacionFalsas,
-): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort; evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort; acciones: AccionTratamientoRepositoryPort; planes: PlanAprobacionRepositoryPort } => {
+): { activos: ActivoRepositoryPort; ligasActivo: RiesgoActivoRepositoryPort; criterios: CriteriosRepositoryPort; evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort; acciones: AccionTratamientoRepositoryPort; planes: PlanAprobacionRepositoryPort; aceptaciones: AceptacionRepositoryPort } => {
   const propios = (): Activo[] => [...estado.activos.values()].filter((a) => a.empresaId === empresaId);
   const activos: ActivoRepositoryPort = {
     listar: async () => propios().sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true })),
@@ -141,5 +145,15 @@ export const crearRepositoriosRiesgosFalsos = (
       return true;
     },
   };
-  return { activos, ligasActivo, criterios, evaluacionesRiesgo, acciones, planes };
+  const propiasAceptaciones = (riesgoId: string) => [...estado.aceptaciones.values()].filter((f) => f.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero);
+  const aceptaciones: AceptacionRepositoryPort = {
+    listarDeRiesgo: async (riesgoId) => propiasAceptaciones(riesgoId),
+    siguienteNumero: async (riesgoId) => Math.max(0, ...propiasAceptaciones(riesgoId).map((f) => f.numero)) + 1,
+    agregar: async (f) => {
+      if (estado.carrera || propiasAceptaciones(f.riesgoId).some((x) => x.numero === f.numero)) return false;
+      estado.aceptaciones.set(f.id, f);
+      return true;
+    },
+  };
+  return { activos, ligasActivo, criterios, evaluacionesRiesgo, acciones, planes, aceptaciones };
 };

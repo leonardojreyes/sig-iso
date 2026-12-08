@@ -18,6 +18,7 @@ import { MotivoKysely } from './motivo-kysely.adapter.js';
 import { ReferenciaKysely } from './referencia-kysely.adapter.js';
 import { RiesgoKysely } from './riesgo-kysely.adapter.js';
 import { VinculoRiesgoKysely } from './vinculo-riesgo-kysely.adapter.js';
+import { AceptacionKysely } from './aceptacion-kysely.adapter.js';
 
 /**
  * Unidad de trabajo del módulo sobre PostgreSQL. `db` debe ser el pool del rol de la aplicación. En cada ejecución se abre una
@@ -41,6 +42,7 @@ export const crearUnidadDeTrabajoCertificacion = (db: Kysely<unknown>): UnidadDe
     evaluacionesRiesgo: new EvaluacionRiesgoKysely(trx, empresaId),
     acciones: new AccionTratamientoKysely(trx, empresaId),
     planes: new PlanAprobacionKysely(trx, empresaId),
+    aceptaciones: new AceptacionKysely(trx, empresaId),
     documentos: new DocumentoKysely(trx, empresaId),
     versionesDocumento: new VersionDocumentoKysely(trx, empresaId),
     destinatarios: new DestinatarioKysely(trx, empresaId),

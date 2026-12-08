@@ -1,5 +1,6 @@
 import type { EventoBitacora } from '@sig/auditoria';
 import type { AccionTratamientoRepositoryPort, PlanAprobacionRepositoryPort } from './acciones.port.js';
+import type { AceptacionRepositoryPort } from './aceptacion.port.js';
 import type { ActivoRepositoryPort, RiesgoActivoRepositoryPort } from './activos.port.js';
 import type { AuditoriaRepositoryPort, AyudasRepositoryPort, HallazgoRepositoryPort, InformeRepositoryPort, ItemRepositoryPort, ProcesoRepositoryPort, ProgramaRepositoryPort, RelacionRepositoryPort } from './auditoria.port.js';
 import type { CriteriosRepositoryPort } from './criterios.port.js';
@@ -31,6 +32,7 @@ export interface ContextoCertificacion {
   readonly evaluacionesRiesgo: EvaluacionRiesgoRepositoryPort;
   readonly acciones: AccionTratamientoRepositoryPort;
   readonly planes: PlanAprobacionRepositoryPort;
+  readonly aceptaciones: AceptacionRepositoryPort;
   // Control documental (ADR 039)
   readonly documentos: DocumentoRepositoryPort;
   readonly versionesDocumento: VersionDocumentoRepositoryPort;
