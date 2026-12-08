@@ -2,6 +2,7 @@ import { Bitacora, BitacoraKysely } from '@sig/auditoria';
 import { UnidadDeTrabajoKysely } from '@sig/db';
 import type { Kysely } from 'kysely';
 import type { ContextoCertificacion } from '../application/contexto.js';
+import { AccionTratamientoKysely, PlanAprobacionKysely } from './accion-tratamiento-kysely.adapter.js';
 import { ActivoKysely, RiesgoActivoKysely } from './activo-kysely.adapter.js';
 import { AlcanceKysely } from './alcance-kysely.adapter.js';
 import { AuditoriaKysely, AyudasKysely, HallazgoKysely, InformeKysely, ItemKysely, ProcesoKysely, ProgramaKysely, RelacionKysely } from './auditoria-kysely.adapter.js';
@@ -17,6 +18,7 @@ import { MotivoKysely } from './motivo-kysely.adapter.js';
 import { ReferenciaKysely } from './referencia-kysely.adapter.js';
 import { RiesgoKysely } from './riesgo-kysely.adapter.js';
 import { VinculoRiesgoKysely } from './vinculo-riesgo-kysely.adapter.js';
+import { AceptacionKysely } from './aceptacion-kysely.adapter.js';
 
 /**
  * Unidad de trabajo del módulo sobre PostgreSQL. `db` debe ser el pool del rol de la aplicación. En cada ejecución se abre una
@@ -38,6 +40,9 @@ export const crearUnidadDeTrabajoCertificacion = (db: Kysely<unknown>): UnidadDe
     ligasActivo: new RiesgoActivoKysely(trx, empresaId),
     criterios: new CriteriosKysely(trx, empresaId),
     evaluacionesRiesgo: new EvaluacionRiesgoKysely(trx, empresaId),
+    acciones: new AccionTratamientoKysely(trx, empresaId),
+    planes: new PlanAprobacionKysely(trx, empresaId),
+    aceptaciones: new AceptacionKysely(trx, empresaId),
     documentos: new DocumentoKysely(trx, empresaId),
     versionesDocumento: new VersionDocumentoKysely(trx, empresaId),
     destinatarios: new DestinatarioKysely(trx, empresaId),

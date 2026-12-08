@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConflictoDeVersionError, ConflictoError, EntradaNoEncontradaError, ParametroInvalidoError, SinPermisoError } from './errores.js';
+import { sha256Hex, texto } from './prueba/archivos.js';
 import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearCatalogoFalso, crearUnidadFalsa } from './prueba/fakes.js';
 import { CambiarRiesgoUseCase, CrearRiesgoUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, RetirarRiesgoUseCase, TOPE_RIESGOS } from './riesgos.use-cases.js';
 import { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
@@ -21,7 +22,7 @@ const montar = () => {
   return {
     estado,
     crear: new CrearRiesgoUseCase(u, aut, reloj, nuevoId),
-    cambiar: new CambiarRiesgoUseCase(u, aut, reloj),
+    cambiar: new CambiarRiesgoUseCase(u, aut, reloj, (t) => sha256Hex(texto(t))),
     retirar: new RetirarRiesgoUseCase(u, aut, reloj),
     listar: new ListarRiesgosUseCase(u, aut, reloj),
     obtener: new ObtenerRiesgoUseCase(u, aut, crearCatalogoFalso(estado), reloj),

@@ -71,6 +71,15 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
         {riesgo.estado === 'vigente' && <MarcaRevision estado={riesgo.estadoRevision} fecha={riesgo.proximaRevision} />}
       </div>
       <AvisoDeEscritura aviso={avisoEscritura} />
+      <p className="mb-4">
+        <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center text-sm font-medium text-primary underline" href={`/e/${empresa.id}/riesgos/${riesgo.id}/plan`}>
+          {es.plan.verPlan}
+        </a>
+        {' · '}
+        <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center text-sm font-medium text-primary underline" href={`/e/${empresa.id}/riesgos/${riesgo.id}/aceptacion`}>
+          {es.aceptacion.verAceptacion}
+        </a>
+      </p>
       {riesgo.estado === 'retirado' && <p className="mb-4 text-sm text-fg-muted">{t.retiradoAviso}</p>}
       {!puedeGestionar && <p className="mb-4 text-sm text-fg-muted">{t.soloLectura}</p>}
       {riesgo.estado === 'vigente' && riesgo.incompleto && (

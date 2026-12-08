@@ -28,6 +28,7 @@ export { EvidenciaKysely } from './infrastructure/evidencia-kysely.adapter.js';
 export { MapeoKysely } from './infrastructure/mapeo-kysely.adapter.js';
 export { EvaluacionKysely } from './infrastructure/evaluacion-kysely.adapter.js';
 export { crearUnidadDeTrabajoCertificacion } from './infrastructure/unidad-de-trabajo-certificacion.js';
+export { EvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export type { EstadoRevisionRiesgo, MotivoRevaluacion, TipoEvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export { aDtoEvaluacionRiesgo, ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, TOPE_EVALUACIONES, type EvaluacionRiesgoDto, type RiesgoEvaluadoDto } from './application/evaluaciones-riesgo.use-cases.js';
 export { CambiarRiesgoUseCase, CrearRiesgoUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, RetirarRiesgoUseCase, TOPE_RIESGOS, aDtoRiesgo, type CambiosRiesgoEntrada, type ControlDeRiesgoDto, type DatosRiesgoEntrada, type RiesgoDetalleDto, type RevisionDeRiesgoDto, type RiesgoDto, type RiesgoListadoDto, type TratamientoPrevistoDto } from './application/riesgos.use-cases.js';
@@ -59,6 +60,11 @@ export { AnularHallazgoUseCase, CambiarHallazgoUseCase, ListarHallazgosUseCase, 
 export { CerrarAuditoriaUseCase, EmitirInformeUseCase, ExportarInformeUseCase, type ExportacionInforme, ObtenerInformeUseCase, ObtenerPanelAuditoriaUseCase, type HashTexto, type InformeContenido, type InformeDto, type PanelAuditoriaDto } from './application/informe.use-cases.js';
 export { esNoConformidad, MOTIVOS_ANULACION, TIPOS_HALLAZGO } from './domain/hallazgo.js';
 export { serializarCanonico } from './domain/canonico.js';
+// Acciones de tratamiento y plan (ADR 038)
+export { ACCIONES_POR_RIESGO_MAX, CambiarAccionUseCase, CambiarEstadoAccionUseCase, CrearAccionUseCase, ListarAccionesUseCase, VerificarEficaciaAccionUseCase, type AccionConAvisosDto, type AccionDto, type AvisoAccion } from './application/acciones.use-cases.js';
+export { AprobarPlanUseCase, APROBACIONES_POR_RIESGO_MAX, ObtenerPlanUseCase, type AprobacionPlanDto, type PlanDto } from './application/plan.use-cases.js';
+export { ESTADOS_ACCION, TIPOS_ACCION } from './domain/accion-tratamiento.js';
+export { TIPOS_CONSTANCIA, type FuncionHuella } from './domain/plan.js';
 // Activos de información (ADR 038)
 export { ACTIVOS_POR_RIESGO_MAX, ActivosDeUnRiesgoUseCase, AvisoRetiroActivoUseCase, CambiarActivoUseCase, CrearActivoUseCase, DesligarActivoUseCase, LigarActivoUseCase, ListarActivosUseCase, ObtenerActivoUseCase, RetirarActivoUseCase, TOPE_ACTIVOS, type ActivoDetalleDto, type ActivoDto, type ActivoListadoDto, type AvisoRetiroActivoDto } from './application/activos.use-cases.js';
 export { CLASIFICACIONES_ACTIVO, TIPOS_ACTIVO, type ClasificacionActivo, type TipoActivo } from './domain/activo.js';
@@ -66,3 +72,5 @@ export { CLASIFICACIONES_ACTIVO, TIPOS_ACTIVO, type ClasificacionActivo, type Ti
 export { CRITERIOS_POR_OMISION, DESCRIPCION_CRITERIO_MAX, NIVELES_ACEPTACION, calcularMatriz, type CeldaMatriz, type CriteriosVigentes, type DescripcionesEscala, type NivelAceptacion } from './domain/criterios.js';
 export { GuardarCriteriosUseCase, ObtenerCriteriosUseCase, type CriteriosDto } from './application/criterios.use-cases.js';
 export type { CriteriosRepositoryPort, DatosCriterios, FilaCriterios } from './application/criterios.port.js';
+export { ConfirmarEvitarUseCase, ObtenerAceptacionUseCase, RegistrarAceptacionUseCase, RegistrarResidualUseCase, type AceptacionDto, type AvisoAceptacion, type EntradaAceptacion, type EntradaEvitar, type EntradaResidual, type EstadoAceptacionDto, type ResidualDto } from './application/aceptacion.use-cases.js';
+export type { EstadoAceptacion } from './domain/aceptacion.js';

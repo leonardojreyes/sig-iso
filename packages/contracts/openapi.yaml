@@ -4965,6 +4965,445 @@ paths:
           $ref: '#/components/responses/LimiteExcedido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /acciones:
+    get:
+      operationId: listarAcciones
+      summary: Acciones de tratamiento de la empresa
+      description: 'Con filtros opcionales por riesgo, responsable, estado y vencidas (fecha objetivo pasada y sin hacer, con la fecha de Ecuador). Ordenadas por código. Orden de evaluación: 401, 403, 400.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.ver
+      parameters:
+      - name: riesgoId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      - name: responsableId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      - name: estado
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/EstadoAccion'
+      - name: vencidas
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: La lista.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 25000
+                items:
+                  $ref: '#/components/schemas/Accion'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/acciones:
+    post:
+      operationId: crearAccion
+      summary: Crea una acción de tratamiento de un riesgo
+      description: 'El código «R-001.T1» es correlativo por riesgo y no se reutiliza. Solo en un riesgo vigente que no se retiene (409). Si el plan estaba aprobado, vuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionEntrada'
+      responses:
+        '201':
+          description: La acción creada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accion'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /acciones/{id}:
+    put:
+      operationId: cambiarAccion
+      summary: Cambia el contenido de una acción
+      description: 'Exige la versión que la persona vio. Una acción cancelada no se edita (409). Cambiar el contenido de un plan aprobado lo devuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionCambios'
+      responses:
+        '200':
+          description: La acción cambiada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accion'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /acciones/{id}/estado:
+    put:
+      operationId: cambiarEstadoAccion
+      summary: Cambia el estado de una acción
+      description: 'Permiso por objeto: quien administra riesgos cambia cualquier acción y puede cancelar o reactivar; la persona responsable de la acción, con el permiso de estado, solo avanza la suya (pendiente, en curso, hecha) y no cancela. Cualquier otra persona recibe 403. Al pasar a «hecha» se registra la fecha real y, si hay control vinculado que no figura como implementado, se avisa sin cambiar nada. El avance no devuelve a borrador un plan aprobado; cancelar o reactivar sí. Orden de evaluación: 401, 403, 400, 404, 403 (acción ajena), 409.'
+      tags:
+      - riesgos
+      x-permiso: acciones.estado
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionEstadoEntrada'
+      responses:
+        '200':
+          description: La acción con sus avisos.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccionConAvisos'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /acciones/{id}/verificacion:
+    post:
+      operationId: verificarEficaciaAccion
+      summary: Verifica la eficacia de una acción hecha
+      description: 'Fecha entre la fecha real y hoy, y una nota breve de qué se comprobó. No cambia el plan. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.gestionar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionVerificacionEntrada'
+      responses:
+        '200':
+          description: La acción verificada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accion'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/plan:
+    get:
+      operationId: obtenerPlan
+      summary: El plan de tratamiento de un riesgo
+      description: 'Sus acciones, su estado derivado (borrador, aprobado o no corresponde), por qué volvió a borrador, los avisos, la huella del contenido de hoy y el historial de aprobaciones. Orden de evaluación: 401, 403, 400, 404.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.ver
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: El plan.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/plan/aprobacion:
+    post:
+      operationId: aprobarPlan
+      summary: Aprueba el plan de tratamiento de un riesgo
+      description: 'Lo registra el administrador SIG a nombre del responsable del riesgo, con la constancia de su conformidad. Es distinto de aceptar el riesgo residual. Exige la huella del plan que la persona vio (409 si cambió). 409 también si el riesgo no tiene responsable, se retiene o está retirado, no tiene acciones vigentes o el plan ya está aprobado. Orden de evaluación: 401, 403, 400, 404, 409.'
+      tags:
+      - riesgos
+      x-permiso: riesgos.aceptar
+      parameters:
+      - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanAprobacionEntrada'
+      responses:
+        '200':
+          description: El plan aprobado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/residual:
+    post:
+      operationId: registrarResidual
+      summary: Escribe el riesgo residual esperado de un riesgo
+      description: |
+        Probabilidad e impacto después de los controles, dentro de la escala del análisis vigente (no puede superarlo). Solo para riesgos con residual propio (mitigar o transferir). Un riesgo retenido, evitado o retirado responde 409. La nota es texto de la empresa, sin datos personales. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidualEntrada'
+      responses:
+        '201':
+          description: El residual registrado.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidualRegistrado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/aceptacion:
+    get:
+      operationId: obtenerAceptacion
+      summary: Estado de la aceptación del residual de un riesgo
+      description: |
+        El estado se calcula hoy con las reglas vigentes (análisis, residual, decisión, responsable, nivel de aceptación de la empresa). Orden de evaluación: 401, 403, 400, 404.
+      tags: [riesgos]
+      x-permiso: riesgos.ver
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      responses:
+        '200':
+          description: El estado de aceptación.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionEstado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      operationId: registrarAceptacion
+      summary: Acepta el residual de un riesgo
+      description: |
+        Lo registra quien tiene el permiso de aceptar, con la constancia de la aceptación y su justificación. Exige responsable, criterios de la empresa y residual escrito. Un residual por encima del nivel de aceptación exige una aceptación excepcional con quien autoriza y un vencimiento futuro. Responde 409 si ya hay una aceptación vigente, si el riesgo no requiere aceptación o si falta algún dato. Avisos (no bloquean): residual esperado, plan sin aprobar y coincidencia de roles. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.aceptar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AceptacionEntrada'
+      responses:
+        '201':
+          description: La aceptación registrada y el estado resultante.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionRegistrada'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /riesgos/{id}/evitar:
+    post:
+      operationId: confirmarEvitar
+      summary: Confirma que un riesgo se evita eliminando la actividad
+      description: |
+        Solo con una acción de eliminación de la actividad ya hecha, del propio riesgo. Responde 409 si la acción no está hecha, si la decisión del riesgo no es «evitar» o si ya se confirmó. Orden de evaluación: 401, 403, 400, 404, 409.
+      tags: [riesgos]
+      x-permiso: riesgos.gestionar
+      parameters:
+        - $ref: '#/components/parameters/IdRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvitarEntrada'
+      responses:
+        '201':
+          description: La confirmación registrada.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvitarConfirmado'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
 components:
   securitySchemes:
     bearerAuth:
@@ -6430,7 +6869,7 @@ components:
         incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento, aceptacion]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6469,6 +6908,8 @@ components:
         controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
         tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
         sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar» y no tiene ningún control vigente ni tratamiento previsto.}
+        aceptacion:
+          $ref: '#/components/schemas/EstadoAceptacion'
     ControlDeRiesgo:
       type: object
       required: [id, codigo, nombre, estado]
@@ -10331,3 +10772,260 @@ components:
           type: integer
           minimum: 0
           description: La versión que la persona vio (0 = la escala por omisión). Si otra persona guardó antes, 409.
+    TipoAccion:
+      type: string
+      enum: [control_nuevo, mejora_control, transferencia_seguro, eliminacion_actividad, otra]
+    EstadoAccion:
+      type: string
+      description: '«Vencida» no es un estado: se deriva de la fecha objetivo (campo `vencida`).'
+      enum: [pendiente, en_curso, hecha, cancelada]
+    TipoConstancia:
+      type: string
+      enum: [acta, correo, reunion, otro]
+    AvisoAccion:
+      type: string
+      description: El control vinculado no figura como implementado (no cubre ninguna entrada de las normas, o alguna no está evaluada «cumple»).
+      enum: [control_no_implementado]
+    EstadoPlan:
+      type: string
+      enum: [no_corresponde, borrador, aprobado]
+    CausaCambioPlan:
+      type: string
+      enum: [acciones, decision, responsable]
+    AvisoPlan:
+      type: string
+      enum: [sin_acciones, mitigar_sin_control]
+    Accion:
+      type: object
+      required: [id, riesgoId, codigo, numero, descripcion, tipo, responsableId, fechaObjetivo, controlId, estado, fechaReal, nota, verificacion, vencida, version]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        riesgoId: {type: string, format: uuid, maxLength: 36}
+        codigo: {type: string, maxLength: 16, pattern: '^R-[0-9]{3,6}\.T[0-9]{1,4}$'}
+        numero: {type: integer, minimum: 1, maximum: 50}
+        descripcion: {type: string, maxLength: 500}
+        tipo:
+          $ref: '#/components/schemas/TipoAccion'
+        responsableId: {type: string, format: uuid, maxLength: 36}
+        fechaObjetivo: {type: string, format: date, maxLength: 10}
+        controlId: {type: [string, 'null'], format: uuid, maxLength: 36}
+        estado:
+          $ref: '#/components/schemas/EstadoAccion'
+        fechaReal: {type: [string, 'null'], format: date, maxLength: 10}
+        nota: {type: [string, 'null'], maxLength: 500}
+        verificacion:
+          $ref: '#/components/schemas/VerificacionAccion'
+        vencida: {type: boolean}
+        version: {type: integer, minimum: 1}
+    VerificacionAccion:
+      type: [object, 'null']
+      description: Verificación de la eficacia de una acción hecha; nula si aún no se verificó.
+      required: [fecha, nota]
+      additionalProperties: false
+      properties:
+        fecha: {type: string, format: date, maxLength: 10}
+        nota: {type: string, maxLength: 500}
+    AccionEntrada:
+      type: object
+      required: [descripcion, tipo, responsableId, fechaObjetivo]
+      additionalProperties: false
+      properties:
+        descripcion: {type: string, minLength: 1, maxLength: 500}
+        tipo:
+          $ref: '#/components/schemas/TipoAccion'
+        responsableId: {type: string, format: uuid, maxLength: 36, description: 'Persona activa de la empresa.'}
+        fechaObjetivo: {type: string, format: date, maxLength: 10}
+        controlId: {type: [string, 'null'], format: uuid, maxLength: 36, description: 'Control vigente de la empresa que la acción implanta.'}
+    AccionCambios:
+      type: object
+      required: [versionEsperada]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        descripcion: {type: string, minLength: 1, maxLength: 500}
+        tipo:
+          $ref: '#/components/schemas/TipoAccion'
+        responsableId: {type: string, format: uuid, maxLength: 36}
+        fechaObjetivo: {type: string, format: date, maxLength: 10}
+        controlId: {type: [string, 'null'], format: uuid, maxLength: 36, description: 'Ausente = se conserva; nulo = se quita.'}
+    AccionEstadoEntrada:
+      type: object
+      required: [versionEsperada, estado]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        estado:
+          $ref: '#/components/schemas/EstadoAccion'
+        fechaReal: {type: [string, 'null'], format: date, maxLength: 10, description: 'Solo al pasar a «hecha»; por omisión, hoy (fecha de Ecuador); nunca futura.'}
+        nota: {type: [string, 'null'], maxLength: 500, description: 'Ausente = se conserva; vacía o nula = se quita.'}
+    AccionConAvisos:
+      type: object
+      required: [accion, avisos]
+      additionalProperties: false
+      properties:
+        accion:
+          $ref: '#/components/schemas/Accion'
+        avisos:
+          type: array
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/AvisoAccion'
+    AccionVerificacionEntrada:
+      type: object
+      required: [versionEsperada, fecha, nota]
+      additionalProperties: false
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        fecha: {type: string, format: date, maxLength: 10}
+        nota: {type: string, minLength: 1, maxLength: 500}
+    ResidualEntrada:
+      type: object
+      required: [probabilidad, impacto]
+      additionalProperties: false
+      properties:
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        nota: {type: [string, 'null'], maxLength: 1000}
+    ResidualRegistrado:
+      type: object
+      required: [id, numero, probabilidad, impacto, nivel, puntaje]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+        puntaje: {type: integer, minimum: 1, maximum: 25}
+    EstadoAceptacion:
+      type: string
+      enum: [sin_evaluar, sin_aceptar, vigente, vencida_por_cambios, excepcional, no_requiere]
+    AvisoAceptacion:
+      type: string
+      enum: [residual_esperado, plan_sin_aprobar, roles_coincidentes]
+    AceptacionEntrada:
+      type: object
+      required: [constancia, nota]
+      additionalProperties: false
+      properties:
+        constancia:
+          $ref: '#/components/schemas/ConstanciaPlan'
+        nota: {type: string, minLength: 1, maxLength: 1000, description: 'Justificación de la aceptación; texto de la empresa.'}
+        excepcional:
+          type: [object, 'null']
+          description: Obligatoria solo si el residual supera el nivel de aceptación.
+          required: [autorizaId, vencimiento]
+          additionalProperties: false
+          properties:
+            autorizaId: {type: string, format: uuid, maxLength: 36}
+            vencimiento: {type: string, format: date, maxLength: 10, description: 'Futuro; después de esta fecha la excepción deja de valer.'}
+    AceptacionRegistrada:
+      type: object
+      required: [id, numero, nivelResidual, nivelAceptacion, excepcional, estado, avisos]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
+        nivelResidual:
+          $ref: '#/components/schemas/NivelRiesgo'
+        nivelAceptacion:
+          $ref: '#/components/schemas/NivelRiesgo'
+        excepcional: {type: boolean}
+        estado:
+          $ref: '#/components/schemas/EstadoAceptacion'
+        avisos:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AvisoAceptacion'
+    AceptacionEstado:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoAceptacion'
+    EvitarEntrada:
+      type: object
+      required: [accionId, nota]
+      additionalProperties: false
+      properties:
+        accionId: {type: string, format: uuid, maxLength: 36, description: 'Acción de eliminación de la actividad, ya hecha, de este riesgo.'}
+        nota: {type: string, minLength: 1, maxLength: 1000}
+    EvitarConfirmado:
+      type: object
+      required: [id, numero]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1}
+    ConstanciaPlan:
+      type: object
+      description: Cómo se constató la conformidad del responsable del riesgo con el plan.
+      required: [tipo, referencia, fecha]
+      additionalProperties: false
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoConstancia'
+        referencia: {type: string, minLength: 1, maxLength: 200, description: 'Dónde se puede recuperar (acta, carpeta, asunto del correo).'}
+        fecha: {type: string, format: date, maxLength: 10, description: 'No futura.'}
+    AprobacionPlan:
+      type: object
+      required: [id, numero, responsableId, registradaPor, decision, constancia, mismaPersona, creadaEn]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid, maxLength: 36}
+        numero: {type: integer, minimum: 1, maximum: 100}
+        responsableId: {type: string, format: uuid, maxLength: 36, description: 'El responsable del riesgo que aprobó.'}
+        registradaPor: {type: string, format: uuid, maxLength: 36, description: 'Quien registró la aprobación.'}
+        decision: {type: string, enum: [mitigar, transferir, evitar]}
+        constancia:
+          $ref: '#/components/schemas/ConstanciaPlan'
+        mismaPersona: {type: boolean, description: 'Derivado; quien registró es el propio responsable.'}
+        creadaEn: {type: string, format: date-time, maxLength: 40}
+    Plan:
+      type: object
+      required: [riesgoId, riesgoCodigo, estado, cambios, huella, avisos, acciones, aprobacion, aprobaciones]
+      additionalProperties: false
+      properties:
+        riesgoId: {type: string, format: uuid, maxLength: 36}
+        riesgoCodigo: {type: string, maxLength: 8, pattern: '^R-[0-9]{3,6}$'}
+        estado:
+          $ref: '#/components/schemas/EstadoPlan'
+        cambios:
+          type: array
+          maxItems: 3
+          description: Por qué volvió a borrador un plan que ya se había aprobado.
+          items:
+            $ref: '#/components/schemas/CausaCambioPlan'
+        huella: {type: string, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: 'Huella del contenido del plan de hoy; se manda al aprobar.'}
+        avisos:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/AvisoPlan'
+        acciones:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Accion'
+        aprobacion:
+          oneOf:
+          - $ref: '#/components/schemas/AprobacionPlan'
+          - type: 'null'
+          description: La última aprobación, aunque ya no valga.
+        aprobaciones:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AprobacionPlan'
+    PlanAprobacionEntrada:
+      type: object
+      required: [huella, constancia]
+      additionalProperties: false
+      properties:
+        huella: {type: string, maxLength: 64, pattern: '^[0-9a-f]{64}$'}
+        constancia:
+          $ref: '#/components/schemas/ConstanciaPlan'

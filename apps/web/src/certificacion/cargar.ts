@@ -2,6 +2,8 @@
 // un parámetro. Si algo falla no se muestra nada a medias.
 import { consultarApi } from '../api/cliente';
 import type {
+  Accion,
+  Plan,
   MotivoDeclaracion,
   AvisoRetiroRiesgo,
   RiesgoDetalle,
@@ -15,10 +17,14 @@ import type {
   MarcoControles,
   VersionDeclaracion,
   VersionDeclaracionConFilas,
+  AceptacionEstado,
 } from '../api/tipos';
 import {
   validarMotivosDeclaracion,
   validarAvisoRetiroRiesgo,
+  validarAcciones,
+  validarPlan,
+  validarAceptacionEstado,
   validarRiesgoDetalle,
   validarRiesgos,
   validarEvaluacionesRiesgo,
@@ -32,6 +38,7 @@ import {
   validarVersionesDeclaracion,
 } from '../api/validadores';
 import { construirConsulta, type FiltrosDiagnostico } from './filtros';
+import { construirConsultaAcciones, type FiltrosAcciones } from './filtros-acciones';
 import { construirConsultaRiesgos, type FiltrosRiesgos } from './filtros-riesgos';
 import { construirConsultaControles, type FiltrosControles } from './filtros-controles';
 import { UUID } from '../validacion/patrones';
@@ -235,5 +242,34 @@ export const cargarMotivosDeclaracion = async (p: Base): Promise<ResultadoCarga<
     return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
   }
   const datos = validarMotivosDeclaracion(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El plan de tratamiento de un riesgo: sus acciones, su estado y el historial de aprobaciones (404 si no existe o es de otra empresa). */
+export const cargarPlan = async (p: Base & { id: string }): Promise<{ readonly tipo: 'ok'; readonly datos: Plan } | Fallo> => {
+  if (!UUID.test(p.id)) return { tipo: 'no_encontrado' };
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/plan` });
+  if (!r.ok) return fallo(r.motivo);
+  const datos = validarPlan(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El estado de la aceptación del residual de un riesgo (la API lo calcula hoy). Otra empresa o un riesgo inexistente: no encontrado. */
+export const cargarAceptacion = async (p: Base & { id: string }): Promise<{ readonly tipo: 'ok'; readonly datos: AceptacionEstado } | Fallo> => {
+  if (!UUID.test(p.id)) return { tipo: 'no_encontrado' };
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/${p.id.toLowerCase()}/aceptacion` });
+  if (!r.ok) return fallo(r.motivo);
+  const datos = validarAceptacionEstado(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** Las acciones de la empresa (todas las de sus riesgos), con los filtros de la dirección. La API decide qué ve cada persona. */
+export const cargarAcciones = async (p: Base & { filtros: FiltrosAcciones }): Promise<ResultadoCarga<Accion[]>> => {
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/acciones${construirConsultaAcciones(p.filtros)}` });
+  if (!r.ok) {
+    const f = fallo(r.motivo);
+    return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
+  }
+  const datos = validarAcciones(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };

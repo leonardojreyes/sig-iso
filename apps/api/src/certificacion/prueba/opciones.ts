@@ -8,6 +8,8 @@ import {
 import { crearAutorizacionFalsa, crearCatalogoFalso, crearUnidadFalsa, sha256Hex, type EstadoFalso } from '@sig/certificacion/prueba';
 import { crearCasosAuditoria } from '../auditoria.casos.js';
 import { crearCasosCriterios } from '../criterios.casos.js';
+import { crearCasosAcciones } from '../acciones.casos.js';
+import { crearCasosAceptacion } from '../aceptacion.casos.js';
 import { crearCasosActivos } from '../activos.casos.js';
 import { crearCasosDocumentales } from '../documentos.casos.js';
 import type { OpcionesCertificacionApi } from '../certificacion-api.module.js';
@@ -48,7 +50,7 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
       revisarRiesgo: new RevisarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
     crearRiesgo: new CrearRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
     obtenerRiesgo: new ObtenerRiesgoUseCase(unidad, autorizacion, catalogo, reloj),
-    cambiarRiesgo: new CambiarRiesgoUseCase(unidad, autorizacion, reloj),
+    cambiarRiesgo: new CambiarRiesgoUseCase(unidad, autorizacion, reloj, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     avisarRetiroRiesgo: new AvisoRetiroRiesgoUseCase(unidad, autorizacion, catalogo),
     retirarRiesgo: new RetirarRiesgoUseCase(unidad, autorizacion, reloj),
     vincularRiesgoControl: new VincularRiesgoControlUseCase(unidad, autorizacion, reloj),
@@ -64,6 +66,8 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     quitarReferencia: new QuitarReferenciaUseCase(unidad, autorizacion),
     documentos: crearCasosDocumentales(unidad, autorizacion, catalogo, p.almacen, reloj, nuevoId),
     activos: crearCasosActivos(unidad, autorizacion, reloj, nuevoId),
+    acciones: crearCasosAcciones(unidad, autorizacion, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto))),
+    aceptacion: crearCasosAceptacion(unidad, autorizacion, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     criterios: crearCasosCriterios(unidad, autorizacion, reloj),
     auditoria: crearCasosAuditoria(unidad, autorizacion, catalogo, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto)), new GeneradorDocumentoDocx()),
   };

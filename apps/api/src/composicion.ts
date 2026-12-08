@@ -9,6 +9,8 @@ import { AprobarSolicitudUseCase, CambiarRolUseCase as CambiarRolPersonaUseCase,
 import { AdoptarLibreriaUseCase, CargarLibreriaUseCase, crearUnidadDeTrabajoCarga, LectorLibreriaYaml, type ContextoCarga, crearUnidadDeTrabajoNormas, ListarLibreriasUseCase, type FlagsPort, ListarRequisitosUseCase, ObtenerRequisitoUseCase, type ContextoAdopcion, type UnidadDeTrabajoPort } from '@sig/normas';
 import { crearCasosAuditoria } from './certificacion/auditoria.casos.js';
 import { crearCasosCriterios } from './certificacion/criterios.casos.js';
+import { crearCasosAcciones } from './certificacion/acciones.casos.js';
+import { crearCasosAceptacion } from './certificacion/aceptacion.casos.js';
 import { crearCasosActivos } from './certificacion/activos.casos.js';
 import { crearCasosDocumentales } from './certificacion/documentos.casos.js';
 import type { OpcionesAutenticacion } from './autenticacion/autenticacion.module.js';
@@ -148,7 +150,7 @@ export const componerDesdeEntorno = (env: Entorno, dependencias: { readonly auto
       revisarRiesgo: new RevisarRiesgoUseCase(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
       crearRiesgo: new CrearRiesgoUseCase(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
       obtenerRiesgo: new ObtenerRiesgoUseCase(unidadCertificacion, autorizacion, catalogo, reloj),
-      cambiarRiesgo: new CambiarRiesgoUseCase(unidadCertificacion, autorizacion, reloj),
+      cambiarRiesgo: new CambiarRiesgoUseCase(unidadCertificacion, autorizacion, reloj, (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
       avisarRetiroRiesgo: new AvisoRetiroRiesgoUseCase(unidadCertificacion, autorizacion, catalogo),
       retirarRiesgo: new RetirarRiesgoUseCase(unidadCertificacion, autorizacion, reloj),
       vincularRiesgoControl: new VincularRiesgoControlUseCase(unidadCertificacion, autorizacion, reloj),
@@ -164,6 +166,8 @@ export const componerDesdeEntorno = (env: Entorno, dependencias: { readonly auto
       quitarReferencia: new QuitarReferenciaUseCase(unidadCertificacion, autorizacion),
       documentos: crearCasosDocumentales(unidadCertificacion, autorizacion, catalogo, almacen, reloj, () => randomUUID()),
       activos: crearCasosActivos(unidadCertificacion, autorizacion, reloj, () => randomUUID()),
+      acciones: crearCasosAcciones(unidadCertificacion, autorizacion, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
+      aceptacion: crearCasosAceptacion(unidadCertificacion, autorizacion, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
       criterios: crearCasosCriterios(unidadCertificacion, autorizacion, reloj),
       auditoria: crearCasosAuditoria(unidadCertificacion, autorizacion, catalogo, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex'), new GeneradorDocumentoDocx()),
     },

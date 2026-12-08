@@ -14,6 +14,9 @@ import { detectarTipoArchivo } from '../domain/deteccion-archivo.js';
 import { DeclaracionKysely } from './declaracion-kysely.adapter.js';
 import { GeneradorDocumentoDocx } from './generador-documento-docx.adapter.js';
 import { crearUnidadDeTrabajoCertificacion } from './unidad-de-trabajo-certificacion.js';
+import { createHash } from 'node:crypto';
+
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
 
 // Con PostgreSQL real: aprobar congela una versión inmutable, la numeración por empresa, la carrera entre dos aprobaciones, la
 // bitácora persistida con la huella del documento exportado y el AISLAMIENTO entre empresas (regla 2).
@@ -192,7 +195,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
     });
     const antes = JSON.stringify(congelada.justificacion);
     // Después: se cambia y se retira el riesgo, se cambia el motivo y la referencia.
-    const cambiado = await new CambiarRiesgoUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
+    const cambiado = await new CambiarRiesgoUseCase(unidad(), permitir, reloj, sha256).ejecutar({ ...yo, id: r.id, versionEsperada: 1, titulo: 'TITULO-NUEVO' });
     await new RetirarRiesgoUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, id: r.id, versionEsperada: cambiado.version });
     await motivo().ejecutar({ ...yo, libreriaCodigo: CODIGO, idEstable: 'a27-5-1', tipo: 'negocio', nota: 'NOTA-CAMBIADA', versionEsperada: 1 });
     await new GuardarReferenciaUseCase(unidad(), permitir, reloj).ejecutar({ ...yo, tipo: 'plan', titulo: 'TITULO-NUEVO', versionDoc: '2.0', fecha: '2026-11-02', ubicacion: 'OTRA', versionEsperada: 1 });

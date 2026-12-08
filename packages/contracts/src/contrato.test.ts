@@ -126,6 +126,19 @@ const GESTION_RIESGOS_ADR038: readonly (readonly [string, string, string[], bool
   ['GET /riesgos/{id}/evaluaciones', 'riesgos.ver', ['path:id'], false, true],
   ['POST /riesgos/{id}/evaluaciones', 'riesgos.gestionar', ['path:id'], true, true],
   ['POST /riesgos/{id}/revisiones', 'riesgos.gestionar', ['path:id'], true, true],
+  // Acciones de tratamiento y plan (ADR 038)
+  ['GET /acciones', 'riesgos.ver', ['query:estado', 'query:responsableId', 'query:riesgoId', 'query:vencidas'], false, false],
+  ['POST /riesgos/{id}/acciones', 'riesgos.gestionar', ['path:id'], true, true],
+  ['PUT /acciones/{id}', 'riesgos.gestionar', ['path:id'], true, true],
+  ['PUT /acciones/{id}/estado', 'acciones.estado', ['path:id'], true, true],
+  ['POST /acciones/{id}/verificacion', 'riesgos.gestionar', ['path:id'], true, true],
+  ['GET /riesgos/{id}/plan', 'riesgos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/plan/aprobacion', 'riesgos.aceptar', ['path:id'], true, true],
+  // Residual, aceptación y «evitar» confirmado (ADR 038)
+  ['POST /riesgos/{id}/residual', 'riesgos.gestionar', ['path:id'], true, true],
+  ['GET /riesgos/{id}/aceptacion', 'riesgos.ver', ['path:id'], false, true],
+  ['POST /riesgos/{id}/aceptacion', 'riesgos.aceptar', ['path:id'], true, true],
+  ['POST /riesgos/{id}/evitar', 'riesgos.gestionar', ['path:id'], true, true],
 ];
 const OPS_GESTION_RIESGOS = GESTION_RIESGOS_ADR038.map((x) => x[0]);
 
@@ -573,7 +586,7 @@ describe('riesgos mínimos y justificación de la Declaración (ADR 037)', () =>
   it('conjunto exacto de propiedades de los esquemas nuevos', () => {
     const props = (n: string) => Object.keys(doc.components.schemas[n]!.properties).sort();
     expect(props('Riesgo')).toEqual(['codigo', 'decision', 'descripcion', 'escenario', 'estado', 'id', 'impacto', 'incompleto', 'nivel', 'probabilidad', 'proximaRevision', 'puntaje', 'responsableId', 'titulo', 'version']);
-    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
+    expect(props('RiesgoListado')).toEqual([...props('Riesgo'), 'aceptacion', 'controles', 'estadoRevision', 'sinTratamiento', 'tratamientosPrevistos'].sort());
     expect(props('RiesgoDetalle')).toEqual([...props('Riesgo'), 'controles', 'estadoRevision', 'tratamientosPrevistos'].sort());
     expect(props('MotivoDeclaracion')).toEqual(['idEstable', 'libreriaCodigo', 'nota', 'tipo', 'version']);
     expect(props('ReferenciaDeclaracion')).toEqual(['fecha', 'tipo', 'titulo', 'ubicacion', 'version', 'versionDoc']);
@@ -878,5 +891,49 @@ describe('criterios de evaluación (ADR 038)', () => {
     expect(props('CeldaMatriz')).toEqual(['cantidad', 'impacto', 'nivel', 'probabilidad', 'puntaje']);
     expect(doc.components.schemas.Criterios!.properties.matriz).toMatchObject({ minItems: 25, maxItems: 25 });
     expect(doc.components.schemas.Criterios!.properties.origen.enum).toEqual(['omision', 'empresa']);
+  });
+});
+
+describe('acciones de tratamiento y plan (ADR 038)', () => {
+  const esq = (n: string) => doc.components.schemas[n]!;
+  const props = (n: string) => Object.keys(esq(n).properties).sort();
+  const libres = (n: string) =>
+    Object.entries<any>(esq(n).properties)
+      .filter(([, p]) => (p.type === 'string' || (Array.isArray(p.type) && p.type.includes('string'))) && !p.format && !p.pattern && !p.enum && !p.$ref)
+      .map(([k]) => k)
+      .sort();
+  it('los textos libres de la empresa son EXACTAMENTE estos y están acotados (nunca van a la bitácora)', () => {
+    const esperados: Record<string, string[]> = { AccionEntrada: ['descripcion'], AccionCambios: ['descripcion'], AccionEstadoEntrada: ['nota'], AccionVerificacionEntrada: ['nota'], ConstanciaPlan: ['referencia'], PlanAprobacionEntrada: [] };
+    for (const [n, k] of Object.entries(esperados)) {
+      expect(libres(n), n).toEqual(k);
+      for (const c of k) expect(esq(n).properties[c].maxLength, `${n} ${c}`).toBeGreaterThan(0);
+    }
+    expect(libres('Accion')).toEqual(['descripcion', 'nota']);
+  });
+  it('la empresa, el código y los datos derivados nunca se envían', () => {
+    for (const n of ['AccionEntrada', 'AccionCambios', 'AccionEstadoEntrada', 'AccionVerificacionEntrada', 'PlanAprobacionEntrada', 'ConstanciaPlan'])
+      expect(props(n).filter((k) => /empresa|codigo|numero|vencida|mismaPersona|riesgoId|registradaPor/i.test(k)), n).toEqual([]);
+  });
+  it('conjunto exacto de propiedades y listas cerradas («vencida» se deriva, no es un estado)', () => {
+    expect(props('Accion')).toEqual(['codigo', 'controlId', 'descripcion', 'estado', 'fechaObjetivo', 'fechaReal', 'id', 'nota', 'numero', 'responsableId', 'riesgoId', 'tipo', 'verificacion', 'version', 'vencida'].sort());
+    expect(props('Plan')).toEqual(['acciones', 'aprobacion', 'aprobaciones', 'avisos', 'cambios', 'estado', 'huella', 'riesgoCodigo', 'riesgoId']);
+    expect(props('AprobacionPlan')).toEqual(['constancia', 'creadaEn', 'decision', 'id', 'mismaPersona', 'numero', 'registradaPor', 'responsableId']);
+    expect(esq('EstadoAccion').enum).toEqual(['pendiente', 'en_curso', 'hecha', 'cancelada']);
+    expect(esq('TipoAccion').enum).toEqual(['control_nuevo', 'mejora_control', 'transferencia_seguro', 'eliminacion_actividad', 'otra']);
+    expect(esq('TipoConstancia').enum).toEqual(['acta', 'correo', 'reunion', 'otro']);
+    expect(esq('EstadoPlan').enum).toEqual(['no_corresponde', 'borrador', 'aprobado']);
+    expect(esq('CausaCambioPlan').enum).toEqual(['acciones', 'decision', 'responsable']);
+    expect(esq('AvisoPlan').enum).toEqual(['sin_acciones', 'mitigar_sin_control']);
+  });
+  it('cambiar, avanzar y verificar exigen la versión que la persona vio; aprobar, la huella del plan que vio', () => {
+    for (const n of ['AccionCambios', 'AccionEstadoEntrada', 'AccionVerificacionEntrada']) expect(esq(n).required, n).toContain('versionEsperada');
+    expect(esq('PlanAprobacionEntrada').required).toEqual(['huella', 'constancia']);
+    expect(esq('PlanAprobacionEntrada').properties.huella.pattern).toBe('^[0-9a-f]{64}$');
+  });
+  it('el permiso de cada operación: administrar riesgos, el de estado por objeto y aceptar para aprobar el plan', () => {
+    expect(op('PUT /acciones/{id}/estado')['x-permiso']).toBe('acciones.estado');
+    expect(op('POST /riesgos/{id}/plan/aprobacion')['x-permiso']).toBe('riesgos.aceptar');
+    for (const id of ['POST /riesgos/{id}/acciones', 'PUT /acciones/{id}', 'POST /acciones/{id}/verificacion']) expect(op(id)['x-permiso'], id).toBe('riesgos.gestionar');
+    for (const id of ['GET /acciones', 'GET /riesgos/{id}/plan']) expect(op(id)['x-permiso'], id).toBe('riesgos.ver');
   });
 });

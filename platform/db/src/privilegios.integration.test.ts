@@ -66,6 +66,9 @@ const ESPERADO: Record<string, Partial<Record<RolBd, string[]>>> = {
   criterios_version: { app: ["SELECT", "INSERT"] }, // inmutable: cada cambio es una versión nueva (migración 0027)
   riesgo_evaluacion: { app: ["SELECT", "INSERT"] }, // historial inmutable: ni UPDATE ni DELETE (migración 0028)
   riesgo_activo: { app: ["SELECT", "INSERT", "DELETE"] }, // la liga se quita con rastro, nunca se actualiza (migración 0026)
+  accion_tratamiento: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE: una acción se cancela (migración 0029)
+  plan_aprobacion: { app: ["SELECT", "INSERT"] }, // hecho inmutable: ni UPDATE ni DELETE (migración 0029)
+  riesgo_aceptacion: { app: ["SELECT", "INSERT"] }, // aceptación inmutable: una nueva sustituye a la anterior, nunca UPDATE ni DELETE (migración 0030)
   persona_proceso: { app: ["SELECT", "INSERT", "DELETE"] }, // la relación se quita con rastro (migración 0023)
   programa_auditoria: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE (migración 0024)
   programa_norma: { app: ["SELECT", "INSERT", "DELETE"] }, // configuración que se quita con rastro (migración 0024)
@@ -398,6 +401,8 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         // auditoría interna (0024): nunca el código, el año, el correlativo, el programa ni la autoría.
         programa_auditoria: { si: ["objetivo", "estado", "aprobado_por", "aprobado_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "anio", "creado_por", "creado_en"] },
         auditoria: { si: ["objetivo", "estado", "inicio", "fin", "reunion_apertura", "reunion_cierre", "reprogramaciones", "cancelacion_motivo", "cancelacion_nota", "informe_emitido_por", "informe_emitido_en", "cerrada_por", "cerrada_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "programa_id", "anio", "numero", "codigo", "creado_por", "creado_en"] },
+        // gestión de riesgos completa (0029): nunca el riesgo, el correlativo ni la autoría de una acción.
+        accion_tratamiento: { si: ["descripcion", "tipo", "responsable_id", "fecha_objetivo", "fecha_real", "estado", "nota", "control_id", "verificacion_fecha", "verificacion_nota", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "riesgo_id", "numero", "creado_por", "creado_en"] },
         // gestión de riesgos completa (0026): nunca el código, el correlativo ni la autoría de un activo.
         activo: { si: ["nombre", "descripcion", "tipo", "clasificacion", "responsable_id", "estado", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "numero", "codigo", "creado_por", "creado_en"] },
         // auditoría interna (0023): nunca el código, la marca transversal ni la autoría de un proceso.
@@ -427,6 +432,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
             "retencion_tipo",
             "proceso",
             "activo",
+            "accion_tratamiento",
             "programa_auditoria",
             "auditoria",
             "auditoria_item",
@@ -447,10 +453,11 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         relname: string;
         relrowsecurity: boolean;
         relforcerowsecurity: boolean;
-      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
+      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('accion_tratamiento', 'plan_aprobacion', 'alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_aceptacion', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
         owner(),
       );
       expect(r.rows.map((f) => f.relname)).toEqual([
+        "accion_tratamiento",
         "activo",
         "alcance",
         "auditoria",
@@ -487,6 +494,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         "libreria_entrada_norma",
         "motivo_inclusion",
         "persona_proceso",
+        "plan_aprobacion",
         "proceso",
         "programa_auditoria",
         "programa_exclusion",
@@ -494,6 +502,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         "referencia_tratamiento",
         "retencion_tipo",
         "riesgo",
+        "riesgo_aceptacion",
         "riesgo_activo",
         "riesgo_control",
         "riesgo_entrada",
