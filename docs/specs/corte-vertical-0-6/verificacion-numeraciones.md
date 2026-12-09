@@ -43,6 +43,16 @@ Las filas con más riesgo de error, según `experto-iso`:
 
 Existe la **Enmienda 1:2024** de ISO 9001:2015 y de ISO/IEC 27001:2022 (cambio climático en 4.1 y 4.2), según `experto-iso` con certeza media-alta. No es una edición nueva, así que no cambia la numeración. Decide si el campo `edicion` del YAML debe reflejarla; por ahora se deja la edición base.
 
+## Resultado de la comprobación de numeraciones (2026-12-09)
+
+Comparadas las 21 entradas con los índices de la NTE INEN-ISO 9001:2016 y de la NTE INEN-ISO/IEC 27001:2023 (solo números y temas; sin texto de las normas):
+
+- **ISO 9001:2015:** las 21 cláusulas existen con ese número y el tema coincide. `ha-mejora` = 10.3 (la 10.1 de generalidades no tiene entrada propia, como indica la nota) y `ha-no-conformidad` = 10.2.
+- **ISO/IEC 27001:2022:** las 21 cláusulas existen y el tema coincide. `ha-mejora` = 10.1 y `ha-no-conformidad` = 10.2.
+- **ISO/IEC 42001:2023:** pendiente, sin ejemplar.
+- **Títulos y guías:** no comprobados. Requieren lectura completa del texto.
+- **Casillas «Verificado»:** sin marcar; la verificación final es del responsable.
+
 ## Tabla de verificación
 
 |   # | Entrada             | Tema (título provisional)          | Cap. | ISO 9001:2015 | ISO/IEC 27001:2022 | ISO/IEC 42001:2023 | Alcance | Verificado |
