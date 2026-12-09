@@ -1,11 +1,11 @@
 import { notFound, redirect } from 'next/navigation';
 import { crearDependencias } from '../../../../../../../src/auth/dependencias';
-import { cargarAceptacion, cargarRiesgo } from '../../../../../../../src/certificacion/cargar';
+import { cargarAceptacion, cargarEvaluacionesRiesgo, cargarRiesgo } from '../../../../../../../src/certificacion/cargar';
 import { leerAvisoEscritura } from '../../../../../../../src/certificacion/escribir';
 import { contextoActual } from '../../../../../../../src/marca/servidor';
 import { cargarPersonas } from '../../../../../../../src/personas/cargar';
 import type { OpcionPersona } from '../../../../../../../src/pantallas/riesgos';
-import { PantallaRiesgoAceptacion } from '../../../../../../../src/pantallas/riesgo-aceptacion';
+import { PantallaRiesgoAceptacion, type NivelMostrado } from '../../../../../../../src/pantallas/riesgo-aceptacion';
 import { PantallaSinPermiso } from '../../../../../../../src/pantallas/sin-permiso';
 import { UUID } from '../../../../../../../src/validacion/patrones';
 
@@ -37,6 +37,21 @@ export default async function Page({
   if (a.tipo === 'no_encontrado') notFound();
   if (a.tipo === 'no_disponible') throw new Error('No se pudo cargar la aceptación');
 
+  // Los dos niveles: el del análisis vigente (no residual ni revisión sin cambio) y el del último residual escrito.
+  const ev = await cargarEvaluacionesRiesgo({ ...base, id });
+  if (ev.tipo === 'ingresar') redirect(retorno);
+  if (ev.tipo === 'sin_permiso') return <PantallaSinPermiso empresa={empresa} persona={persona} activo="riesgos" />;
+  if (ev.tipo === 'no_encontrado') notFound();
+  if (ev.tipo === 'no_disponible') throw new Error('No se pudieron cargar las evaluaciones');
+  type Evaluacion = (typeof ev.datos)[number];
+  const masReciente = (xs: readonly Evaluacion[]): Evaluacion | null => xs.reduce<Evaluacion | null>((m, e) => (m === null || e.numero > m.numero ? e : m), null);
+  const aNivel = (e: Evaluacion | null): NivelMostrado | null =>
+    e === null ? null : { nivel: e.nivel, probabilidad: e.probabilidad, impacto: e.impacto, puntaje: e.puntaje };
+  const niveles = {
+    inicial: aNivel(masReciente(ev.datos.filter((e) => e.tipo !== 'residual' && e.tipo !== 'revision'))),
+    residual: aNivel(masReciente(ev.datos.filter((e) => e.tipo === 'residual'))),
+  };
+
   // Solo quien administra necesita la lista para elegir a quien autoriza una excepción. La API decide de verdad.
   let personas: OpcionPersona[] = [];
   if (persona.roles.includes('administrador_sig')) {
@@ -53,6 +68,7 @@ export default async function Page({
       persona={persona}
       riesgo={r.datos}
       estado={a.datos}
+      niveles={niveles}
       personas={personas}
       avisoEscritura={leerAvisoEscritura(parametros)}
     />

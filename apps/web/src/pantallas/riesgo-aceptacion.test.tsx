@@ -14,11 +14,22 @@ const base = (o: Partial<PropsRiesgoAceptacion> = {}): PropsRiesgoAceptacion => 
   persona: admin,
   riesgo: { id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', estado: 'vigente', decision: 'mitigar' },
   estado: { estado: 'sin_aceptar' },
+  niveles: { inicial: { nivel: 'alto', probabilidad: 3, impacto: 4, puntaje: 12 }, residual: { nivel: 'bajo', probabilidad: 1, impacto: 2, puntaje: 2 } },
   personas: [{ id: U, nombre: 'Laura Mena' }],
   ...o,
 });
 
 describe('PantallaRiesgoAceptacion', () => {
+  it('muestra el nivel inicial y el residual, o dice que todavía no hay residual', () => {
+    const c = render(<PantallaRiesgoAceptacion {...base()} />);
+    expect(c.container.textContent).toContain('Nivel inicial');
+    expect(c.container.textContent).toContain('Alto');
+    expect(c.container.textContent).toContain('Bajo');
+    c.unmount();
+    const sin = render(<PantallaRiesgoAceptacion {...base({ niveles: { inicial: null, residual: null } })} />);
+    expect(sin.container.textContent).toContain('Sin residual escrito todavía');
+    sin.unmount();
+  });
   it('no tiene violaciones de accesibilidad (axe) en sus estados principales', async () => {
     const estados = [
       <PantallaRiesgoAceptacion key="a" {...base()} />,
