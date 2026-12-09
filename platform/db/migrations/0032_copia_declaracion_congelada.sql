@@ -35,7 +35,9 @@ alter table declaracion_riesgo
   -- Quién y cuándo aceptó van juntos y solo si hay estado de aceptación.
   add check ((aceptada_por is null) = (aceptada_en is null)),
   add check (aceptada_por is null or aceptacion_estado is not null),
-  add foreign key (empresa_id, aceptada_por) references usuario (empresa_id, id);
+  -- NOT VALID: no valida filas existentes (todas nulas en esta columna) y así no consulta `usuario` con RLS al migrar (el rol
+  -- propietario no tiene empresa en el contexto). Las inserciones nuevas sí se comprueban.
+  add constraint declaracion_riesgo_aceptada_por_fk foreign key (empresa_id, aceptada_por) references usuario (empresa_id, id) not valid;
 
 -- Activos ligados al riesgo al aprobar: identificador y clasificación. El código y el nombre no se copian (texto libre):
 -- se leen de la tabla viva; la clasificación se congela porque es el valor que la Declaración justificaba.
