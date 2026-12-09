@@ -82,8 +82,12 @@ describe('escrituras de residual y aceptación desde la web', () => {
 
   it('aceptar como excepcional manda quien autoriza y el vencimiento', async () => {
     const { enviar, llamadas } = await montar(201);
-    await enviar(registrarAceptacion, 'registrar-aceptacion', { riesgoId: RIESGO, constanciaTipo: 'correo', constanciaReferencia: 'Asunto 12', constanciaFecha: '2026-11-20', nota: 'Excepción', excepcional: 'on', autorizaId: PERSONA, vencimiento: '2027-06-30' });
-    expect(llamadas[0]?.cuerpo).toEqual({ constancia: { tipo: 'correo', referencia: 'Asunto 12', fecha: '2026-11-20' }, nota: 'Excepción', excepcional: { autorizaId: PERSONA, vencimiento: '2027-06-30' } });
+    await enviar(registrarAceptacion, 'registrar-aceptacion', { riesgoId: RIESGO, constanciaTipo: 'correo', constanciaReferencia: 'Asunto 12', constanciaFecha: '2026-11-20', nota: 'Excepción', excepcional: 'on', autorizaId: PERSONA, vencimiento: '2027-06-30', autorizaConstanciaTipo: 'reunion', autorizaConstanciaReferencia: 'Acta de dirección 12', autorizaConstanciaFecha: '2026-11-19' });
+    expect(llamadas[0]?.cuerpo).toEqual({
+      constancia: { tipo: 'correo', referencia: 'Asunto 12', fecha: '2026-11-20' },
+      nota: 'Excepción',
+      excepcional: { autorizaId: PERSONA, vencimiento: '2027-06-30', constanciaAutoriza: { tipo: 'reunion', referencia: 'Acta de dirección 12', fecha: '2026-11-19' } },
+    });
   });
 
   it('una excepción sin quien autoriza válido no llega a la API', async () => {

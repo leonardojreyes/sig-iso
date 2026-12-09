@@ -11,6 +11,10 @@ export interface FilaAceptacion extends AceptacionDelResidual {
   readonly constanciaTipo: TipoConstancia | null;
   readonly constanciaReferencia: string | null;
   readonly constanciaFecha: string | null;
+  /** Constancia del autorizador (alta dirección), solo en la aceptación excepcional. */
+  readonly constanciaAutorizaTipo: TipoConstancia | null;
+  readonly constanciaAutorizaReferencia: string | null;
+  readonly constanciaAutorizaFecha: string | null;
   /** Justificación obligatoria; en «evitar confirmado», por qué la actividad ya no aplica. */
   readonly nota: string;
   /** Nivel residual que se aceptó (valor cerrado); nulo en «evitar confirmado». */

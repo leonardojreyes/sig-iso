@@ -518,4 +518,11 @@ export class DirectorioPersonasKysely implements DirectorioPersonasPort {
       ) as existe`.execute(this.db);
     return r.rows[0]?.existe === true;
   }
+
+  async esAltaDireccionActiva(personaId: string): Promise<boolean> {
+    const r = await sql<{ existe: boolean }>`select exists (
+        select 1 from usuario where empresa_id = ${this.empresaId} and id = ${personaId} and rol = 'alta_direccion' and baja_en is null
+      ) as existe`.execute(this.db);
+    return r.rows[0]?.existe === true;
+  }
 }

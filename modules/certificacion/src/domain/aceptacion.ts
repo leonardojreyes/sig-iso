@@ -1,6 +1,7 @@
 // Riesgo residual y su aceptación (ADR 038, spec H5, ajustes 1 a 7 del plan). Dominio puro: sin base de datos ni fechas del reloj (la fecha
 // de «hoy» llega como parámetro, `AAAA-MM-DD`). Lo que sostiene una aceptación se compara aquí; lo que se guarda lo decide la capa de datos.
 import { ErrorCertificacion } from './errores.js';
+import { sumarMeses } from './fechas.js';
 import type { DecisionTratamiento, NivelRiesgo } from './riesgo.js';
 
 export type { NivelRiesgo };
@@ -45,6 +46,13 @@ export type EstadoAceptacion = 'sin_evaluar' | 'sin_aceptar' | 'vigente' | 'venc
 
 /** De dónde sale el residual de un riesgo según su decisión. */
 export type OrigenResidual = 'analisis' | 'escrito' | 'no_aplica';
+
+/** Una aceptación excepcional caduca como mucho a los 12 meses de registrarse (decisión del responsable). */
+export const MESES_MAX_EXCEPCION = 12;
+
+/** El vencimiento va desde hoy (no puede ser pasado) hasta 12 meses después. */
+export const vencimientoExcepcionValido = (vencimiento: string, hoy: string): boolean =>
+  vencimiento >= hoy && vencimiento <= sumarMeses(hoy, MESES_MAX_EXCEPCION);
 
 /** Tope de la escala de cada eje; el residual nunca supera al análisis vigente (H5.1). */
 export const ESCALA_RESIDUAL_MAX = 5;
