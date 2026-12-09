@@ -4,9 +4,9 @@
 
 ## Resumen (2026-12-09)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito B cerrado** (tareas 19 a 30 hechas, en `main` con #36 y #38). La tarea 24 queda pendiente solo de la verificación con navegador (axe en `/acciones` y `/riesgos/{id}/plan`). Migraciones usadas: `0026` a `0031`.
-- **Entorno local listo:** Keycloak 26.8.2 con el realm `sigiso` (instalado por `pnpm keycloak:install`, en `.local`); base de desarrollo migrada y con datos de prueba; `pnpm keycloak:verify` y `pnpm web:verify-login` en verde. `pnpm web:verify-riesgos` lo corrió el responsable; el resultado no quedó registrado aquí.
-- **Siguiente:** cerrar la tarea 24 (axe en navegador); después, hito C (tareas 31 a 39).
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito B cerrado** (tareas 19 a 30 hechas, en `main` con #36 y #38). Tarea 24 verificada: `pnpm web:verify-riesgos` pasó completo (riesgos y Declaración justificada, de punta a punta, con permisos y aislamiento); las pantallas `/acciones` y `/riesgos/{id}/plan` las revisó el responsable en navegador, sin resultado de herramienta registrado. Migraciones usadas: `0026` a `0031`.
+- **Entorno local listo:** Keycloak 26.8.2 con el realm `sigiso` (instalado por `pnpm keycloak:install`, en `.local`); base de desarrollo migrada y con datos de prueba; `pnpm keycloak:verify`, `pnpm web:verify-login` y `pnpm web:verify-riesgos` en verde.
+- **Siguiente:** hito C (tareas 31 a 39).
 - **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), Gestión de riesgos completa hitos A y B (#35, #36, #38), limpieza de accesibilidad (#25), registro de estado (#39) y numeraciones de la librería de ejemplo contra 9001 y 27001 (#40).
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031); PR #17 (paquete de seguridad 0.9). Abiertos con comentario.
