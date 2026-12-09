@@ -4,8 +4,17 @@ import type { AvisoEscritura } from '../certificacion/escribir';
 import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 import { AvisoDeEscritura } from './aviso-escritura';
+import { InsigniaNivel } from './riesgos';
 import { MarcoApp } from './marco';
 import type { OpcionPersona } from './riesgos';
+
+/** Un nivel ya calculado por la API: el del análisis vigente o el del último residual escrito. */
+export interface NivelMostrado {
+  readonly nivel: 'bajo' | 'medio' | 'alto' | 'critico';
+  readonly probabilidad: number;
+  readonly impacto: number;
+  readonly puntaje: number;
+}
 
 export interface PropsRiesgoAceptacion {
   readonly empresa: Empresa;
@@ -18,6 +27,8 @@ export interface PropsRiesgoAceptacion {
     readonly decision: 'mitigar' | 'retener' | 'transferir' | 'evitar';
   };
   readonly estado: AceptacionEstado;
+  /** Nivel inicial (análisis vigente) y residual (último escrito); nulos si no existen todavía. */
+  readonly niveles: { readonly inicial: NivelMostrado | null; readonly residual: NivelMostrado | null };
   /** Personas activas que pueden autorizar una aceptación excepcional (solo para quien administra). */
   readonly personas: readonly OpcionPersona[];
   readonly avisoEscritura?: AvisoEscritura | null;
@@ -38,7 +49,7 @@ const TONO: Record<EstadoAceptacion, 'success' | 'info' | 'warning' | 'danger' |
  * Residual y aceptación de un riesgo (ADR 038, tareas 26 a 29). El estado lo calcula la API; aquí solo se muestra y se piden los datos.
  * Quien no administra riesgos ve el estado y no ve formularios de escritura (la API también lo rechazaría con 403).
  */
-export const PantallaRiesgoAceptacion = ({ empresa, persona, riesgo, estado, personas, avisoEscritura }: PropsRiesgoAceptacion) => {
+export const PantallaRiesgoAceptacion = ({ empresa, persona, riesgo, estado, niveles, personas, avisoEscritura }: PropsRiesgoAceptacion) => {
   const t = es.aceptacion;
   const administra = persona.roles.includes('administrador_sig');
   const vigente = riesgo.estado === 'vigente';
@@ -64,6 +75,16 @@ export const PantallaRiesgoAceptacion = ({ empresa, persona, riesgo, estado, per
           <Badge tono={TONO[estado.estado]}>{t.estados[estado.estado]}</Badge>
           <span className="text-sm text-fg-muted">{t.estadoAyuda[estado.estado]}</span>
         </div>
+        <dl className="mt-3 grid max-w-3xl gap-2 text-sm md:grid-cols-2">
+          <div>
+            <dt className="text-fg-muted">{t.nivelInicial}</dt>
+            <dd>{niveles.inicial ? <InsigniaNivel {...niveles.inicial} /> : t.sinNivel}</dd>
+          </div>
+          <div>
+            <dt className="text-fg-muted">{t.nivelResidual}</dt>
+            <dd>{niveles.residual ? <InsigniaNivel {...niveles.residual} /> : t.sinResidual}</dd>
+          </div>
+        </dl>
       </Card>
 
       {!administra && <Alert tono="info" titulo={t.soloVer} />}
