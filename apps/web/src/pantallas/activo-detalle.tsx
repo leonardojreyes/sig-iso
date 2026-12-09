@@ -73,7 +73,7 @@ export const PantallaActivoDetalle = ({ empresa, persona, activo: a, personas, a
             {a.riesgos.map((r) => (
               <tr key={r.id}>
                 <Td>
-                  <a className="font-medium text-primary underline" href={`/e/${empresa.id}/riesgos/${r.id}`}>
+                  <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center font-medium text-primary underline" href={`/e/${empresa.id}/riesgos/${r.id}`}>
                     <span className="font-mono">{r.codigo}</span> · {r.titulo}
                   </a>
                 </Td>
