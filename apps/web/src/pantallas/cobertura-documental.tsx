@@ -82,7 +82,7 @@ export const PantallaCoberturaDocumental = ({ empresa, persona, cobertura: c, fi
                       <ul className="mt-1 text-sm">
                         {e.documentos.map((d) => (
                           <li key={d.id}>
-                            <a className="font-medium text-primary underline" href={`${base}/${d.id}`}>
+                            <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center font-medium text-primary underline" href={`${base}/${d.id}`}>
                               {d.codigo}
                             </a>
                           </li>

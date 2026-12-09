@@ -91,7 +91,7 @@ export const PantallaAcciones = ({ empresa, persona, acciones, directorio, filtr
               {acciones.map((a) => (
                 <tr key={a.id} className="align-top">
                   <Td className="font-mono text-sm">
-                    <a className="text-primary underline" href={`/e/${empresa.id}/riesgos/${a.riesgoId}/plan`} aria-label={t.verPlan(a.codigo)}>
+                    <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center text-primary underline" href={`/e/${empresa.id}/riesgos/${a.riesgoId}/plan`} aria-label={t.verPlan(a.codigo)}>
                       {a.codigo}
                     </a>
                   </Td>

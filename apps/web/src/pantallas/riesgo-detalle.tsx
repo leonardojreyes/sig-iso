@@ -253,7 +253,7 @@ export const PantallaRiesgoDetalle = ({ empresa, persona, riesgo, aviso, control
               <ul className="mb-3 flex flex-col gap-2">
                 {activosLigados.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-3 text-sm text-fg">
-                    <a className="font-medium text-primary underline" href={`/e/${empresa.id}/activos/${a.id}`}>
+                    <a className="inline-flex min-h-[var(--sig-density-target-min)] items-center font-medium text-primary underline" href={`/e/${empresa.id}/activos/${a.id}`}>
                       <span className="font-mono">{a.codigo}</span> · {a.nombre}
                     </a>
                     {a.estado === 'retirado' && <Badge>{ta.estadoRetirado}</Badge>}
