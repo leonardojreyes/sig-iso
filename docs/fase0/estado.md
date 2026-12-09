@@ -4,12 +4,13 @@
 
 ## Resumen (2026-12-09)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito B cerrado** (tareas 19 a 30 hechas; la 24 sigue pendiente de la verificación final con navegador y servicios). Hito A en `main` (#35), hito B en `main` (#36 y #38). Migraciones usadas: `0026` a `0031` (`0031`: constancia del autorizador de la excepción).
-- **Siguiente:** tarea 4.4 (contrastar numeraciones de la librería de ejemplo con ISO 9001 y 27001; 42001 sin ejemplar), verificación final de la tarea 24 y después el hito C (tareas 31 a 39).
-- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), hitos A y B de Gestión de riesgos completa (#35, #36), reglas de excepción y niveles de aceptación (#38), limpieza de accesibilidad (#25). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito B cerrado** (tareas 19 a 30 hechas, en `main` con #36 y #38). Tarea 24 verificada: `pnpm web:verify-riesgos` pasó completo (riesgos y Declaración justificada, de punta a punta, con permisos y aislamiento); `/acciones` y `/riesgos/{id}/plan` revisadas con axe-core en Chrome (WCAG 2.2 AA): sin violaciones de la aplicación (la única es un icono de extensión del navegador). Quedan en la base local de desarrollo el riesgo R-013 y la acción R-013.T1, marcados «VERIF-». Migraciones usadas: `0026` a `0031`.
+- **Entorno local listo:** Keycloak 26.8.2 con el realm `sigiso` (instalado por `pnpm keycloak:install`, en `.local`); base de desarrollo migrada y con datos de prueba; `pnpm keycloak:verify`, `pnpm web:verify-login` y `pnpm web:verify-riesgos` en verde.
+- **Siguiente:** hito C (tareas 31 a 39).
+- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), Gestión de riesgos completa hitos A y B (#35, #36, #38), limpieza de accesibilidad (#25), registro de estado (#39) y numeraciones de la librería de ejemplo contra 9001 y 27001 (#40).
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031); PR #17 (paquete de seguridad 0.9). Abiertos con comentario.
-- **Cerrados sin fusionar:** PR #24 (`refactor/web-control-escritura`, con commits que no están en `main`; su rama se conserva) y PR #37 (duplicado de #38 por conflicto con el squash de #36).
+- **Cerrados sin fusionar:** PR #24 (su rama `refactor/web-control-escritura` se conserva) y PR #37 (duplicado de #38 por el squash de #36).
 - **Pendiente del responsable:** decisiones de producto de los «Límites conocidos» de los ADR 039 y 040; «sin tratamiento» con acciones (cambia el contrato); dónde registrar las reglas de excepción (ADR o spec).
 - **Bloqueos externos (no técnicos):** asesor legal para el ADR 028 (hasta entonces **solo datos de prueba**); ejemplar de ISO/IEC 42001 para la columna de la tarea 4.4.
 - **Cómo trabajamos:** una rama `feature/…` por módulo, PR con los checks en verde y el merge lo hace el responsable; un solo `/review` al final; al cerrar un módulo se marca en la hoja de ruta y se actualiza este archivo en el mismo PR.
