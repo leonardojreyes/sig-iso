@@ -2,17 +2,17 @@
 
 **Léelo primero al iniciar cualquier sesión.** Este bloque es el resumen; lo que sigue debajo es el historial detallado (no hace falta releerlo para trabajar).
 
-## Resumen (2026-12-04)
+## Resumen (2026-12-09)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **tareas 1 a 29 de 39 hechas** (la 24 incluye la lista global `/acciones` y falta el axe en navegador real; la 25 es la migración `0030`) (hito A integrado en `main`, PR #35; fase 4 de 7 en curso). Rama `feature/gestion-riesgos-hito-b`. Migraciones usadas: `0026` (activos), `0027` (criterios), `0028` (evaluaciones), `0029` (acciones y aprobación del plan) y `0030` (aceptación del residual).
-- **Siguiente:** aprobar PR #36 (hito B, tareas 19 a 30 hechas; `/review` hecho); después, hito C (tareas 31 a 39). Contrato y API de la 24 hechos (`/acciones`, `/riesgos/{id}/acciones`, `/riesgos/{id}/plan`, `/riesgos/{id}/plan/aprobacion`). Después el resto del hito B (hasta la 30) y el C (31 a 39). Al actualizar una base con riesgos: `pnpm db:migrate` y `pnpm riesgos:registrar-migradas` (guía de ejecución).
-- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29) Auditoría interna (#31) y el hito A de Gestión de riesgos completa (#35). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
+- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito B cerrado** (tareas 19 a 30 hechas; la 24 sigue pendiente de la verificación final con navegador y servicios). Hito A en `main` (#35), hito B en `main` (#36 y #38). Migraciones usadas: `0026` a `0031` (`0031`: constancia del autorizador de la excepción).
+- **Siguiente:** tarea 4.4 (contrastar numeraciones de la librería de ejemplo con ISO 9001 y 27001; 42001 sin ejemplar), verificación final de la tarea 24 y después el hito C (tareas 31 a 39).
+- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), hitos A y B de Gestión de riesgos completa (#35, #36), reglas de excepción y niveles de aceptación (#38), limpieza de accesibilidad (#25). Hoja de ruta: `docs/producto/hoja-de-ruta.md`.
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
-- **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031, aplaza el 0.8 y reduce el 0.9); PR #17 (paquete de seguridad 0.9). Siguen abiertos con comentario; no se cierran ni se fusionan todavía.
-- **Pendiente del responsable:** decidir el PR #24 (`refactor/web-control-escritura`, con 3 commits que **no** están en `main`: fusionar o cerrar); decidir #25 (accesibilidad de subida de normas); decisiones de producto de los «Límites conocidos» de los ADR 039 y 040; «sin tratamiento» con acciones (cambia el contrato).
-- **Bloqueos externos (no técnicos):** asesor legal para el ADR 028 (hasta entonces **solo datos de prueba**); numeraciones y títulos de la librería de ejemplo (tarea 4.4) con tus ejemplares de la norma.
-- **Cómo trabajamos:** una rama `feature/…` por módulo, PR con los 7 checks en verde y el merge lo haces tú; un solo `/review` al final; al cerrar un módulo se marca en la hoja de ruta y se actualiza este archivo en el mismo PR.
-
+- **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031); PR #17 (paquete de seguridad 0.9). Abiertos con comentario.
+- **Cerrados sin fusionar:** PR #24 (`refactor/web-control-escritura`, con commits que no están en `main`; su rama se conserva) y PR #37 (duplicado de #38 por conflicto con el squash de #36).
+- **Pendiente del responsable:** decisiones de producto de los «Límites conocidos» de los ADR 039 y 040; «sin tratamiento» con acciones (cambia el contrato); dónde registrar las reglas de excepción (ADR o spec).
+- **Bloqueos externos (no técnicos):** asesor legal para el ADR 028 (hasta entonces **solo datos de prueba**); ejemplar de ISO/IEC 42001 para la columna de la tarea 4.4.
+- **Cómo trabajamos:** una rama `feature/…` por módulo, PR con los checks en verde y el merge lo hace el responsable; un solo `/review` al final; al cerrar un módulo se marca en la hoja de ruta y se actualiza este archivo en el mismo PR.
 ---
 
 ## Historial detallado
