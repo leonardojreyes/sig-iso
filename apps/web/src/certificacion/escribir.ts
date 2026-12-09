@@ -1197,12 +1197,17 @@ export const registrarAceptacion = (peticion: Request, entrada: Entrada): Promis
       if (!referencia || referencia.length > 200 || !fecha || !FECHA_FORMULARIO.test(fecha)) return null;
       if (!nota || nota.length > 1000) return null;
       const excepcional = campo(f, 'excepcional') === 'on';
-      let excepcionalCuerpo: { autorizaId: string; vencimiento: string } | null = null;
+      let excepcionalCuerpo: { autorizaId: string; vencimiento: string; constanciaAutoriza: { tipo: string; referencia: string; fecha: string } } | null = null;
       if (excepcional) {
         const autorizaId = campo(f, 'autorizaId');
         const vencimiento = campo(f, 'vencimiento');
+        const tipoAut = campo(f, 'autorizaConstanciaTipo');
+        const refAut = campo(f, 'autorizaConstanciaReferencia')?.trim();
+        const fechaAut = campo(f, 'autorizaConstanciaFecha');
         if (!autorizaId || !UUID.test(autorizaId) || !vencimiento || !FECHA_FORMULARIO.test(vencimiento)) return null;
-        excepcionalCuerpo = { autorizaId: autorizaId.toLowerCase(), vencimiento };
+        if (!tipoAut || !CONSTANCIA_TIPOS.includes(tipoAut)) return null;
+        if (!refAut || refAut.length > 200 || !fechaAut || !FECHA_FORMULARIO.test(fechaAut)) return null;
+        excepcionalCuerpo = { autorizaId: autorizaId.toLowerCase(), vencimiento, constanciaAutoriza: { tipo: tipoAut, referencia: refAut, fecha: fechaAut } };
       }
       return { constancia: { tipo, referencia, fecha }, nota, excepcional: excepcionalCuerpo };
     },

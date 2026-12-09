@@ -9,6 +9,8 @@ import { A, ADMIN, B, COLAB, EstadoFalso, crearAutorizacionFalsa, crearUnidadFal
 
 const RESP = '88888888-8888-4888-8888-888888888888';
 const AUTO = '55555555-5555-4555-8555-555555555555';
+const OTRO_ADMIN = '66666666-6666-4666-8666-666666666666';
+const CONSTANCIA_AUTO = { tipo: 'acta' as const, referencia: 'Acta de dirección 12', fecha: '2026-12-01' };
 const BAJA = '99999999-9999-4999-8999-999999999999';
 const CONSTANCIA = { tipo: 'acta' as const, referencia: 'Acta 3, carpeta SIG', fecha: '2026-12-01' };
 const HASH = 'a'.repeat(64);
@@ -22,7 +24,8 @@ const montar = (criterio: 'medio' | null = 'medio') => {
   estado.documentosEstado.personas.set(A, [
     { id: ADMIN, nombre: 'Laura', rol: 'administrador_sig', activa: true },
     { id: RESP, nombre: 'Pedro', rol: 'colaborador', activa: true },
-    { id: AUTO, nombre: 'Alta dirección', rol: 'administrador_sig', activa: true },
+    { id: AUTO, nombre: 'Alta dirección', rol: 'alta_direccion', activa: true },
+    { id: OTRO_ADMIN, nombre: 'Administradora', rol: 'administrador_sig', activa: true },
     { id: BAJA, nombre: 'Baja', rol: null, activa: false },
   ]);
   if (criterio !== null) estado.riesgosEstado.criterios.set(`${A}|1`, { version: 1, probabilidad: {}, impacto: {}, nivelAceptacion: criterio, creadoPor: ADMIN, creadoEn: EN } as never);
@@ -199,7 +202,7 @@ describe('RegistrarAceptacionUseCase', () => {
     const m = montar();
     const r = m.riesgo(1);
     await residual(m, r.id, 4, 4);
-    const dto = await aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30' } });
+    const dto = await aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } });
     expect(dto).toMatchObject({ excepcional: true, estado: 'excepcional', nivelResidual: 'critico' });
     expect(m.eventos().at(-1)).toMatchObject({ despues: { excepcional: true, autoriza: true } });
   });
@@ -207,12 +210,35 @@ describe('RegistrarAceptacionUseCase', () => {
     const m = montar();
     const r = m.riesgo(1);
     await residual(m, r.id, 4, 4);
-    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: BAJA, vencimiento: '2027-06-30' } }))).toBeInstanceOf(ParametroInvalidoError);
-    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2026-11-30' } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: BAJA, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2026-11-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
     const m2 = montar();
     const r2 = m2.riesgo(1);
     await residual(m2, r2.id, 2, 2);
-    expect(await falla(aceptar(m2, r2.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30' } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m2, r2.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+  });
+  it('la excepción no admite autoaprobación ni una persona que no sea de la alta dirección', async () => {
+    const m = montar();
+    const r = m.riesgo(1);
+    await residual(m, r.id, 4, 4);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: ADMIN, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: OTRO_ADMIN, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: RESP, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+  });
+  it('la excepción caduca como mucho a los 12 meses', async () => {
+    const m = montar();
+    const r = m.riesgo(1);
+    await residual(m, r.id, 4, 4);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-12-05', constanciaAutoriza: CONSTANCIA_AUTO } }))).toBeInstanceOf(ParametroInvalidoError);
+    const dto = await aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-12-04', constanciaAutoriza: CONSTANCIA_AUTO } });
+    expect(dto).toMatchObject({ excepcional: true });
+  });
+  it('la excepción exige la constancia propia de quien autoriza', async () => {
+    const m = montar();
+    const r = m.riesgo(1);
+    await residual(m, r.id, 4, 4);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30', constanciaAutoriza: undefined } }))).toBeInstanceOf(ParametroInvalidoError);
+    expect(await falla(aceptar(m, r.id, { excepcional: { autorizaId: AUTO, vencimiento: '2027-06-30', constanciaAutoriza: { tipo: 'nada', referencia: 'x', fecha: '2026-12-01' } } }))).toBeInstanceOf(ParametroInvalidoError);
   });
   it('no se registra dos veces una aceptación vigente', async () => {
     const m = montar();

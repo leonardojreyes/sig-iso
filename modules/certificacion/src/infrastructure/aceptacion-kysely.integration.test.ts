@@ -98,7 +98,7 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
   };
 
   const fila = (id: string) =>
-    conTenant(owner(), A, async (trx) => (await sql<Record<string, unknown>>`select numero, tipo, nivel_residual_aceptado, residual_confirmado, excepcional, autoriza_id, constancia_fecha::text as constancia_fecha, creado_por from riesgo_aceptacion where riesgo_id = ${id}`.execute(trx)).rows);
+    conTenant(owner(), A, async (trx) => (await sql<Record<string, unknown>>`select numero, tipo, nivel_residual_aceptado, residual_confirmado, excepcional, autoriza_id, constancia_fecha::text as constancia_fecha, autoriza_constancia_tipo, autoriza_constancia_referencia, creado_por from riesgo_aceptacion where riesgo_id = ${id}`.execute(trx)).rows);
   const contar = (riesgoId: string) =>
     conTenant(owner(), A, async (trx) => Number((await sql<{ n: string }>`select count(*) as n from riesgo_aceptacion where empresa_id = ${A} and riesgo_id = ${riesgoId}`.execute(trx)).rows[0]!.n));
   const marca = () => conTenant(owner(), A, async (trx) => Number((await sql<{ m: string | null }>`select max(id) as m from bitacora`.execute(trx)).rows[0]!.m ?? 0));
@@ -110,7 +110,7 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
     await limpiar(B);
     await sembrar(A, 'acep-a', [
       [UA, 'administrador_sig'],
-      [UX, 'administrador_sig'],
+      [UX, 'alta_direccion'],
       [UC, 'colaborador'],
       [UD, 'colaborador'],
     ]);
@@ -134,6 +134,18 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
     expect(await hechosDesde(desde, 'riesgo.aceptado')).toEqual([{ objeto: `riesgo:${r.codigo}`, despues: { nivel_residual: 'bajo', excepcional: false, autoriza: false } }]);
   });
 
+  it('la base rechaza una excepción sin la constancia del autorizador (migración 0031)', async () => {
+    const r = await riesgo();
+    await conPrevia(r.id, 4, 4); // crítico: por encima de «medio»
+    await aceptar(r.id, { excepcional: { autorizaId: UX, vencimiento: '2027-06-30', constanciaAutoriza: { tipo: 'acta', referencia: 'Acta de dirección 2026-12', fecha: '2026-12-01' } } });
+    const [f] = await fila(r.id);
+    expect(f).toMatchObject({ excepcional: true });
+    // La tabla es inmutable para la aplicación; esta comprobación va por el dueño y solo prueba la restricción de la tabla.
+    await expect(
+      conTenant(owner(), A, (trx) => sql`update riesgo_aceptacion set autoriza_constancia_tipo = null where empresa_id = ${A} and riesgo_id = ${r.id}`.execute(trx)),
+    ).rejects.toThrow(/riesgo_aceptacion_constancia_autoriza/);
+  });
+
   it('si la bitácora falla, la aceptación no queda guardada (todo o nada)', async () => {
     const r = await riesgo();
     await conPrevia(r.id);
@@ -146,10 +158,10 @@ describe.skipIf(!hayBase)('aceptación del residual sobre PostgreSQL real', () =
     const r = await riesgo();
     await conPrevia(r.id, 4, 4); // crítico: por encima de «medio»
     await expect(aceptar(r.id)).rejects.toBeInstanceOf(ConflictoError);
-    const dto = await aceptar(r.id, { excepcional: { autorizaId: UX, vencimiento: '2027-06-30' } });
+    const dto = await aceptar(r.id, { excepcional: { autorizaId: UX, vencimiento: '2027-06-30', constanciaAutoriza: { tipo: 'acta', referencia: 'Acta de dirección 2026-12', fecha: '2026-12-01' } } });
     expect(dto).toMatchObject({ excepcional: true, estado: 'excepcional', nivelResidual: 'critico' });
     const [f] = await fila(r.id);
-    expect(f).toMatchObject({ excepcional: true, autoriza_id: UX, nivel_residual_aceptado: 'critico' });
+    expect(f).toMatchObject({ excepcional: true, autoriza_id: UX, nivel_residual_aceptado: 'critico', autoriza_constancia_tipo: 'acta', autoriza_constancia_referencia: 'Acta de dirección 2026-12' });
     expect(await estadoDe(r.id)).toBe('excepcional');
   });
 

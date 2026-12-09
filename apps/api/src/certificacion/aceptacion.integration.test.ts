@@ -57,7 +57,7 @@ describe('controladores de residual, aceptación y evitar (ADR 038)', () => {
     estado.conceder(COLAB, A, 'riesgos.ver', 'acciones.estado');
     estado.conceder(ADMIN_B, B, 'riesgos.ver', 'riesgos.gestionar', 'riesgos.aceptar', 'acciones.estado');
     const persona = (id: string, nombre: string, rol: string | null = 'colaborador') => ({ id, nombre, rol, activa: rol !== null });
-    estado.documentosEstado.personas.set(A, [persona(ADMIN, 'Ana Admin', 'administrador_sig'), persona(COLAB, 'Carla'), persona(AUTORIZA, 'Alta dirección', 'administrador_sig')]);
+    estado.documentosEstado.personas.set(A, [persona(ADMIN, 'Ana Admin', 'administrador_sig'), persona(COLAB, 'Carla'), persona(AUTORIZA, 'Alta dirección', 'alta_direccion')]);
     estado.documentosEstado.personas.set(B, [persona(ADMIN_B, 'Admin B', 'administrador_sig')]);
     estado.riesgosEstado.criterios.set(`${A}|1`, { version: 1, probabilidad: ['a', 'b', 'c', 'd', 'e'], impacto: ['a', 'b', 'c', 'd', 'e'], nivelAceptacion: 'medio', creadoPor: ADMIN, creadoEn: EN });
     bitacora.estado.eventos = [];
@@ -173,7 +173,7 @@ describe('controladores de residual, aceptación y evitar (ADR 038)', () => {
     const r = riesgo(A, 1, { probabilidad: 4, impacto: 4 });
     await pedir(`/riesgos/${r.id}/residual`, await tAdmin(), 'POST', { probabilidad: 4, impacto: 4 });
     await problema(await pedir(`/riesgos/${r.id}/aceptacion`, await tAdmin(), 'POST', ACEPTACION), 409, 'conflicto');
-    const res = await pedir(`/riesgos/${r.id}/aceptacion`, await tAdmin(), 'POST', { ...ACEPTACION, excepcional: { autorizaId: AUTORIZA, vencimiento: '2027-06-30' } });
+    const res = await pedir(`/riesgos/${r.id}/aceptacion`, await tAdmin(), 'POST', { ...ACEPTACION, excepcional: { autorizaId: AUTORIZA, vencimiento: '2027-06-30', constanciaAutoriza: CONSTANCIA } });
     expect(res.status).toBe(201);
     expect(await json(res)).toMatchObject({ excepcional: true, estado: 'excepcional', nivelResidual: 'critico' });
   });
