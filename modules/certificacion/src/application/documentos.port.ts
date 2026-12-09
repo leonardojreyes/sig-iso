@@ -197,6 +197,8 @@ export interface DirectorioPersonasPort {
   listar(): Promise<readonly PersonaDirectorio[]>;
   /** ¿Existe en la empresa de la sesión y sigue activa (con rol y sin baja)? Una persona de otra empresa, de baja o inexistente da `false`. */
   existeActiva(personaId: string): Promise<boolean>;
+  /** ¿Es una persona activa de la empresa con rol «alta_direccion»? Quien autoriza una excepción debe serlo. */
+  esAltaDireccionActiva(personaId: string): Promise<boolean>;
 }
 
 export type { MotivoRevision };

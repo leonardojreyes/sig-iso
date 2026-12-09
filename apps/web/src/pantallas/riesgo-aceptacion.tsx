@@ -116,7 +116,14 @@ export const PantallaRiesgoAceptacion = ({ empresa, persona, riesgo, estado, per
                     <option key={x.id} value={x.id}>{x.nombre}</option>
                   ))}
                 </Select>}</Campo>
-              <Campo etiqueta={t.vencimiento}>{(p) => <Input {...p} type="date" name="vencimiento" />}</Campo>
+              <Campo etiqueta={t.vencimiento} ayuda={t.vencimientoAyuda}>{(p) => <Input {...p} type="date" name="vencimiento" />}</Campo>
+              <Campo etiqueta={t.autorizaConstanciaTipo}>{(p) => <Select {...p} name="autorizaConstanciaTipo" defaultValue="acta">
+                  {CONSTANCIAS.map((x) => (
+                    <option key={x} value={x}>{t.constanciaTipos[x]}</option>
+                  ))}
+                </Select>}</Campo>
+              <Campo etiqueta={t.autorizaConstanciaRef}>{(p) => <Input {...p} name="autorizaConstanciaReferencia" maxLength={200} />}</Campo>
+              <Campo etiqueta={t.autorizaConstanciaFecha}>{(p) => <Input {...p} type="date" name="autorizaConstanciaFecha" />}</Campo>
             </div>
             <div className="md:col-span-3">
               <Button type="submit">{t.registrarAceptacion}</Button>

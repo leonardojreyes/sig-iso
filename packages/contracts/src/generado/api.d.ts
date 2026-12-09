@@ -4600,15 +4600,20 @@ export interface components {
             constancia: components["schemas"]["ConstanciaPlan"];
             /** @description Justificación de la aceptación; texto de la empresa. */
             nota: string;
-            /** @description Obligatoria solo si el residual supera el nivel de aceptación. */
+            /** @description Obligatoria solo si el residual supera el nivel de aceptación. Quien autoriza es de la alta dirección y no puede ser quien registra ni el responsable. */
             excepcional?: {
-                /** Format: uuid */
+                /**
+                 * Format: uuid
+                 * @description Persona activa con rol alta dirección de la empresa.
+                 */
                 autorizaId: string;
                 /**
                  * Format: date
-                 * @description Futuro; después de esta fecha la excepción deja de valer.
+                 * @description Desde hoy hasta 12 meses después; después de esta fecha la excepción deja de valer.
                  */
                 vencimiento: string;
+                /** @description Cómo se constató la autorización de la alta dirección (propia, distinta de la constancia de la aceptación). */
+                constanciaAutoriza: components["schemas"]["ConstanciaPlan"];
             } | null;
         };
         AceptacionRegistrada: {

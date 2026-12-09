@@ -10915,12 +10915,15 @@ components:
         nota: {type: string, minLength: 1, maxLength: 1000, description: 'Justificación de la aceptación; texto de la empresa.'}
         excepcional:
           type: [object, 'null']
-          description: Obligatoria solo si el residual supera el nivel de aceptación.
-          required: [autorizaId, vencimiento]
+          description: Obligatoria solo si el residual supera el nivel de aceptación. Quien autoriza es de la alta dirección y no puede ser quien registra ni el responsable.
+          required: [autorizaId, vencimiento, constanciaAutoriza]
           additionalProperties: false
           properties:
-            autorizaId: {type: string, format: uuid, maxLength: 36}
-            vencimiento: {type: string, format: date, maxLength: 10, description: 'Futuro; después de esta fecha la excepción deja de valer.'}
+            autorizaId: {type: string, format: uuid, maxLength: 36, description: 'Persona activa con rol alta dirección de la empresa.'}
+            vencimiento: {type: string, format: date, maxLength: 10, description: 'Desde hoy hasta 12 meses después; después de esta fecha la excepción deja de valer.'}
+            constanciaAutoriza:
+              $ref: '#/components/schemas/ConstanciaPlan'
+              description: Cómo se constató la autorización de la alta dirección (propia, distinta de la constancia de la aceptación).
     AceptacionRegistrada:
       type: object
       required: [id, numero, nivelResidual, nivelAceptacion, excepcional, estado, avisos]

@@ -20,6 +20,9 @@ interface Fila {
   constancia_tipo: TipoConstancia | null;
   constancia_referencia: string | null;
   constancia_fecha: string | null;
+  autoriza_constancia_tipo: TipoConstancia | null;
+  autoriza_constancia_referencia: string | null;
+  autoriza_constancia_fecha: string | null;
   excepcional: boolean;
   autoriza_id: string | null;
   vencimiento: string | null;
@@ -31,7 +34,7 @@ interface Fila {
 
 // Las fechas (`date`) se leen como texto `AAAA-MM-DD`: no dependen de la zona horaria del servidor.
 const COLUMNAS = sql`id, riesgo_id, numero, tipo, decision, analisis_id, residual_id, residual_confirmado, nivel_aceptacion, nivel_residual_aceptado,
-  responsable_id, constancia_tipo, constancia_referencia, constancia_fecha::text as constancia_fecha, excepcional, autoriza_id, vencimiento::text as vencimiento,
+  responsable_id, constancia_tipo, constancia_referencia, constancia_fecha::text as constancia_fecha, autoriza_constancia_tipo, autoriza_constancia_referencia, autoriza_constancia_fecha::text as autoriza_constancia_fecha, excepcional, autoriza_id, vencimiento::text as vencimiento,
   nota, accion_id, creado_por, creado_en`;
 
 /**
@@ -60,6 +63,9 @@ export class AceptacionKysely implements AceptacionRepositoryPort {
       constanciaTipo: f.constancia_tipo,
       constanciaReferencia: f.constancia_referencia,
       constanciaFecha: f.constancia_fecha,
+      constanciaAutorizaTipo: f.autoriza_constancia_tipo,
+      constanciaAutorizaReferencia: f.autoriza_constancia_referencia,
+      constanciaAutorizaFecha: f.autoriza_constancia_fecha,
       excepcional: f.excepcional,
       autorizaId: f.autoriza_id,
       vencimiento: f.vencimiento,
@@ -88,10 +94,11 @@ export class AceptacionKysely implements AceptacionRepositoryPort {
   async agregar(f: FilaAceptacion): Promise<boolean> {
     const r = await sql`insert into riesgo_aceptacion (id, empresa_id, riesgo_id, numero, tipo, decision, analisis_id, residual_id, residual_confirmado,
         nivel_aceptacion, nivel_residual_aceptado, responsable_id, constancia_tipo, constancia_referencia, constancia_fecha, excepcional, autoriza_id,
-        vencimiento, nota, accion_id, creado_por, creado_en)
+        vencimiento, autoriza_constancia_tipo, autoriza_constancia_referencia, autoriza_constancia_fecha, nota, accion_id, creado_por, creado_en)
       values (${f.id}, ${this.empresaId}, ${f.riesgoId}, ${f.numero}, ${f.tipo}, ${f.decision}, ${f.analisisId}, ${f.residualId}, ${f.residualConfirmado},
         ${f.nivelAceptacion}, ${f.nivelResidualAceptado}, ${f.responsableId}, ${f.constanciaTipo}, ${f.constanciaReferencia}, ${f.constanciaFecha},
-        ${f.excepcional}, ${f.autorizaId}, ${f.vencimiento}, ${f.nota}, ${f.accionId}, ${f.creadoPor}, ${f.creadoEn})
+        ${f.excepcional}, ${f.autorizaId}, ${f.vencimiento}, ${f.constanciaAutorizaTipo}, ${f.constanciaAutorizaReferencia}, ${f.constanciaAutorizaFecha},
+        ${f.nota}, ${f.accionId}, ${f.creadoPor}, ${f.creadoEn})
       on conflict (empresa_id, riesgo_id, numero) do nothing`.execute(this.db);
     return (r.numAffectedRows ?? 0n) === 1n;
   }

@@ -11,6 +11,7 @@ import {
   residualConfirmado,
   superaNivelAceptacion,
   ultimoResidual,
+  vencimientoExcepcionValido,
   type EstadoAceptacion,
 } from '../domain/aceptacion.js';
 import { ErrorCertificacion } from '../domain/errores.js';
@@ -156,8 +157,11 @@ export interface EntradaAceptacion {
   readonly constancia: Constancia;
   /** Justificación obligatoria. */
   readonly nota: string;
-  /** Obligatoria solo si el residual supera el nivel de aceptación de la empresa (H5.4). */
-  readonly excepcional?: { readonly autorizaId: string; readonly vencimiento: string } | null;
+  /**
+   * Obligatoria solo si el residual supera el nivel de aceptación de la empresa (H5.4). La persona que autoriza es de la alta dirección,
+   * no puede ser quien registra ni el responsable, y su constancia es propia. El vencimiento llega hasta 12 meses.
+   */
+  readonly excepcional?: { readonly autorizaId: string; readonly vencimiento: string; readonly constanciaAutoriza: Constancia } | null;
 }
 
 /**
@@ -189,10 +193,20 @@ export class RegistrarAceptacionUseCase {
     const nota = exigirTexto(entrada.nota, 'nota', NOTA_ACEPTACION_MAX);
     let autorizaId: string | null = null;
     let vencimiento: string | null = null;
+    let constanciaAutoriza: Constancia | null = null;
     if (entrada.excepcional) {
       autorizaId = validarUuid(entrada.excepcional.autorizaId, 'autorizaId');
-      if (!fechaValida(entrada.excepcional.vencimiento) || entrada.excepcional.vencimiento < hoy) throw new ParametroInvalidoError('vencimiento');
-      vencimiento = entrada.excepcional.vencimiento;
+      // No existe autoaprobación: quien registra no se autoriza a sí mismo (el responsable se comprueba al leer el riesgo).
+      if (autorizaId === usuarioId) throw new ParametroInvalidoError('autorizaId');
+      const venc = entrada.excepcional.vencimiento;
+      if (!fechaValida(venc) || !vencimientoExcepcionValido(venc, hoy)) throw new ParametroInvalidoError('vencimiento');
+      vencimiento = venc;
+      try {
+        constanciaAutoriza = validarConstancia(entrada.excepcional.constanciaAutoriza);
+        if (constanciaAutoriza.fecha > hoy) throw new ErrorCertificacion('constanciaAutorizaFecha', ['futura']);
+      } catch (e) {
+        traducir(e);
+      }
     }
     return this.unidad.ejecutar(empresaId, async (c) => {
       const riesgo = await c.riesgos.obtener(riesgoId);
@@ -203,7 +217,8 @@ export class RegistrarAceptacionUseCase {
       const acciones = await c.acciones.listarDeRiesgo(riesgoId);
       if (origenResidual(riesgo.decision, acciones) === 'no_aplica') throw new ConflictoError('no_requiere');
       if (!(await c.personas.existeActiva(responsableId))) throw new ConflictoError('responsable_inactivo');
-      if (autorizaId !== null && !(await c.personas.existeActiva(autorizaId))) throw new ParametroInvalidoError('autorizaId');
+      if (autorizaId !== null && (autorizaId === responsableId || !(await c.personas.esAltaDireccionActiva(autorizaId))))
+        throw new ParametroInvalidoError('autorizaId');
       const criterios = await c.criterios.vigente();
       const nivelAceptacion: NivelRiesgo | null = criterios?.nivelAceptacion ?? null;
       if (nivelAceptacion === null) throw new ConflictoError('sin_criterios');
@@ -250,6 +265,9 @@ export class RegistrarAceptacionUseCase {
         constanciaTipo: constancia.tipo,
         constanciaReferencia: constancia.referencia,
         constanciaFecha: constancia.fecha,
+        constanciaAutorizaTipo: constanciaAutoriza?.tipo ?? null,
+        constanciaAutorizaReferencia: constanciaAutoriza?.referencia ?? null,
+        constanciaAutorizaFecha: constanciaAutoriza?.fecha ?? null,
         nota,
         accionId: null,
         creadoPor: usuarioId,
@@ -336,6 +354,9 @@ export class ConfirmarEvitarUseCase {
         constanciaTipo: null,
         constanciaReferencia: null,
         constanciaFecha: null,
+        constanciaAutorizaTipo: null,
+        constanciaAutorizaReferencia: null,
+        constanciaAutorizaFecha: null,
         nota,
         accionId,
         creadoPor: usuarioId,

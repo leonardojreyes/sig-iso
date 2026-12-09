@@ -42,7 +42,9 @@ export default async function Page({
   if (persona.roles.includes('administrador_sig')) {
     const pe = await cargarPersonas(base);
     if (pe.tipo === 'ingresar') redirect(retorno);
-    if (pe.tipo === 'ok') personas = pe.datos.personas.filter((x) => x.rol !== null && x.bajaEn === null).map((x) => ({ id: x.id, nombre: x.nombre }));
+    // Quien autoriza una excepción es de la alta dirección (decisión del responsable): la lista solo muestra esas personas.
+    if (pe.tipo === 'ok')
+      personas = pe.datos.personas.filter((x) => x.rol === 'alta_direccion' && x.bajaEn === null).map((x) => ({ id: x.id, nombre: x.nombre }));
   }
 
   return (

@@ -14,6 +14,7 @@ export class CuerpoResidualEntrada {
 export class CuerpoExcepcional {
   @ApiProperty(UUID) autorizaId!: string;
   @ApiProperty({ type: String, format: 'date', maxLength: 10 }) vencimiento!: string;
+  @ApiProperty({ type: () => CuerpoConstanciaPlan }) constanciaAutoriza!: CuerpoConstanciaPlan;
 }
 
 export class CuerpoAceptacionEntrada {

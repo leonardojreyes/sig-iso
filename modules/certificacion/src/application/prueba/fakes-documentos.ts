@@ -245,6 +245,7 @@ export const crearRepositoriosDocumentosFalsos = (
   const personas: DirectorioPersonasPort = {
     listar: async () => s.personas.get(empresaId) ?? [],
     existeActiva: async (id) => (s.personas.get(empresaId) ?? []).some((p) => p.id === id && p.activa),
+    esAltaDireccionActiva: async (id) => (s.personas.get(empresaId) ?? []).some((p) => p.id === id && p.activa && p.rol === 'alta_direccion'),
   };
 
   return { documentos, versionesDocumento, destinatarios, lecturas, vinculosDocumento, retenciones, personas };
