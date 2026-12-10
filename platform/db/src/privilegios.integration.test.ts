@@ -49,6 +49,7 @@ const ESPERADO: Record<string, Partial<Record<RolBd, string[]>>> = {
   declaracion_riesgo: { app: ["SELECT", "INSERT"] }, // inmutable (migración 0019)
   declaracion_fila_riesgo: { app: ["SELECT", "INSERT"] }, // inmutable (migración 0019)
   declaracion_referencia: { app: ["SELECT", "INSERT"] }, // inmutable (migración 0019)
+  declaracion_riesgo_activo: { app: ["SELECT", "INSERT"] }, // inmutable (migración 0032)
   control_mapeo: { app: ["SELECT", "INSERT", "DELETE"] }, // se quita con rastro, nunca se actualiza (migración 0008)
   motivo_inclusion: { app: ["SELECT", "INSERT", "DELETE"] }, // UPDATE solo por columnas (migración 0020); la copia congelada es inmutable (0018)
   referencia_tratamiento: { app: ["SELECT", "INSERT", "DELETE"] }, // UPDATE solo por columnas (migración 0020)
