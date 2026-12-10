@@ -39,7 +39,7 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     descargarEvidencia: new DescargarEvidenciaUseCase(unidad, autorizacion, p.almacen),
     cobertura: new ListarCoberturaUseCase(unidad, autorizacion, catalogo, reloj),
     declaracion: new ObtenerDeclaracionUseCase(unidad, autorizacion, catalogo, reloj),
-    aprobarDeclaracion: new AprobarDeclaracionUseCase(unidad, autorizacion, catalogo, reloj, nuevoId),
+    aprobarDeclaracion: new AprobarDeclaracionUseCase(unidad, autorizacion, catalogo, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     versionesDeclaracion: new ListarVersionesDeclaracionUseCase(unidad, autorizacion),
     versionDeclaracion: new ObtenerVersionDeclaracionUseCase(unidad, autorizacion),
     // El generador es el real (en memoria): así las pruebas de la API comprueban un Word de verdad.

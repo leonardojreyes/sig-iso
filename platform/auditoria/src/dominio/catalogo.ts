@@ -263,7 +263,7 @@ export const CATALOGO: Readonly<Record<AccionBitacora, DefinicionAccion>> = {
   'evidencia.subida_rechazada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['rechazado'], motivo: 'obligatorio', motivos: ['tipo_no_permitido', 'tamano_excedido', 'firma_invalida'], objeto: 'obligatorio', objetoVersion: 'opcional' },
   // Declaración de Aplicabilidad (M5). La aprobación guarda solo el número de versión (objeto `declaracion:v<n>`) y los conteos; la
   // exportación fija la HUELLA SHA-256 del documento entregado (objeto `declaracion:v<n>` o `declaracion:borrador`). Ningún texto.
-  'declaracion.aprobada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio', despues: { total: 'entero', aplican: 'entero', no_aplican: 'entero', sin_control: 'entero', con_motivo: 'entero', riesgos: 'entero' } },
+  'declaracion.aprobada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio', despues: { total: 'entero', aplican: 'entero', no_aplican: 'entero', sin_control: 'entero', con_motivo: 'entero', riesgos: 'entero', riesgos_ampliados: 'entero', advertencias_sin_aceptacion: 'entero', advertencias_planes_sin_aprobar: 'entero', advertencias_acciones_vencidas: 'entero' } },
   'declaracion.exportada': { ...nada, actores: ['usuario'], empresa: 'obligatoria', resultados: ['ok'], objeto: 'obligatorio', objetoVersion: 'obligatorio' },
   // Control documental (ADR 039). Objetos de forma exacta: `documento:<código>` (POL-001), `version:<código>.v<n>` y `retencion:<tipo>`.
   // La huella SHA-256 del archivo va como versión del objeto; títulos, notas, motivos escritos, nombres de personas y archivos NUNCA.

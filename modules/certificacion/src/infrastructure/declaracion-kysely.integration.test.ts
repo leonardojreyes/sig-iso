@@ -45,7 +45,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
   // (misma clave primaria global de `control`, mismo milisegundo, mismo contador).
   const nuevoId = () => crypto.randomUUID();
   const evaluar = () => new EvaluarEntradaUseCase(unidad(), permitir, catalogo, reloj);
-  const aprobar = () => new AprobarDeclaracionUseCase(unidad(), permitir, catalogo, reloj, nuevoId);
+  const aprobar = () => new AprobarDeclaracionUseCase(unidad(), permitir, catalogo, reloj, nuevoId, (t) => t);
   const borrador = () => new ObtenerDeclaracionUseCase(unidad(), permitir, catalogo, reloj);
   const versiones = () => new ListarVersionesDeclaracionUseCase(unidad(), permitir);
   const version = () => new ObtenerVersionDeclaracionUseCase(unidad(), permitir);

@@ -165,7 +165,7 @@ export interface EstadoDelPlan {
 }
 
 export const estadoDelPlan = (
-  riesgo: Riesgo,
+  riesgo: Pick<Riesgo, 'decision' | 'responsableId'>,
   acciones: readonly AccionTratamiento[],
   aprobaciones: readonly AprobacionPlan[],
   hash: FuncionHuella,

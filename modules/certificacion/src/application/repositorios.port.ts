@@ -117,6 +117,21 @@ export interface JustificacionVersion {
 }
 
 /** Copia inmutable de lo que justifica una versión aprobada: motivos, riesgos tal como estaban, vínculos fila–riesgo y referencias. */
+/** Clasificación de un activo, tal como se congela en la Declaración. */
+export type ClasificacionCongelada = 'publica' | 'interna' | 'confidencial' | 'restringida';
+
+/** Lo que se congela por riesgo vigente (migración 0032): identificadores, enums, números y conteos. Nulo si no hay análisis. */
+export interface AmpliadaRiesgo {
+  readonly evaluacionInicial: { readonly probabilidad: number; readonly impacto: number; readonly nivel: NivelRiesgo };
+  readonly residual: { readonly probabilidad: number; readonly impacto: number; readonly nivel: NivelRiesgo } | null;
+  readonly aceptacion: string;
+  readonly aceptadaPor: string | null;
+  readonly aceptadaEn: Date | null;
+  readonly acciones: { readonly pendientes: number; readonly enCurso: number; readonly hechas: number; readonly canceladas: number };
+  readonly criteriosVersion: number | null;
+  readonly activos: readonly { readonly activoId: string; readonly clasificacion: ClasificacionCongelada }[];
+}
+
 export interface CopiaJustificacion {
   readonly motivos: readonly { readonly libreriaCodigo: string; readonly idEstable: string; readonly tipo: TipoMotivo; readonly nota: string }[];
   readonly riesgos: readonly {
@@ -129,6 +144,8 @@ export interface CopiaJustificacion {
     readonly responsableId: string | null;
     /** Códigos de los controles vigentes de la empresa que lo trataban. */
     readonly controles: readonly string[];
+    /** Copia ampliada (0032); nula si el riesgo no tiene análisis. */
+    readonly ampliada?: AmpliadaRiesgo | null;
   }[];
   /** Qué riesgos justificaban cada fila y de qué manera. */
   readonly riesgosPorFila: readonly { readonly libreriaCodigo: string; readonly idEstable: string; readonly riesgoCodigo: string; readonly via: ViaRiesgo }[];
