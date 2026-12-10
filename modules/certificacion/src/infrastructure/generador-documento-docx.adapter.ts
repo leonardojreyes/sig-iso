@@ -55,13 +55,25 @@ const TEXTOS = {
   avisosTitulo: 'Lo que este documento no cubre',
   avisos: [
     'El registro de riesgos de esta herramienta es simplificado.',
-    'Este documento no registra el riesgo residual ni su aceptación por los responsables; la empresa debe conservarlos aparte.',
+    'Este documento no incluye las constancias de aceptación de los responsables ni el documento del plan de tratamiento; la empresa debe conservarlos aparte.',
     'Este documento no incluye controles adicionales fuera del Anexo A (los que el tratamiento de riesgos haya determinado y no estén en el Anexo A).',
-    'Este documento no contempla activos de información.',
+    'Los activos se muestran solo por su clasificación: sus nombres y códigos no salen en este documento.',
   ],
+  // Pendiente antes de la auditoría de certificación (tarea 33): sale siempre, también en una versión aprobada.
+  pendienteAuditoria: 'Pendiente antes de la auditoría de certificación: no presentar a un auditor sin completar lo indicado en «Lo que este documento no cubre» y sin la aprobación de la dirección.',
+  evaluacionTitulo: 'Evaluación, aceptación y acciones',
+  columnasEvaluacion: ['Código', 'Nivel inicial', 'Nivel residual', 'Aceptación', 'Acciones (pendientes · en curso · hechas · canceladas)', 'Versión de criterios'],
+  aceptacion: { sin_evaluar: 'Sin evaluar', sin_aceptar: 'Sin aceptar', vigente: 'Vigente', vencida_por_cambios: 'Vencida por cambios', excepcional: 'Excepcional', no_requiere: 'No requiere' } as Record<string, string>,
+  sinAnalisis: 'Sin análisis congelado',
+  activosTitulo: 'Activos de información vinculados',
+  columnasActivos: ['Código', 'Activos', 'Por clasificación'],
+  clasificacion: { publica: 'Pública', interna: 'Interna', confidencial: 'Confidencial', restringida: 'Restringida' } as Record<string, string>,
+  planTitulo: 'Resumen del plan de tratamiento',
+  planResumen: (p: number, e: number, h: number, c: number) => `Acciones de todos los riesgos vigentes: ${p} pendientes, ${e} en curso, ${h} hechas y ${c} canceladas.`,
   aprobacionTitulo: 'Aprobación',
   aprobacionTexto: 'La aprobación de la dirección de la organización y la de los responsables de los riesgos no están registradas en el sistema. Anexe su constancia o complete:',
   aprobacionCampos: ['Nombre: ______________________________', 'Cargo: ______________________________', 'Fecha: ______________________________', 'Firma: ______________________________'],
+  sinActivos: 'Ningún activo vinculado a los riesgos vigentes.',
   avisoSinPlan: 'Hay riesgos con decisión «mitigar» y no se registró la referencia al plan de tratamiento.',
 } as const;
 
@@ -91,6 +103,8 @@ const tabla = (columnas: readonly string[], anchos: readonly number[], filas: re
 const ANCHOS = [8, 20, 10, 9, 11, 14, 11, 17] as const;
 const ANCHOS_JUSTIFICADOS = [6, 15, 7, 8, 9, 10, 8, 17, 9, 11] as const;
 const ANCHOS_RIESGOS = [8, 24, 10, 12, 10, 12, 24] as const;
+const ANCHOS_EVALUACION = [10, 14, 14, 18, 32, 12] as const;
+const ANCHOS_ACTIVOS = [12, 12, 76] as const;
 
 const texto = (t: string, opciones: { negrita?: boolean; cursiva?: boolean } = {}): Paragraph =>
   new Paragraph({ children: [new TextRun({ text: limpio(t), ...(opciones.negrita ? { bold: true } : {}), ...(opciones.cursiva ? { italics: true } : {}) })] });
@@ -151,6 +165,54 @@ const seccionTratamiento = (d: DocumentoDeclaracion): Paragraph[] | (Paragraph |
       ),
     );
     salida.push(texto(TEXTOS.equivalencias, { cursiva: true }));
+    salida.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(TEXTOS.evaluacionTitulo)] }));
+    salida.push(
+      tabla(
+        TEXTOS.columnasEvaluacion,
+        ANCHOS_EVALUACION,
+        j.riesgos.map((r) => {
+          const a = r.ampliada;
+          if (!a) return [r.codigo, TEXTOS.sinAnalisis, '—', '—', '—', '—'];
+          return [
+            r.codigo,
+            nivel(a.evaluacionInicial.nivel),
+            a.residual ? nivel(a.residual.nivel) : '—',
+            TEXTOS.aceptacion[a.aceptacion] ?? a.aceptacion,
+            `${a.acciones.pendientes} · ${a.acciones.enCurso} · ${a.acciones.hechas} · ${a.acciones.canceladas}`,
+            a.criteriosVersion === null ? '—' : String(a.criteriosVersion),
+          ];
+        }),
+      ),
+    );
+    const conActivos = j.riesgos.filter((r) => (r.ampliada?.activos.length ?? 0) > 0);
+    salida.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(TEXTOS.activosTitulo)] }));
+    if (conActivos.length === 0) salida.push(texto(TEXTOS.sinActivos, { cursiva: true }));
+    else
+      salida.push(
+        tabla(
+          TEXTOS.columnasActivos,
+          ANCHOS_ACTIVOS,
+          conActivos.map((r) => {
+            const por = new Map<string, number>();
+            for (const x of r.ampliada?.activos ?? []) por.set(x.clasificacion, (por.get(x.clasificacion) ?? 0) + 1);
+            const desglose = [...por.entries()].map(([k, n]) => `${TEXTOS.clasificacion[k] ?? k}: ${n}`);
+            return [r.codigo, String((r.ampliada?.activos ?? []).length), desglose];
+          }),
+        ),
+      );
+    const suma = (f: (a: NonNullable<JustificacionDocumento['riesgos'][number]['ampliada']>) => number): number =>
+      j.riesgos.reduce((t, r) => (r.ampliada ? t + f(r.ampliada) : t), 0);
+    salida.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(TEXTOS.planTitulo)] }));
+    salida.push(
+      texto(
+        TEXTOS.planResumen(
+          suma((a) => a.acciones.pendientes),
+          suma((a) => a.acciones.enCurso),
+          suma((a) => a.acciones.hechas),
+          suma((a) => a.acciones.canceladas),
+        ),
+      ),
+    );
     salida.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(TEXTOS.escalaTitulo)] }), texto(TEXTOS.escala(j.escala.escalaMax)), texto(cortes(j.escala).join(' · ')));
   }
   salida.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(TEXTOS.referenciasTitulo)] }));
@@ -252,6 +314,7 @@ export class GeneradorDocumentoDocx implements GeneradorDocumentoPort {
             new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(`${TEXTOS.titulo}`)] }),
             new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(limpio(d.norma))] }),
             new Paragraph({ children: [new TextRun({ text: d.preliminar ? TEXTOS.preliminar : TEXTOS.aprobada(d.version ?? 0, d.aprobadaEl ?? ''), bold: true })] }),
+            new Paragraph({ children: [new TextRun({ text: TEXTOS.pendienteAuditoria, bold: true })] }),
             new Paragraph({ children: [new TextRun(TEXTOS.generada(d.generadaEl))] }),
             new Paragraph({ children: [new TextRun(TEXTOS.edicion)] }),
             new Paragraph({ children: [new TextRun({ text: TEXTOS.alcanceDelDocumento, bold: true })] }),
