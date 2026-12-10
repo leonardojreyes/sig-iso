@@ -145,7 +145,7 @@ const justificada: JustificacionDocumento = {
 };
 const aprobada = { ...base, preliminar: false, version: 3, aprobadaEl: '2026-11-10' };
 const con = (j: Partial<JustificacionDocumento> = {}, d: Partial<DocumentoDeclaracion> = {}): DocumentoDeclaracion => ({ ...base, ...d, justificacion: { ...justificada, ...j } });
-const AVISOS = ['registro de riesgos de esta herramienta es simplificado', 'no registra el riesgo residual ni su aceptación', 'no incluye controles adicionales', 'no contempla activos de información'];
+const AVISOS = ['registro de riesgos de esta herramienta es simplificado', 'no incluye las constancias de aceptación', 'no incluye controles adicionales', 'se muestran solo por su clasificación'];
 
 describe('GeneradorDocumentoDocx con justificación', () => {
   it('cada fila que aplica lleva su motivo con la nota y los códigos de los riesgos, distinguiendo el tratamiento previsto', async () => {
@@ -354,5 +354,74 @@ describe('informe de auditoría interna en Word', () => {
     expect(xml).toContain('Eli &lt;Auditor&gt;');
     expect(xml).not.toContain('Eli <Auditor>');
     expect(xml).not.toContain('\u202e');
+  });
+});
+
+// ---- Tarea 33: evaluación, aceptación, activos por clasificación, resumen del plan y rótulo de auditoría
+const conCopiaAmpliada: JustificacionDocumento = {
+  ...justificada,
+  riesgos: justificada.riesgos.map((r) =>
+    r.codigo === 'R-001'
+      ? {
+          ...r,
+          ampliada: {
+            evaluacionInicial: { probabilidad: 3, impacto: 4, nivel: 'alto' },
+            residual: { probabilidad: 2, impacto: 2, nivel: 'bajo' },
+            aceptacion: 'vigente',
+            aceptadaPor: '22222222-2222-4222-8222-222222222222',
+            aceptadaEn: new Date('2026-11-05T10:00:00Z'),
+            acciones: { pendientes: 1, enCurso: 0, hechas: 2, canceladas: 0 },
+            criteriosVersion: 2,
+            activos: [
+              { activoId: '33333333-3333-4333-8333-333333333333', clasificacion: 'confidencial' },
+              { activoId: '44444444-4444-4444-8444-444444444444', clasificacion: 'publica' },
+            ],
+          },
+        }
+      : r,
+  ),
+};
+
+describe('Declaración justificada con la copia ampliada (tarea 33)', () => {
+  it('la tabla de evaluación trae el nivel inicial y residual, la aceptación, las acciones y la versión de criterios', async () => {
+    const x = await texto(con(conCopiaAmpliada, aprobada));
+    expect(x).toContain('Evaluación, aceptación y acciones');
+    expect(x).toContain('Vigente');
+    expect(x).toContain('1 · 0 · 2 · 0');
+    expect(x).toContain('Alto');
+    expect(x).toContain('Bajo');
+  });
+
+  it('un riesgo sin análisis congelado lo dice en la tabla de evaluación', async () => {
+    const x = await texto(con(conCopiaAmpliada, aprobada));
+    expect(x).toContain('Sin análisis congelado');
+  });
+
+  it('los activos salen solo por su clasificación: nunca identificadores ni nombres', async () => {
+    const x = await texto(con(conCopiaAmpliada, aprobada));
+    expect(x).toContain('Activos de información vinculados');
+    expect(x).toContain('Confidencial: 1');
+    expect(x).toContain('Pública: 1');
+    expect(x).not.toContain('33333333-3333');
+    expect(x).not.toContain('44444444-4444');
+  });
+
+  it('el resumen del plan suma las acciones de los riesgos vigentes', async () => {
+    const x = await texto(con(conCopiaAmpliada, aprobada));
+    expect(x).toContain('Resumen del plan de tratamiento');
+    expect(x).toContain('Acciones de todos los riesgos vigentes: 1 pendientes, 0 en curso, 2 hechas y 0 canceladas.');
+  });
+
+  it('el rótulo «pendiente antes de la auditoría de certificación» sale en el borrador y en la versión aprobada', async () => {
+    expect(await texto(con())).toContain('Pendiente antes de la auditoría de certificación');
+    expect(await texto(con(conCopiaAmpliada, aprobada))).toContain('Pendiente antes de la auditoría de certificación');
+  });
+
+  it('ningún párrafo del documento supera 400 caracteres (prueba de textos y plantilla)', async () => {
+    const x = await texto(con(conCopiaAmpliada, aprobada));
+    const parrafos = [...x.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map((m) => [...m[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''));
+    const largos = parrafos.filter((t) => t.length > 400);
+    expect(largos.map((t) => t.slice(0, 60))).toEqual([]);
+    expect(parrafos.length).toBeGreaterThan(20);
   });
 });
