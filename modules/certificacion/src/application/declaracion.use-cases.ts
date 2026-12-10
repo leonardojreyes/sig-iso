@@ -9,7 +9,9 @@ import type { ContextoCertificacion, Reloj } from './contexto.js';
 import type { NuevoId } from './controles.use-cases.js';
 import { ConflictoError, EntradaNoEncontradaError } from './errores.js';
 import { TIPO_DOCUMENTO_WORD, type DocumentoDeclaracion, type GeneradorDocumentoPort } from './generador-documento.port.js';
-import type { CopiaJustificacion, EscalaCongelada, VersionDeclaracion } from './repositorios.port.js';
+import type { AmpliadaRiesgo, CopiaJustificacion, EscalaCongelada, VersionDeclaracion } from './repositorios.port.js';
+import { advertenciasDeDeclaracion, armarAmpliada, type AdvertenciasDeclaracion, type EntradaAmpliada } from './copia-ampliada.js';
+import type { FuncionHuella } from '../domain/plan.js';
 import type { ReferenciaDto } from './motivos.use-cases.js';
 import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
 
@@ -106,6 +108,14 @@ interface DatosLeidos {
   readonly vinculosEntrada: Awaited<ReturnType<ContextoCertificacion['vinculosRiesgo']['listarEntradas']>>;
   readonly motivos: Awaited<ReturnType<ContextoCertificacion['motivos']['listar']>>;
   readonly referencias: Awaited<ReturnType<ContextoCertificacion['referencias']['listar']>>;
+  // Gestión de riesgos (copia ampliada, migración 0032)
+  readonly evaluacionesRiesgo: EntradaAmpliada['evaluaciones'];
+  readonly acciones: EntradaAmpliada['acciones'];
+  readonly aceptaciones: EntradaAmpliada['aceptaciones'];
+  readonly nivelAceptacion: EntradaAmpliada['nivelAceptacion'];
+  readonly ligas: EntradaAmpliada['ligas'];
+  readonly clasificacionDeActivo: EntradaAmpliada['clasificacionDeActivo'];
+  readonly planesDeRiesgo: EntradaAmpliada['planesDeRiesgo'];
 }
 
 /** Lee TODO lo que alimenta la declaración dentro de la unidad de trabajo en curso. */
@@ -119,6 +129,13 @@ const leerDatos = async (c: ContextoCertificacion): Promise<DatosLeidos> => ({
   vinculosEntrada: await c.vinculosRiesgo.listarEntradas(),
   motivos: await c.motivos.listar(),
   referencias: await c.referencias.listar(NORMA_DECLARACION),
+  evaluacionesRiesgo: await c.evaluacionesRiesgo.listarDeEmpresa(),
+  acciones: await c.acciones.listar(),
+  aceptaciones: await c.aceptaciones.listarDeEmpresa(),
+  nivelAceptacion: (await c.criterios.vigente())?.nivelAceptacion ?? null,
+  ligas: await c.ligasActivo.listar(),
+  clasificacionDeActivo: new Map((await c.activos.listar()).map((a) => [a.id, a.clasificacion])),
+  planesDeRiesgo: new Map(await Promise.all((await c.riesgos.listar()).map(async (r) => [r.id, await c.planes.listarDeRiesgo(r.id)] as const))),
 });
 
 /**
@@ -158,8 +175,14 @@ const armar = (catalogo: readonly EntradaCatalogo[], d: DatosLeidos, hoy: string
 /** Hay riesgos vigentes con decisión «mitigar» y no hay referencia al plan de tratamiento. */
 const faltaPlan = (d: DatosLeidos): boolean => d.riesgos.some((r) => r.vigente && r.decision === 'mitigar') && !d.referencias.some((r) => r.tipo === 'plan');
 
+/** Hacia afuera (contrato de la API y Word) no sale la copia ampliada: esa parte es solo para la Declaración congelada. */
+const sinAmpliada = (c: CopiaJustificacion): CopiaJustificacion => ({
+  ...c,
+  riesgos: c.riesgos.map((r) => ({ codigo: r.codigo, titulo: r.titulo, probabilidad: r.probabilidad, impacto: r.impacto, nivel: r.nivel, decision: r.decision, responsableId: r.responsableId, controles: r.controles })),
+});
+
 /** La copia que se congela al aprobar: motivos, riesgos vigentes tal como están, qué riesgos justifican cada fila y las referencias. */
-const armarCopia = (declaracion: Declaracion, d: DatosLeidos): CopiaJustificacion => {
+const armarCopia = (declaracion: Declaracion, d: DatosLeidos, ampliadas: ReadonlyMap<string, AmpliadaRiesgo | null>): CopiaJustificacion => {
   const codigoDeControl = new Map(d.controles.filter((x) => x.vigente).map((x) => [x.id, x.codigo]));
   return {
     motivos: declaracion.filas.flatMap((f) => f.motivos.map((m) => ({ libreriaCodigo: f.libreriaCodigo, idEstable: f.idEstable, tipo: m.tipo, nota: m.nota }))),
@@ -173,6 +196,7 @@ const armarCopia = (declaracion: Declaracion, d: DatosLeidos): CopiaJustificacio
         nivel: r.nivel,
         decision: r.decision,
         responsableId: r.responsableId,
+        ampliada: ampliadas.get(r.id) ?? null,
         controles: d.vinculosControl.filter((v) => v.riesgoId === r.id).flatMap((v) => codigoDeControl.get(v.controlId) ?? []).sort((a, b) => a.localeCompare(b, 'es')),
       })),
     riesgosPorFila: declaracion.filas.flatMap((f) => f.riesgos.map((r) => ({ libreriaCodigo: f.libreriaCodigo, idEstable: f.idEstable, riesgoCodigo: r.codigo, via: r.via }))),
@@ -228,7 +252,7 @@ export class ObtenerDeclaracionUseCase {
  * motivo (`sin_motivo`). Nada de esto cambia si después se cambia un riesgo o un motivo.
  */
 export class AprobarDeclaracionUseCase {
-  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort, private readonly reloj: Reloj, private readonly nuevoId: NuevoId) {}
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort, private readonly reloj: Reloj, private readonly nuevoId: NuevoId, private readonly huella: FuncionHuella) {}
 
   async ejecutar(entrada: { empresaId: string; usuarioId: string }): Promise<VersionDeclaracionDto> {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
@@ -247,7 +271,21 @@ export class AprobarDeclaracionUseCase {
       if (resumen.bloqueos.includes('sin_filas') || resumen.bloqueos.includes('por_decidir')) throw new ConflictoError('incompleta');
       if (resumen.bloqueos.includes('sin_motivo')) throw new ConflictoError('sin_motivo');
 
-      const copia = armarCopia(declaracion, datos);
+      // Copia ampliada y advertencias: se calculan de lo mismo que se leyó. Las advertencias NO bloquean la aprobación.
+      const entradaAmpliada: EntradaAmpliada = {
+        hoy,
+        riesgos: datos.riesgos,
+        evaluaciones: datos.evaluacionesRiesgo,
+        acciones: datos.acciones,
+        aceptaciones: datos.aceptaciones,
+        nivelAceptacion: datos.nivelAceptacion,
+        ligas: datos.ligas,
+        clasificacionDeActivo: datos.clasificacionDeActivo,
+        planesDeRiesgo: datos.planesDeRiesgo,
+        huella: this.huella,
+      };
+      const advertencias: AdvertenciasDeclaracion = advertenciasDeDeclaracion(entradaAmpliada);
+      const copia = armarCopia(declaracion, datos, armarAmpliada(entradaAmpliada));
       const version: VersionDeclaracion = {
         id: this.nuevoId(),
         numero: (await c.declaraciones.ultimoNumero()) + 1,
@@ -267,7 +305,18 @@ export class AprobarDeclaracionUseCase {
         accion: 'declaracion.aprobada',
         resultado: 'ok',
         objeto: `declaracion:v${version.numero}`,
-        despues: { total: resumen.total, aplican: resumen.aplican, no_aplican: resumen.noAplican, sin_control: resumen.sinControl, con_motivo: resumen.conMotivo, riesgos: copia.riesgos.length },
+        despues: {
+          total: resumen.total,
+          aplican: resumen.aplican,
+          no_aplican: resumen.noAplican,
+          sin_control: resumen.sinControl,
+          con_motivo: resumen.conMotivo,
+          riesgos: copia.riesgos.length,
+          riesgos_ampliados: copia.riesgos.filter((r) => r.ampliada != null).length,
+          advertencias_sin_aceptacion: advertencias.sinAceptacionVigente,
+          advertencias_planes_sin_aprobar: advertencias.planesSinAprobar,
+          advertencias_acciones_vencidas: advertencias.accionesVencidas,
+        },
       });
       return aDtoVersion(version);
     });
@@ -295,7 +344,7 @@ export class ObtenerVersionDeclaracionUseCase {
     if (!x) throw new EntradaNoEncontradaError();
     const j = x.version.justificacion;
     // Una versión aprobada antes de la Declaración justificada no tiene escala ni copia: se ve como estaba, sin motivos ni riesgos.
-    const justificacion: JustificacionVersionDto | null = j && x.copia ? { ...x.copia, escala: j.escala, conMotivo: j.conMotivo, riesgosVigentes: j.riesgosVigentes } : null;
+    const justificacion: JustificacionVersionDto | null = j && x.copia ? { ...sinAmpliada(x.copia), escala: j.escala, conMotivo: j.conMotivo, riesgosVigentes: j.riesgosVigentes } : null;
     return { ...aDtoVersion(x.version), alcance: x.version.alcanceTexto, filas: x.filas.map(filaAnterior), justificacion };
   }
 }
@@ -321,7 +370,7 @@ export class ExportarDeclaracionUseCase {
       const b = await derivarBorrador(this.unidad, this.catalogo, this.reloj, empresaId);
       documento = { norma: NORMA_DECLARACION, preliminar: true, version: null, aprobadaEl: null, generadaEl: b.hoy, alcance: b.alcance?.texto ?? null, resumen: resumenAnterior(b.declaracion.resumen), filas: b.declaracion.filas.map(filaAnterior),
         // El borrador lleva lo derivado hoy: motivos, riesgos vigentes, referencias y la escala vigente.
-        justificacion: { ...armarCopia(b.declaracion, b.datos), escala: escalaVigente(), conMotivo: b.declaracion.resumen.conMotivo, sinMotivo: b.declaracion.resumen.sinMotivo },
+        justificacion: { ...armarCopia(b.declaracion, b.datos, new Map()), escala: escalaVigente(), conMotivo: b.declaracion.resumen.conMotivo, sinMotivo: b.declaracion.resumen.sinMotivo },
       };
       objeto = 'declaracion:borrador';
       nombre = `declaracion-${norma}-borrador.docx`;
@@ -339,7 +388,7 @@ export class ExportarDeclaracionUseCase {
         resumen: { total: version.total, aplican: version.aplican, noAplican: version.noAplican, porDecidir: 0, sinControl: version.sinControl },
         filas: x.filas,
         // Siempre desde la copia congelada de la versión. Sin copia (aprobada antes de la Declaración justificada) no hay motivos ni riesgos.
-        justificacion: x.copia && version.justificacion ? { ...x.copia, escala: version.justificacion.escala, conMotivo: version.justificacion.conMotivo, sinMotivo: 0 } : null,
+        justificacion: x.copia && version.justificacion ? { ...sinAmpliada(x.copia), escala: version.justificacion.escala, conMotivo: version.justificacion.conMotivo, sinMotivo: 0 } : null,
       };
       objeto = `declaracion:v${version.numero}`;
       nombre = `declaracion-${norma}-v${version.numero}.docx`;

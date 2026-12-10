@@ -39,7 +39,7 @@ const montar = () => {
     crearControl: new CrearControlUseCase(u, aut, reloj, nuevoId),
     agregarMapeo: new AgregarMapeoUseCase(u, aut, cat, reloj),
     borrador: new ObtenerDeclaracionUseCase(u, aut, cat, reloj),
-    aprobar: new AprobarDeclaracionUseCase(u, aut, cat, reloj, nuevoId),
+    aprobar: new AprobarDeclaracionUseCase(u, aut, cat, reloj, nuevoId, (t) => t),
     versiones: new ListarVersionesDeclaracionUseCase(u, aut),
     version: new ObtenerVersionDeclaracionUseCase(u, aut),
     exportar: new ExportarDeclaracionUseCase(u, aut, cat, generador, reloj),
@@ -409,7 +409,7 @@ describe('aprobar con motivos', () => {
     motivar(m, POL, 'legal', 'NOTA-PRIVADA-LEGAL');
     referenciar(m, 'plan');
     await m.aprobar.ejecutar(yo);
-    expect(m.estado.eventos).toEqual([expect.objectContaining({ accion: 'declaracion.aprobada', objeto: 'declaracion:v1', despues: { total: 2, aplican: 1, no_aplican: 1, sin_control: 1, con_motivo: 1, riesgos: 1 } })]);
+    expect(m.estado.eventos).toEqual([expect.objectContaining({ accion: 'declaracion.aprobada', objeto: 'declaracion:v1', despues: { total: 2, aplican: 1, no_aplican: 1, sin_control: 1, con_motivo: 1, riesgos: 1, riesgos_ampliados: 0, advertencias_sin_aceptacion: 1, advertencias_planes_sin_aprobar: 1, advertencias_acciones_vencidas: 0 } })]);
     expect(JSON.stringify(m.estado.eventos)).not.toMatch(/NOTA-PRIVADA|TITULO-RIESGO|TITULO-REF|UBICACION-REF/);
   });
 

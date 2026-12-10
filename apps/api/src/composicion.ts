@@ -140,7 +140,7 @@ export const componerDesdeEntorno = (env: Entorno, dependencias: { readonly auto
       descargarEvidencia: new DescargarEvidenciaUseCase(unidadCertificacion, autorizacion, almacen),
       cobertura: new ListarCoberturaUseCase(unidadCertificacion, autorizacion, catalogo, reloj),
       declaracion: new ObtenerDeclaracionUseCase(unidadCertificacion, autorizacion, catalogo, reloj),
-      aprobarDeclaracion: new AprobarDeclaracionUseCase(unidadCertificacion, autorizacion, catalogo, reloj, () => randomUUID()),
+      aprobarDeclaracion: new AprobarDeclaracionUseCase(unidadCertificacion, autorizacion, catalogo, reloj, () => randomUUID(), (texto) => createHash('sha256').update(texto, 'utf8').digest('hex')),
       versionesDeclaracion: new ListarVersionesDeclaracionUseCase(unidadCertificacion, autorizacion),
       versionDeclaracion: new ObtenerVersionDeclaracionUseCase(unidadCertificacion, autorizacion),
       exportarDeclaracion: new ExportarDeclaracionUseCase(unidadCertificacion, autorizacion, catalogo, new GeneradorDocumentoDocx(), reloj),
