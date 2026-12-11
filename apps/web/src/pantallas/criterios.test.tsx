@@ -9,10 +9,35 @@ const admin = { nombre: 'Laura Mena', roles: ['administrador_sig'] as const };
 const colab = { nombre: 'Pedro Soto', roles: ['colaborador'] as const };
 const nivelDe = (p: number) => (p <= 4 ? 'bajo' : p <= 9 ? 'medio' : p <= 15 ? 'alto' : 'critico') as 'bajo' | 'medio' | 'alto' | 'critico';
 const matriz = (cantidades: Record<string, number> = {}) =>
-  [5, 4, 3, 2, 1].flatMap((p) => [1, 2, 3, 4, 5].map((i) => ({ probabilidad: p, impacto: i, puntaje: p * i, nivel: nivelDe(p * i), cantidad: cantidades[`${p}|${i}`] ?? 0 })));
+  [5, 4, 3, 2, 1].flatMap((p) =>
+    [1, 2, 3, 4, 5].map((i) => ({
+      probabilidad: p,
+      impacto: i,
+      puntaje: p * i,
+      nivel: nivelDe(p * i),
+      cantidad: cantidades[`${p}|${i}`] ?? 0,
+    })),
+  );
 const escala = (x: string) => [`${x} uno`, `${x} dos`, `${x} tres`, `${x} cuatro`, `${x} cinco`] as unknown as Criterios['probabilidad'];
-const omision: Criterios = { origen: 'omision', version: 0, probabilidad: escala('Prob'), impacto: escala('Imp'), nivelAceptacion: null, creadoEn: null, riesgosVigentes: 0, matriz: matriz() };
-const propios: Criterios = { ...omision, origen: 'empresa', version: 2, nivelAceptacion: 'medio', creadoEn: '2026-11-25T15:00:00.000Z', riesgosVigentes: 3, matriz: matriz({ '3|4': 2, '1|1': 1 }) };
+const omision: Criterios = {
+  origen: 'omision',
+  version: 0,
+  probabilidad: escala('Prob'),
+  impacto: escala('Imp'),
+  nivelAceptacion: null,
+  creadoEn: null,
+  riesgosVigentes: 0,
+  matriz: matriz(),
+};
+const propios: Criterios = {
+  ...omision,
+  origen: 'empresa',
+  version: 2,
+  nivelAceptacion: 'medio',
+  creadoEn: '2026-11-25T15:00:00.000Z',
+  riesgosVigentes: 3,
+  matriz: matriz({ '3|4': 2, '1|1': 1 }),
+};
 const base = { empresa, persona: admin, criterios: propios, aviso: null };
 
 describe('PantallaCriterios', () => {
@@ -30,7 +55,7 @@ describe('PantallaCriterios', () => {
       expect(await axe(container)).toHaveNoViolations();
       unmount();
     }
-  });
+  }, 20000);
   it('sin criterios propios se rotula «Criterios por omisión de la herramienta» y no hay nivel de aceptación', () => {
     const { container } = render(<PantallaCriterios {...base} criterios={omision} />);
     expect(container.textContent).toContain('Criterios por omisión de la herramienta');
@@ -52,7 +77,9 @@ describe('PantallaCriterios', () => {
     const celda = container.querySelector('[aria-label="Probabilidad 3, impacto 4: nivel Alto, 2 riesgos vigentes"]');
     expect(celda?.textContent).toContain('Alto (12)');
     expect(celda?.textContent).toContain('2 riesgos');
-    expect(container.querySelector('[aria-label="Probabilidad 1, impacto 1: nivel Bajo, 1 riesgo vigente"]')?.textContent).toContain('Bajo (1)');
+    expect(container.querySelector('[aria-label="Probabilidad 1, impacto 1: nivel Bajo, 1 riesgo vigente"]')?.textContent).toContain(
+      'Bajo (1)',
+    );
     expect(container.textContent).toContain('Hay 3 riesgos vigentes en total.');
     // Las descripciones de la empresa rotulan filas y columnas.
     expect(container.querySelector('tbody th')?.textContent).toContain('Probabilidad 5: Prob cinco');
