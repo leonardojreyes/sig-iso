@@ -48,10 +48,27 @@ export const RIESGO_LISTADO = objeto({
   estadoRevision: ESTADO_REVISION,
   controles: entero(0, 50),
   tratamientosPrevistos: entero(0, 50),
+  accionesActivas: entero(0, 500),
   sinTratamiento: { type: 'boolean' },
   aceptacion: { type: 'string', enum: ['sin_evaluar', 'sin_aceptar', 'vigente', 'vencida_por_cambios', 'excepcional', 'no_requiere'] },
 });
 export const RIESGOS_LISTADO = lista(RIESGO_LISTADO, 500);
+// Resumen para la revisión por la dirección (H6.6). Igual que `ResumenRiesgos` del contrato.
+const CONTEO_POR_NIVEL = objeto({ bajo: entero(0, 500), medio: entero(0, 500), alto: entero(0, 500), critico: entero(0, 500) });
+export const RESUMEN_RESPUESTA = objeto({
+  corte: { type: ['string', 'null'], format: 'date' },
+  vigentes: entero(0, 500),
+  nivelInicial: CONTEO_POR_NIVEL,
+  nivelResidual: CONTEO_POR_NIVEL,
+  sobreNivelAceptacion: entero(0, 500),
+  sinAceptacionVigente: entero(0, 500),
+  aceptacionesExcepcionales: entero(0, 500),
+  planesSinAprobar: entero(0, 500),
+  sinTratamiento: entero(0, 500),
+  acciones: objeto({ pendientes: entero(0, 5000), enCurso: entero(0, 5000), hechas: entero(0, 5000), canceladas: entero(0, 5000), vencidas: entero(0, 5000), sinVerificacion: entero(0, 5000) }),
+  revisionesVencidas: entero(0, 500),
+  desdeCorte: nulo(objeto({ evaluacionesNuevas: entero(0, 5000), accionesCerradas: entero(0, 5000) })),
+});
 export const RIESGO_DETALLE = objeto({
   ...PROPIEDADES_RIESGO,
   estadoRevision: ESTADO_REVISION,

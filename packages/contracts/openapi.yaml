@@ -1613,6 +1613,44 @@ paths:
           $ref: '#/components/responses/LimiteExcedido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+  /riesgos/resumen:
+    get:
+      operationId: resumenRiesgos
+      summary: Resumen de la gestión de riesgos para la revisión por la dirección
+      description: |
+        Riesgos vigentes por nivel inicial y residual, residuales sobre el nivel de aceptación, aceptaciones sin vigencia o excepcionales,
+        planes sin aprobar, riesgos «sin tratamiento», acciones por estado (vencidas y sin verificación) y revisiones vencidas. Con `desde`,
+        además, las evaluaciones nuevas y las acciones cerradas desde esa fecha.
+      tags: [riesgos]
+      x-permiso: riesgos.ver
+      parameters:
+        - name: desde
+          in: query
+          required: false
+          description: Fecha de corte AAAA-MM-DD para «desde el corte».
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: El resumen de la empresa.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenRiesgos'
+        '400':
+          $ref: '#/components/responses/ParametrosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
   /riesgos:
     get:
       operationId: listarRiesgos
@@ -6869,7 +6907,7 @@ components:
         incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, sinTratamiento, aceptacion]
+      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, accionesActivas, sinTratamiento, aceptacion]
       additionalProperties: false
       properties:
         id: {type: string, format: uuid, maxLength: 36}
@@ -6907,9 +6945,58 @@ components:
           $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
         tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
-        sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar» y no tiene ningún control vigente ni tratamiento previsto.}
+        accionesActivas: {type: integer, minimum: 0, maximum: 500, description: Acciones de tratamiento activas (pendientes, en curso o hechas; no las canceladas).}
+        sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar», y no tiene controles vigentes, tratamiento previsto ni acciones activas.}
         aceptacion:
           $ref: '#/components/schemas/EstadoAceptacion'
+    ConteoPorNivel:
+      type: object
+      additionalProperties: false
+      required: [bajo, medio, alto, critico]
+      properties:
+        bajo: {type: integer, minimum: 0, maximum: 500}
+        medio: {type: integer, minimum: 0, maximum: 500}
+        alto: {type: integer, minimum: 0, maximum: 500}
+        critico: {type: integer, minimum: 0, maximum: 500}
+    ResumenRiesgos:
+      type: object
+      additionalProperties: false
+      required: [corte, vigentes, nivelInicial, nivelResidual, sobreNivelAceptacion, sinAceptacionVigente, aceptacionesExcepcionales, planesSinAprobar, sinTratamiento, acciones, revisionesVencidas, desdeCorte]
+      properties:
+        corte:
+          type: [string, 'null']
+          format: date
+          description: Fecha de corte AAAA-MM-DD que se pidió con `desde`, o nula.
+        vigentes: {type: integer, minimum: 0, maximum: 500}
+        nivelInicial:
+          $ref: '#/components/schemas/ConteoPorNivel'
+        nivelResidual:
+          $ref: '#/components/schemas/ConteoPorNivel'
+        sobreNivelAceptacion: {type: integer, minimum: 0, maximum: 500, description: Residuales por encima del nivel de aceptación de la empresa (0 si no tiene nivel de aceptación).}
+        sinAceptacionVigente: {type: integer, minimum: 0, maximum: 500}
+        aceptacionesExcepcionales: {type: integer, minimum: 0, maximum: 500}
+        planesSinAprobar: {type: integer, minimum: 0, maximum: 500}
+        sinTratamiento: {type: integer, minimum: 0, maximum: 500}
+        acciones:
+          type: object
+          additionalProperties: false
+          required: [pendientes, enCurso, hechas, canceladas, vencidas, sinVerificacion]
+          properties:
+            pendientes: {type: integer, minimum: 0, maximum: 5000}
+            enCurso: {type: integer, minimum: 0, maximum: 5000}
+            hechas: {type: integer, minimum: 0, maximum: 5000}
+            canceladas: {type: integer, minimum: 0, maximum: 5000}
+            vencidas: {type: integer, minimum: 0, maximum: 5000}
+            sinVerificacion: {type: integer, minimum: 0, maximum: 5000, description: Hechas sin verificación de la eficacia.}
+        revisionesVencidas: {type: integer, minimum: 0, maximum: 500}
+        desdeCorte:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [evaluacionesNuevas, accionesCerradas]
+          description: Solo si se pidió `desde`; nulo si no.
+          properties:
+            evaluacionesNuevas: {type: integer, minimum: 0, maximum: 5000}
+            accionesCerradas: {type: integer, minimum: 0, maximum: 5000}
     ControlDeRiesgo:
       type: object
       required: [id, codigo, nombre, estado]

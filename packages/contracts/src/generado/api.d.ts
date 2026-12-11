@@ -854,6 +854,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/riesgos/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen de la gestión de riesgos para la revisión por la dirección
+         * @description Riesgos vigentes por nivel inicial y residual, residuales sobre el nivel de aceptación, aceptaciones sin vigencia o excepcionales,
+         *     planes sin aprobar, riesgos «sin tratamiento», acciones por estado (vencidas y sin verificación) y revisiones vencidas. Con `desde`,
+         *     además, las evaluaciones nuevas y las acciones cerradas desde esa fecha.
+         */
+        get: operations["resumenRiesgos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/riesgos": {
         parameters: {
             query?: never;
@@ -3185,9 +3207,48 @@ export interface components {
             controles: number;
             /** @description Controles del Anexo A vinculados directo. */
             tratamientosPrevistos: number;
+            /** @description Acciones de tratamiento activas (pendientes */
+            accionesActivas: number;
             /** @description Está vigente */
             sinTratamiento: boolean;
             aceptacion: components["schemas"]["EstadoAceptacion"];
+        };
+        ConteoPorNivel: {
+            bajo: number;
+            medio: number;
+            alto: number;
+            critico: number;
+        };
+        ResumenRiesgos: {
+            /**
+             * Format: date
+             * @description Fecha de corte AAAA-MM-DD que se pidió con `desde`, o nula.
+             */
+            corte: string | null;
+            vigentes: number;
+            nivelInicial: components["schemas"]["ConteoPorNivel"];
+            nivelResidual: components["schemas"]["ConteoPorNivel"];
+            /** @description Residuales por encima del nivel de aceptación de la empresa (0 si no tiene nivel de aceptación). */
+            sobreNivelAceptacion: number;
+            sinAceptacionVigente: number;
+            aceptacionesExcepcionales: number;
+            planesSinAprobar: number;
+            sinTratamiento: number;
+            acciones: {
+                pendientes: number;
+                enCurso: number;
+                hechas: number;
+                canceladas: number;
+                vencidas: number;
+                /** @description Hechas sin verificación de la eficacia. */
+                sinVerificacion: number;
+            };
+            revisionesVencidas: number;
+            /** @description Solo si se pidió `desde`; nulo si no. */
+            desdeCorte: {
+                evaluacionesNuevas: number;
+                accionesCerradas: number;
+            } | null;
         };
         ControlDeRiesgo: {
             /** Format: uuid */
@@ -6183,6 +6244,35 @@ export interface operations {
             401: components["responses"]["NoAutenticado"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["LimiteExcedido"];
+            500: components["responses"]["ErrorInterno"];
+        };
+    };
+    resumenRiesgos: {
+        parameters: {
+            query?: {
+                /** @description Fecha de corte AAAA-MM-DD para «desde el corte». */
+                desde?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El resumen de la empresa. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumenRiesgos"];
+                };
+            };
+            400: components["responses"]["ParametrosInvalidos"];
+            401: components["responses"]["NoAutenticado"];
+            403: components["responses"]["SinPermiso"];
             429: components["responses"]["LimiteExcedido"];
             500: components["responses"]["ErrorInterno"];
         };

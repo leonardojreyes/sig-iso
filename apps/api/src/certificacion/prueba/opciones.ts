@@ -3,7 +3,7 @@ import {
   AgregarMapeoUseCase, AprobarAlcanceUseCase, AprobarDeclaracionUseCase, ExportarDeclaracionUseCase, GeneradorDocumentoDocx, ListarVersionesDeclaracionUseCase, ObtenerDeclaracionUseCase, ObtenerVersionDeclaracionUseCase, CambiarControlUseCase, CrearControlUseCase, DescargarEvidenciaUseCase, EliminarEvidenciaUseCase, EvaluarEntradaUseCase, GuardarAlcanceUseCase,
   ListarAlcancesUseCase, ListarControlesUseCase, ListarCoberturaUseCase, ListarDiagnosticoUseCase, ListarEvidenciasUseCase, QuitarMapeoUseCase, ReemplazarEvidenciaUseCase, RetirarControlUseCase,
   SubirEvidenciaUseCase, type AlmacenArchivosPort,
-  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, GuardarReferenciaUseCase, ListarMotivosUseCase, ListarReferenciasUseCase, ListarRiesgosUseCase, ListarEvaluacionesRiesgoUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, ObtenerRiesgoUseCase, PreverTratamientoUseCase, QuitarMotivoUseCase, QuitarReferenciaUseCase, QuitarTratamientoPrevistoUseCase, RegistrarMotivoUseCase, RetirarRiesgoUseCase, RiesgosDeUnControlUseCase, VincularRiesgoControlUseCase,
+  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, GuardarReferenciaUseCase, ListarMotivosUseCase, ListarReferenciasUseCase, ListarRiesgosUseCase, ResumenRiesgosUseCase, ListarEvaluacionesRiesgoUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, ObtenerRiesgoUseCase, PreverTratamientoUseCase, QuitarMotivoUseCase, QuitarReferenciaUseCase, QuitarTratamientoPrevistoUseCase, RegistrarMotivoUseCase, RetirarRiesgoUseCase, RiesgosDeUnControlUseCase, VincularRiesgoControlUseCase,
 } from '@sig/certificacion';
 import { crearAutorizacionFalsa, crearCatalogoFalso, crearUnidadFalsa, sha256Hex, type EstadoFalso } from '@sig/certificacion/prueba';
 import { crearCasosAuditoria } from '../auditoria.casos.js';
@@ -45,6 +45,7 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     // El generador es el real (en memoria): así las pruebas de la API comprueban un Word de verdad.
     exportarDeclaracion: new ExportarDeclaracionUseCase(unidad, autorizacion, catalogo, new GeneradorDocumentoDocx(), reloj),
     listarRiesgos: new ListarRiesgosUseCase(unidad, autorizacion, reloj),
+    resumenRiesgos: new ResumenRiesgosUseCase(unidad, autorizacion, reloj, (texto) => sha256Hex(new TextEncoder().encode(texto))),
       listarEvaluacionesRiesgo: new ListarEvaluacionesRiesgoUseCase(unidad, autorizacion),
       revaluarRiesgo: new RevaluarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
       revisarRiesgo: new RevisarRiesgoUseCase(unidad, autorizacion, reloj, nuevoId),
