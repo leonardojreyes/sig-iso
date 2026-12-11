@@ -2,17 +2,17 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Res }
 import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { IdentidadVerificada } from '@sig/autenticacion';
 import type {
-  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, PreverTratamientoUseCase, QuitarTratamientoPrevistoUseCase,
+  AvisoRetiroRiesgoUseCase, CambiarRiesgoUseCase, CrearRiesgoUseCase, DesvincularRiesgoControlUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, ResumenRiesgosUseCase, PreverTratamientoUseCase, QuitarTratamientoPrevistoUseCase,
   RetirarRiesgoUseCase, RiesgosDeUnControlUseCase, VincularRiesgoControlUseCase,
 } from '@sig/certificacion';
 import { Identidad } from '../autenticacion/identidad.js';
 import { ParametroIdRuta, RespuestasProblema } from '../documentacion.js';
 import { leerIncluirRetirados, leerMapeoEntrada, leerRiesgoCambios, leerRiesgoEntrada, leerControlVersion, leerVinculoControl } from './cuerpos.js';
 import { MapeoEntradaRequest, MapeoResultadoResponse } from './dto.js';
-import { AVISO_RETIRO_RIESGO, RIESGO, RIESGO_DETALLE, RIESGOS, RIESGOS_LISTADO, VINCULO_RESULTADO } from './esquemas-riesgos.js';
+import { AVISO_RETIRO_RIESGO, RESUMEN_RESPUESTA, RIESGO, RIESGO_DETALLE, RIESGOS, RIESGOS_LISTADO, VINCULO_RESULTADO } from './esquemas-riesgos.js';
 import { CuerpoRiesgoCambios, CuerpoRiesgoEntrada, CuerpoRiesgoVersion, CuerpoVinculoControl } from './cuerpos-riesgos.dto.js';
 import {
-  AVISAR_RETIRO_RIESGO, CAMBIAR_RIESGO, CREAR_RIESGO, DESVINCULAR_RIESGO_CONTROL, LISTAR_RIESGOS, OBTENER_RIESGO, PREVER_TRATAMIENTO, QUITAR_TRATAMIENTO_PREVISTO, RETIRAR_RIESGO, RIESGOS_DE_CONTROL, VINCULAR_RIESGO_CONTROL,
+  AVISAR_RETIRO_RIESGO, CAMBIAR_RIESGO, CREAR_RIESGO, DESVINCULAR_RIESGO_CONTROL, LISTAR_RIESGOS, OBTENER_RIESGO, RESUMEN_RIESGOS, PREVER_TRATAMIENTO, QUITAR_TRATAMIENTO_PREVISTO, RETIRAR_RIESGO, RIESGOS_DE_CONTROL, VINCULAR_RIESGO_CONTROL,
 } from './tokens.js';
 
 type Respuesta = { status(codigo: number): unknown };
@@ -27,6 +27,7 @@ type Respuesta = { status(codigo: number): unknown };
 export class RiesgosController {
   constructor(
     @Inject(LISTAR_RIESGOS) private readonly listarRiesgos: ListarRiesgosUseCase,
+    @Inject(RESUMEN_RIESGOS) private readonly resumenRiesgos: ResumenRiesgosUseCase,
     @Inject(CREAR_RIESGO) private readonly crearRiesgo: CrearRiesgoUseCase,
     @Inject(OBTENER_RIESGO) private readonly obtenerRiesgo: ObtenerRiesgoUseCase,
     @Inject(CAMBIAR_RIESGO) private readonly cambiarRiesgo: CambiarRiesgoUseCase,
@@ -46,6 +47,15 @@ export class RiesgosController {
   @RespuestasProblema(400, 401, 403, 429, 500)
   async listar(@Identidad() identidad: IdentidadVerificada, @Query() consulta: Record<string, unknown>) {
     return [...(await this.listarRiesgos.ejecutar({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, ...leerIncluirRetirados(consulta) }))];
+  }
+
+  @Get('riesgos/resumen')
+  @ApiOperation({ operationId: 'resumenRiesgos' })
+  @ApiQuery({ name: 'desde', required: false, schema: { type: 'string', format: 'date' } })
+  @ApiOkResponse({ schema: RESUMEN_RESPUESTA })
+  @RespuestasProblema(400, 401, 403, 429, 500)
+  async resumen(@Identidad() identidad: IdentidadVerificada, @Query() consulta: Record<string, unknown>) {
+    return this.resumenRiesgos.ejecutar({ empresaId: identidad.empresaId, usuarioId: identidad.usuarioId, desde: consulta.desde as string | undefined });
   }
 
   @Post('riesgos')

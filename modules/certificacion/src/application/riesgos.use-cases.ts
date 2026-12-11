@@ -219,6 +219,11 @@ export class RetirarRiesgoUseCase {
   }
 }
 
+/** «Sin tratamiento» (decisión del hito C): un «mitigar» sin controles, sin tratamiento previsto y sin acciones activas se ve como
+ *  tratado sin estarlo. Una acción cancelada no cuenta. Única regla, para la lista y para el resumen. */
+export const sinTratamientoDe = (decision: DecisionTratamiento, controles: number, previstos: number, accionesActivas: number): boolean =>
+  decision === 'mitigar' && controles === 0 && previstos === 0 && accionesActivas === 0;
+
 /** Un riesgo de la lista, con cuánto tratamiento tiene (H2.5). */
 export interface RiesgoListadoDto extends RiesgoDto, RevisionDeRiesgoDto {
   /** Estado de la aceptación del residual, calculado hoy (misma regla que el detalle). */
@@ -227,7 +232,9 @@ export interface RiesgoListadoDto extends RiesgoDto, RevisionDeRiesgoDto {
   readonly controles: number;
   /** Controles del Anexo A vinculados directo (tratamiento previsto). */
   readonly tratamientosPrevistos: number;
-  /** Decisión «mitigar», vigente y sin ningún control vigente ni tratamiento previsto. */
+  /** Acciones de tratamiento activas (pendientes, en curso o hechas; no las canceladas). */
+  readonly accionesActivas: number;
+  /** Decisión «mitigar», vigente, sin controles, sin tratamiento previsto y sin acciones activas (regla de `sinTratamientoDe`). */
   readonly sinTratamiento: boolean;
 }
 
@@ -255,13 +262,14 @@ export class ListarRiesgosUseCase {
     const cuenta = (riesgoId: string) => ({
       controles: vinculosControl.filter((v) => v.riesgoId === riesgoId && vigentes.has(v.controlId)).length,
       tratamientosPrevistos: vinculosEntrada.filter((v) => v.riesgoId === riesgoId).length,
+      accionesActivas: acciones.filter((a) => a.riesgoId === riesgoId && a.estado !== 'cancelada').length,
     });
     const estados = estadosDeAceptacionPorRiesgo(riesgos, nivelAceptacion, evaluaciones, acciones, aceptaciones, hoyEnEcuador(ahora));
     const filas = riesgos
       .filter((r) => entrada.incluirRetirados === true || r.vigente)
       .map((r): RiesgoListadoDto => {
         const n = cuenta(r.id);
-        return { ...aDtoRiesgo(r), ...conRevision(r, ultimas.get(r.id), ahora), ...n, aceptacion: estados.get(r.id) ?? 'sin_evaluar', sinTratamiento: r.vigente && r.decision === 'mitigar' && n.controles === 0 && n.tratamientosPrevistos === 0 };
+        return { ...aDtoRiesgo(r), ...conRevision(r, ultimas.get(r.id), ahora), ...n, aceptacion: estados.get(r.id) ?? 'sin_evaluar', sinTratamiento: r.vigente && sinTratamientoDe(r.decision, n.controles, n.tratamientosPrevistos, n.accionesActivas) };
       });
     if (filas.length > TOPE_RIESGOS) throw new Error(`El resultado supera el tope de ${TOPE_RIESGOS} riesgos del contrato`);
     return filas;

@@ -39,7 +39,7 @@ const agrupar = <T extends { readonly riesgoId: string }>(filas: readonly T[]): 
   return m;
 };
 
-const ACEPTACION_VIGENTE: ReadonlySet<EstadoAceptacion> = new Set(['vigente', 'excepcional', 'no_requiere']);
+export const ACEPTACION_VIGENTE: ReadonlySet<EstadoAceptacion> = new Set(['vigente', 'excepcional', 'no_requiere']);
 
 /** Lo que se congela por cada riesgo vigente: evaluación inicial y residual, aceptación, conteo de acciones, criterios y activos. */
 export const armarAmpliada = (e: EntradaAmpliada): ReadonlyMap<string, AmpliadaRiesgo | null> => {
