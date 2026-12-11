@@ -3078,6 +3078,16 @@ export interface components {
                 aprobadaEn: string;
             } | null;
             justificacion: components["schemas"]["JustificacionBorrador"];
+            advertencias: components["schemas"]["AdvertenciasDeclaracion"];
+        };
+        /** @description Avisos de la gestión de riesgos que NO bloquean aprobar la Declaración (tarea 32). */
+        AdvertenciasDeclaracion: {
+            /** @description Riesgos vigentes sin aceptación vigente del residual. */
+            sinAceptacionVigente: number;
+            /** @description Riesgos vigentes cuyo plan de tratamiento sigue en borrador. */
+            planesSinAprobar: number;
+            /** @description Acciones pendientes o en curso de riesgos vigentes con fecha objetivo vencida. */
+            accionesVencidas: number;
         };
         /** @enum {string} */
         EstadoCobertura: "cubierta" | "evidencia_vencida" | "sin_evidencia" | "sin_control" | "no_aplica";
@@ -3504,6 +3514,41 @@ export interface components {
             responsableId: string | null;
             /** @description Códigos de los controles vigentes de la empresa que lo trataban. */
             controles: string[];
+            ampliada: components["schemas"]["AmpliadaCongelada"];
+        };
+        /** @description Foto del análisis, la aceptación, las acciones y los activos del riesgo al aprobar (migración 0032). Solo identificadores, enums, números y conteos. Nula en las versiones anteriores a la gestión completa de riesgos. */
+        AmpliadaCongelada: {
+            evaluacionInicial: components["schemas"]["EvaluacionCongelada"];
+            residual: components["schemas"]["EvaluacionCongeladaONula"];
+            aceptacion: components["schemas"]["EstadoAceptacion"];
+            /** Format: uuid */
+            aceptadaPor: string | null;
+            /** Format: date-time */
+            aceptadaEn: string | null;
+            acciones: {
+                pendientes: number;
+                enCurso: number;
+                hechas: number;
+                canceladas: number;
+            };
+            criteriosVersion: number | null;
+            activos: {
+                /** Format: uuid */
+                activoId: string;
+                /** @enum {string} */
+                clasificacion: "publica" | "interna" | "confidencial" | "restringida";
+            }[];
+        } | null;
+        /** @description El residual vigente al aprobar; nulo si la decisión es «retener» o no hay residual. */
+        EvaluacionCongeladaONula: {
+            probabilidad: number;
+            impacto: number;
+            nivel: components["schemas"]["NivelRiesgo"];
+        } | null;
+        EvaluacionCongelada: {
+            probabilidad: number;
+            impacto: number;
+            nivel: components["schemas"]["NivelRiesgo"];
         };
         /** @description Lo que justificaba la versión al aprobarla, tal como se congeló. Cambiar después un riesgo, un motivo o una referencia no la altera. Nula en las versiones aprobadas antes de la Declaración justificada (sin motivos ni riesgos). */
         JustificacionVersion: {

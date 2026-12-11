@@ -38,7 +38,7 @@ const montar = () => {
     ponerAhora: (d: Date) => { ahora = d; },
     crearControl: new CrearControlUseCase(u, aut, reloj, nuevoId),
     agregarMapeo: new AgregarMapeoUseCase(u, aut, cat, reloj),
-    borrador: new ObtenerDeclaracionUseCase(u, aut, cat, reloj),
+    borrador: new ObtenerDeclaracionUseCase(u, aut, cat, reloj, (t) => t),
     aprobar: new AprobarDeclaracionUseCase(u, aut, cat, reloj, nuevoId, (t) => t),
     versiones: new ListarVersionesDeclaracionUseCase(u, aut),
     version: new ObtenerVersionDeclaracionUseCase(u, aut),
@@ -90,6 +90,8 @@ describe('el borrador', () => {
     expect(d.ultimaVersion).toBeNull();
     expect(d.alcance).toBeNull();
     expect(d.hoy).toBe('2026-11-12');
+    // Sin riesgos ni acciones no hay nada que advertir (tarea 35): los avisos existen y están a cero.
+    expect(d.advertencias).toEqual({ sinAceptacionVigente: 0, planesSinAprobar: 0, accionesVencidas: 0 });
   });
   it('deriva aplicabilidad, justificación, controles y cobertura de lo que hay', async () => {
     const m = montar();

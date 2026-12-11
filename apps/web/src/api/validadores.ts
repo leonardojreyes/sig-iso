@@ -40,6 +40,7 @@ import type {
   AvisoRetiroRiesgo,
   MotivoDeclaracion,
   Riesgo,
+  ResumenRiesgos,
   RiesgoDetalle,
   RiesgoListado,
   EvaluacionRiesgo,
@@ -648,6 +649,32 @@ const validarJustificacionBorrador = (v: unknown, filasDeclaracion: readonly Fil
   return { ...(j as unknown as JustificacionBorrador), referencias, escala };
 };
 
+/** La copia ampliada de un riesgo (tarea 35): forma exacta, solo identificadores, enums, números y conteos. Nula en versiones anteriores. */
+const validarAmpliada = (v: unknown): boolean => {
+  if (v === null) return true;
+  const o = objeto(v);
+  if (!o || !claves(o, ['evaluacionInicial', 'residual', 'aceptacion', 'aceptadaPor', 'aceptadaEn', 'acciones', 'criteriosVersion', 'activos'])) return false;
+  const evaluacion = (x: unknown): boolean => {
+    const e = objeto(x);
+    return !!e && claves(e, ['probabilidad', 'impacto', 'nivel']) && entero(e.probabilidad, 1) && e.probabilidad <= 5 && entero(e.impacto, 1) && e.impacto <= 5 && enLista(e.nivel, NIVELES_RIESGO);
+  };
+  if (!evaluacion(o.evaluacionInicial) || (o.residual !== null && !evaluacion(o.residual))) return false;
+  if (!enLista(o.aceptacion, ESTADOS_ACEPTACION)) return false;
+  if ((o.aceptadaPor !== null && !texto(o.aceptadaPor, 36, UUID)) || (o.aceptadaEn !== null && !texto(o.aceptadaEn, 40, FECHA_HORA))) return false;
+  const ac = objeto(o.acciones);
+  const contadores = ['pendientes', 'enCurso', 'hechas', 'canceladas'] as const;
+  if (!ac || !claves(ac, [...contadores]) || !contadores.every((k) => entero(ac[k]) && (ac[k] as number) <= 500)) return false;
+  if (o.criteriosVersion !== null && !entero(o.criteriosVersion, 1)) return false;
+  return (
+    Array.isArray(o.activos) &&
+    o.activos.length <= 200 &&
+    o.activos.every((a) => {
+      const x = objeto(a);
+      return !!x && claves(x, ['activoId', 'clasificacion']) && texto(x.activoId, 36, UUID) && enLista(x.clasificacion, ['publica', 'interna', 'confidencial', 'restringida']);
+    })
+  );
+};
+
 /** `justificacion` de una versión congelada (nula si es anterior a la Declaración justificada). */
 const validarJustificacionVersion = (v: unknown, aplican: number): JustificacionVersion | null | undefined => {
   if (v === null) return null;
@@ -679,8 +706,8 @@ const validarJustificacionVersion = (v: unknown, aplican: number): Justificacion
   const codigos = new Set<string>();
   for (const r of j.riesgos) {
     const o = objeto(r);
-    if (!o || !claves(o, ['codigo', 'titulo', 'probabilidad', 'impacto', 'nivel', 'decision', 'responsableId', 'controles']))
-      return undefined;
+    if (!o || !claves(o, ['codigo', 'titulo', 'probabilidad', 'impacto', 'nivel', 'decision', 'responsableId', 'controles', 'ampliada'])) return undefined;
+    if (!validarAmpliada(o.ampliada)) return undefined;
     if (
       !texto(o.codigo, 8, CODIGO_RIESGO_RE) ||
       codigos.has(o.codigo) ||
@@ -761,7 +788,10 @@ export const validarVersionDeclaracionConFilas = (cuerpo: unknown): VersionDecla
 
 export const validarDeclaracion = (cuerpo: unknown): Declaracion | null => {
   const o = objeto(cuerpo);
-  if (!o || !claves(o, ['norma', 'hoy', 'resumen', 'filas', 'alcance', 'ultimaVersion', 'justificacion'])) return null;
+  if (!o || !claves(o, ['norma', 'hoy', 'resumen', 'filas', 'alcance', 'ultimaVersion', 'justificacion', 'advertencias'])) return null;
+  const av = objeto(o.advertencias);
+  const avisos = ['sinAceptacionVigente', 'planesSinAprobar', 'accionesVencidas'] as const;
+  if (!av || !claves(av, [...avisos]) || !avisos.every((k) => entero(av[k]))) return null;
   if (!texto(o.norma, 60, undefined, 1) || !texto(o.hoy, 10, FECHA)) return null;
   const filas = validarFilasDeclaracion(o.filas);
   const r = objeto(o.resumen);
@@ -791,7 +821,7 @@ export const validarDeclaracion = (cuerpo: unknown): Declaracion | null => {
     ultimaVersion = validarVersionDeclaracion(o.ultimaVersion);
     if (!ultimaVersion) return null;
   }
-  return { norma: o.norma, hoy: o.hoy, resumen: r as unknown as Declaracion['resumen'], filas, alcance, ultimaVersion, justificacion };
+  return { norma: o.norma, hoy: o.hoy, resumen: r as unknown as Declaracion['resumen'], filas, alcance, ultimaVersion, justificacion, advertencias: av as unknown as Declaracion['advertencias'] };
 };
 
 const ESTADOS_CARGA = ['cargada', 'ya_cargada', 'rechazada'] as const;
@@ -1004,6 +1034,34 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
     vistos.add(r.codigo as string);
   }
   return cuerpo as RiesgoListado[];
+};
+
+const CLAVES_RESUMEN_RIESGOS = [
+  'corte', 'vigentes', 'nivelInicial', 'nivelResidual', 'sobreNivelAceptacion', 'sinAceptacionVigente', 'aceptacionesExcepcionales',
+  'planesSinAprobar', 'sinTratamiento', 'acciones', 'revisionesVencidas', 'desdeCorte',
+];
+const CLAVES_CONTEO_NIVEL = ['bajo', 'medio', 'alto', 'critico'];
+
+/** El resumen de riesgos: forma exacta, topes del contrato y solo conteos. Nulo si algo no cuadra. */
+export const validarResumenRiesgos = (cuerpo: unknown): ResumenRiesgos | null => {
+  const o = objeto(cuerpo);
+  if (!o || !claves(o, CLAVES_RESUMEN_RIESGOS)) return null;
+  const conteoNivel = (v: unknown): boolean => {
+    const c = objeto(v);
+    return !!c && claves(c, CLAVES_CONTEO_NIVEL) && CLAVES_CONTEO_NIVEL.every((k) => entero(c[k]) && (c[k] as number) <= 500);
+  };
+  if (o.corte !== null && !texto(o.corte, 10, FECHA)) return null;
+  const enteros = ['vigentes', 'sobreNivelAceptacion', 'sinAceptacionVigente', 'aceptacionesExcepcionales', 'planesSinAprobar', 'sinTratamiento', 'revisionesVencidas'] as const;
+  if (!enteros.every((k) => entero(o[k]) && (o[k] as number) <= 500)) return null;
+  if (!conteoNivel(o.nivelInicial) || !conteoNivel(o.nivelResidual)) return null;
+  const ac = objeto(o.acciones);
+  const claveAcciones = ['pendientes', 'enCurso', 'hechas', 'canceladas', 'vencidas', 'sinVerificacion'];
+  if (!ac || !claves(ac, claveAcciones) || !claveAcciones.every((k) => entero(ac[k]) && (ac[k] as number) <= 5000)) return null;
+  if (o.desdeCorte !== null) {
+    const d = objeto(o.desdeCorte);
+    if (!d || !claves(d, ['evaluacionesNuevas', 'accionesCerradas']) || !entero(d.evaluacionesNuevas) || !entero(d.accionesCerradas)) return null;
+  }
+  return o as unknown as ResumenRiesgos;
 };
 
 export const validarRiesgoDetalle = (cuerpo: unknown): RiesgoDetalle | null => {

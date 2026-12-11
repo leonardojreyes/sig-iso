@@ -67,14 +67,31 @@ export interface DeclaracionDto {
   /** La última versión aprobada, si hay. */
   readonly ultimaVersion: VersionDeclaracionDto | null;
   readonly justificacion: JustificacionBorradorDto;
+  /** Avisos de la gestión de riesgos que no bloquean aprobar (tarea 32). */
+  readonly advertencias: AdvertenciasDeclaracion;
 }
 
+/** La copia ampliada tal como sale hacia afuera: la fecha de aceptación en texto ISO. */
+export type AmpliadaDto = Omit<AmpliadaRiesgo, 'aceptadaEn'> & { readonly aceptadaEn: string | null };
+
+/** Un riesgo congelado hacia afuera (con su copia ampliada, si la tiene). */
+export type RiesgoCongeladoDto = Omit<CopiaJustificacion['riesgos'][number], 'ampliada'> & { readonly ampliada?: AmpliadaDto | null };
+
 /** Lo que justificaba una versión aprobada, tal como se congeló. Nulo en las versiones anteriores a la Declaración justificada. */
-export interface JustificacionVersionDto extends CopiaJustificacion {
+export interface JustificacionVersionDto extends Omit<CopiaJustificacion, 'riesgos'> {
+  readonly riesgos: readonly RiesgoCongeladoDto[];
   readonly escala: EscalaCongelada;
   readonly conMotivo: number;
   readonly riesgosVigentes: number;
 }
+
+const aDtoAmpliada = (a: AmpliadaRiesgo): AmpliadaDto => ({ ...a, aceptadaEn: a.aceptadaEn ? a.aceptadaEn.toISOString() : null });
+
+/** La copia de una versión hacia afuera: sí lleva la copia ampliada (tarea 35); el Word no la usa. */
+const copiaConAmpliada = (c: CopiaJustificacion): Omit<CopiaJustificacion, 'riesgos'> & { readonly riesgos: readonly RiesgoCongeladoDto[] } => ({
+  ...c,
+  riesgos: c.riesgos.map((r) => ({ ...r, ampliada: r.ampliada ? aDtoAmpliada(r.ampliada) : null })),
+});
 
 export interface VersionConFilasDto extends VersionDeclaracionDto {
   readonly alcance: string | null;
@@ -172,10 +189,24 @@ const armar = (catalogo: readonly EntradaCatalogo[], d: DatosLeidos, hoy: string
   });
 };
 
+/** Lo que las advertencias y la copia ampliada necesitan, leído en la misma unidad de trabajo. */
+const entradaAmpliadaDe = (d: DatosLeidos, hoy: string, huella: FuncionHuella): EntradaAmpliada => ({
+  hoy,
+  riesgos: d.riesgos,
+  evaluaciones: d.evaluacionesRiesgo,
+  acciones: d.acciones,
+  aceptaciones: d.aceptaciones,
+  nivelAceptacion: d.nivelAceptacion,
+  ligas: d.ligas,
+  clasificacionDeActivo: d.clasificacionDeActivo,
+  planesDeRiesgo: d.planesDeRiesgo,
+  huella,
+});
+
 /** Hay riesgos vigentes con decisión «mitigar» y no hay referencia al plan de tratamiento. */
 const faltaPlan = (d: DatosLeidos): boolean => d.riesgos.some((r) => r.vigente && r.decision === 'mitigar') && !d.referencias.some((r) => r.tipo === 'plan');
 
-/** Hacia afuera (contrato de la API y Word) no sale la copia ampliada: esa parte es solo para la Declaración congelada. */
+/** Al Word no sale la copia ampliada (solo la justificación de siempre). La API sí la expone en cada versión (tarea 35). */
 const sinAmpliada = (c: CopiaJustificacion): CopiaJustificacion => ({
   ...c,
   riesgos: c.riesgos.map((r) => ({ codigo: r.codigo, titulo: r.titulo, probabilidad: r.probabilidad, impacto: r.impacto, nivel: r.nivel, decision: r.decision, responsableId: r.responsableId, controles: r.controles })),
@@ -228,13 +259,14 @@ const derivarBorrador = async (unidad: Unidad, catalogoPuerto: CatalogoLecturaPo
 
 /** El borrador: la declaración derivada con lo que hay hoy, más la última versión aprobada. Nada se guarda. */
 export class ObtenerDeclaracionUseCase {
-  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort, private readonly reloj: Reloj) {}
+  constructor(private readonly unidad: Unidad, private readonly autorizacion: AutorizacionPort, private readonly catalogo: CatalogoLecturaPort, private readonly reloj: Reloj, private readonly huella: FuncionHuella) {}
 
   async ejecutar(entrada: { empresaId: string; usuarioId: string }): Promise<DeclaracionDto> {
     const { empresaId, usuarioId } = identificar(entrada.empresaId, entrada.usuarioId);
     await exigirPermiso(this.autorizacion, usuarioId, 'declaracion.ver', empresaId);
     const b = await derivarBorrador(this.unidad, this.catalogo, this.reloj, empresaId);
     return { norma: NORMA_DECLARACION, hoy: b.hoy, resumen: resumenAnterior(b.declaracion.resumen), filas: b.declaracion.filas.map(filaAnterior), alcance: b.alcance, ultimaVersion: b.ultima ? aDtoVersion(b.ultima) : null,
+      advertencias: advertenciasDeDeclaracion(entradaAmpliadaDe(b.datos, b.hoy, this.huella)),
       justificacion: {
         resumen: b.declaracion.resumen,
         filas: b.declaracion.filas.map((f) => ({ libreriaCodigo: f.libreriaCodigo, idEstable: f.idEstable, motivos: f.motivos, riesgos: f.riesgos, sinMotivo: f.sinMotivo })),
@@ -272,18 +304,7 @@ export class AprobarDeclaracionUseCase {
       if (resumen.bloqueos.includes('sin_motivo')) throw new ConflictoError('sin_motivo');
 
       // Copia ampliada y advertencias: se calculan de lo mismo que se leyó. Las advertencias NO bloquean la aprobación.
-      const entradaAmpliada: EntradaAmpliada = {
-        hoy,
-        riesgos: datos.riesgos,
-        evaluaciones: datos.evaluacionesRiesgo,
-        acciones: datos.acciones,
-        aceptaciones: datos.aceptaciones,
-        nivelAceptacion: datos.nivelAceptacion,
-        ligas: datos.ligas,
-        clasificacionDeActivo: datos.clasificacionDeActivo,
-        planesDeRiesgo: datos.planesDeRiesgo,
-        huella: this.huella,
-      };
+      const entradaAmpliada = entradaAmpliadaDe(datos, hoy, this.huella);
       const advertencias: AdvertenciasDeclaracion = advertenciasDeDeclaracion(entradaAmpliada);
       const copia = armarCopia(declaracion, datos, armarAmpliada(entradaAmpliada));
       const version: VersionDeclaracion = {
@@ -344,7 +365,7 @@ export class ObtenerVersionDeclaracionUseCase {
     if (!x) throw new EntradaNoEncontradaError();
     const j = x.version.justificacion;
     // Una versión aprobada antes de la Declaración justificada no tiene escala ni copia: se ve como estaba, sin motivos ni riesgos.
-    const justificacion: JustificacionVersionDto | null = j && x.copia ? { ...sinAmpliada(x.copia), escala: j.escala, conMotivo: j.conMotivo, riesgosVigentes: j.riesgosVigentes } : null;
+    const justificacion: JustificacionVersionDto | null = j && x.copia ? { ...copiaConAmpliada(x.copia), escala: j.escala, conMotivo: j.conMotivo, riesgosVigentes: j.riesgosVigentes } : null;
     return { ...aDtoVersion(x.version), alcance: x.version.alcanceTexto, filas: x.filas.map(filaAnterior), justificacion };
   }
 }

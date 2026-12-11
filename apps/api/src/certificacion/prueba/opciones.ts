@@ -38,7 +38,7 @@ export const opcionesDePrueba = (p: { estado: EstadoFalso; almacen: AlmacenArchi
     eliminarEvidencia: new EliminarEvidenciaUseCase(unidad, autorizacion, reloj),
     descargarEvidencia: new DescargarEvidenciaUseCase(unidad, autorizacion, p.almacen),
     cobertura: new ListarCoberturaUseCase(unidad, autorizacion, catalogo, reloj),
-    declaracion: new ObtenerDeclaracionUseCase(unidad, autorizacion, catalogo, reloj),
+    declaracion: new ObtenerDeclaracionUseCase(unidad, autorizacion, catalogo, reloj, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     aprobarDeclaracion: new AprobarDeclaracionUseCase(unidad, autorizacion, catalogo, reloj, nuevoId, (texto) => sha256Hex(new TextEncoder().encode(texto))),
     versionesDeclaracion: new ListarVersionesDeclaracionUseCase(unidad, autorizacion),
     versionDeclaracion: new ObtenerVersionDeclaracionUseCase(unidad, autorizacion),

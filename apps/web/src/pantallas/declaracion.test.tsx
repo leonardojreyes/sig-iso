@@ -25,7 +25,7 @@ const justificacion = (o: Partial<JustificacionBorrador> = {}): JustificacionBor
   filas: filas().map((f) => ({ libreriaCodigo: f.libreriaCodigo, idEstable: f.idEstable, sinMotivo: false, motivos: f.aplicabilidad === 'aplica' ? [{ tipo: 'negocio' as const, nota: 'Necesidad del negocio' }] : [], riesgos: [] })),
   ...o,
 });
-const declaracion = (o: Partial<Declaracion> = {}): Declaracion => ({ norma: 'ISO/IEC 27001', hoy: '2026-11-12', resumen: { total: 3, aplican: 2, noAplican: 1, porDecidir: 0, sinControl: 1, aprobable: true }, filas: filas(), alcance: { texto: 'Desarrollo de software', aprobado: true }, ultimaVersion: version(), justificacion: justificacion(), ...o });
+const declaracion = (o: Partial<Declaracion> = {}): Declaracion => ({ norma: 'ISO/IEC 27001', hoy: '2026-11-12', advertencias: { sinAceptacionVigente: 0, planesSinAprobar: 0, accionesVencidas: 0 }, resumen: { total: 3, aplican: 2, noAplican: 1, porDecidir: 0, sinControl: 1, aprobable: true }, filas: filas(), alcance: { texto: 'Desarrollo de software', aprobado: true }, ultimaVersion: version(), justificacion: justificacion(), ...o });
 const base = { empresa, persona: admin, declaracion: declaracion(), versiones: [version(), version({ id: V1, numero: 1 })], aviso: null };
 
 describe('PantallaDeclaracion', () => {
@@ -280,7 +280,7 @@ describe('PantallaVersionDeclaracion con justificación congelada', () => {
   const congelada = (o: Partial<JustificacionVersion> = {}): JustificacionVersion => ({
     escala: { escalaMax: 5, corteMedio: 5, corteAlto: 10, corteCritico: 16 }, conMotivo: 2, riesgosVigentes: 1,
     motivos: [{ libreriaCodigo: 'iso-27001-anexo-a', idEstable: 'a27-5-1', tipo: 'contractual', nota: 'Cláusula 7 del contrato' }],
-    riesgos: [{ codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: U, controles: ['C-001'] }],
+    riesgos: [{ codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: U, controles: ['C-001'], ampliada: null }],
     riesgosPorFila: [{ libreriaCodigo: 'iso-27001-anexo-a', idEstable: 'a27-5-2', riesgoCodigo: 'R-001', via: 'previsto' }],
     referencias: [{ tipo: 'plan', titulo: 'Plan 2026', versionDoc: '1.0', fecha: '2026-11-01', ubicacion: 'SIG-PL-004' }], ...o,
   });
@@ -343,5 +343,32 @@ describe('accesibilidad de la justificación tras la revisión del hito', () => 
     const { container } = render(<PantallaDeclaracion {...conMotivos} />);
     expect(container.querySelector('[id^="motivo-iso-27001-anexo-a-a27-5-1-"]')).not.toBeNull();
     expect(container.querySelector('[id^="motivo-a27-5-1-"]')).toBeNull();
+  });
+});
+
+describe('PantallaVersionDeclaracion: gestión de riesgos congelada (tarea 35)', () => {
+  it('muestra la foto de cada riesgo al aprobar, sin violaciones de axe', async () => {
+    const riesgo = {
+      codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto' as const, decision: 'mitigar' as const, responsableId: U, controles: ['C-001'],
+      ampliada: {
+        evaluacionInicial: { probabilidad: 3, impacto: 4, nivel: 'alto' as const },
+        residual: { probabilidad: 2, impacto: 2, nivel: 'bajo' as const },
+        aceptacion: 'vigente' as const,
+        aceptadaPor: U,
+        aceptadaEn: '2026-11-20T15:00:00.000Z',
+        acciones: { pendientes: 0, enCurso: 1, hechas: 2, canceladas: 0 },
+        criteriosVersion: 2,
+        activos: [{ activoId: 'a1a1a1a1-0000-4000-8000-000000000001', clasificacion: 'confidencial' as const }],
+      },
+    };
+    const j: JustificacionVersion = {
+      escala: { escalaMax: 5, corteMedio: 5, corteAlto: 10, corteCritico: 16 }, conMotivo: 2, riesgosVigentes: 1,
+      motivos: [], riesgos: [riesgo], riesgosPorFila: [], referencias: [],
+    };
+    const { container, unmount } = render(<PantallaVersionDeclaracion empresa={empresa} persona={admin} version={{ ...version(), alcance: 'Alcance', filas: filas(), justificacion: j }} />);
+    expect(within(container).getByRole('heading', { name: 'Gestión de riesgos al aprobar' })).toBeTruthy();
+    expect(within(container).getByText('Vigente')).toBeTruthy();
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
   });
 });

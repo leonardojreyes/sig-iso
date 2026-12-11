@@ -290,6 +290,29 @@ export interface RiesgoCongelado {
   readonly decision: DecisionTratamiento;
   readonly responsableId: string | null;
   readonly controles: readonly string[];
+  /** Foto del análisis, la aceptación, las acciones y los activos al aprobar (tarea 35); nula en versiones anteriores. */
+  readonly ampliada: AmpliadaCongelada | null;
+}
+export interface EvaluacionCongelada {
+  readonly probabilidad: number;
+  readonly impacto: number;
+  readonly nivel: NivelRiesgo;
+}
+export interface AmpliadaCongelada {
+  readonly evaluacionInicial: EvaluacionCongelada;
+  readonly residual: EvaluacionCongelada | null;
+  readonly aceptacion: EstadoAceptacion;
+  readonly aceptadaPor: string | null;
+  readonly aceptadaEn: string | null;
+  readonly acciones: { readonly pendientes: number; readonly enCurso: number; readonly hechas: number; readonly canceladas: number };
+  readonly criteriosVersion: number | null;
+  readonly activos: readonly { readonly activoId: string; readonly clasificacion: 'publica' | 'interna' | 'confidencial' | 'restringida' }[];
+}
+/** Avisos de la gestión de riesgos que no bloquean aprobar la Declaración (tarea 32). */
+export interface AdvertenciasDeclaracion {
+  readonly sinAceptacionVigente: number;
+  readonly planesSinAprobar: number;
+  readonly accionesVencidas: number;
 }
 /** Lo que justificaba una versión al aprobarla, tal como se congeló. */
 export interface JustificacionVersion {
@@ -319,6 +342,22 @@ export interface VersionDeclaracionConFilas extends VersionDeclaracion {
   readonly justificacion: JustificacionVersion | null;
 }
 
+/** Resumen de la gestión de riesgos para la revisión por la dirección (GET /riesgos/resumen). Solo conteos. */
+export interface ResumenRiesgos {
+  readonly corte: string | null;
+  readonly vigentes: number;
+  readonly nivelInicial: Record<NivelRiesgo, number>;
+  readonly nivelResidual: Record<NivelRiesgo, number>;
+  readonly sobreNivelAceptacion: number;
+  readonly sinAceptacionVigente: number;
+  readonly aceptacionesExcepcionales: number;
+  readonly planesSinAprobar: number;
+  readonly sinTratamiento: number;
+  readonly acciones: { readonly pendientes: number; readonly enCurso: number; readonly hechas: number; readonly canceladas: number; readonly vencidas: number; readonly sinVerificacion: number };
+  readonly revisionesVencidas: number;
+  readonly desdeCorte: { readonly evaluacionesNuevas: number; readonly accionesCerradas: number } | null;
+}
+
 export interface Declaracion {
   readonly norma: string;
   readonly hoy: string;
@@ -327,6 +366,7 @@ export interface Declaracion {
   readonly alcance: { readonly texto: string; readonly aprobado: boolean } | null;
   readonly ultimaVersion: VersionDeclaracion | null;
   readonly justificacion: JustificacionBorrador;
+  readonly advertencias: AdvertenciasDeclaracion;
 }
 
 export type EstadoCargaLibreria = 'cargada' | 'ya_cargada' | 'rechazada';

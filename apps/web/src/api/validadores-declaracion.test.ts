@@ -17,7 +17,7 @@ const just = (o: Record<string, unknown> = {}) => ({
 });
 const declaracion = (o: Record<string, unknown> = {}) => ({
   norma: 'ISO/IEC 27001', hoy: '2026-11-12', resumen: { total: 2, aplican: 1, noAplican: 1, porDecidir: 0, sinControl: 0, aprobable: true }, filas: [fila(), noAplica()],
-  alcance: { texto: 'Desarrollo de software', aprobado: true }, ultimaVersion: version(), justificacion: just(), ...o,
+  alcance: { texto: 'Desarrollo de software', aprobado: true }, ultimaVersion: version(), justificacion: just(), advertencias: { sinAceptacionVigente: 0, planesSinAprobar: 0, accionesVencidas: 0 }, ...o,
 });
 
 describe('validarDeclaracion', () => {
@@ -155,7 +155,7 @@ describe('validarVersionDeclaracionConFilas: justificación congelada', () => {
   const congelada = (o: Record<string, unknown> = {}) => ({
     escala: ESCALA, conMotivo: 1, riesgosVigentes: 1,
     motivos: [{ libreriaCodigo: 'iso-27001-anexo-a', idEstable: 'a27-5-1', tipo: 'contractual', nota: 'Cláusula 7' }],
-    riesgos: [{ codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: U, controles: ['C-001'] }],
+    riesgos: [{ codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: U, controles: ['C-001'], ampliada: null }],
     riesgosPorFila: [{ libreriaCodigo: 'iso-27001-anexo-a', idEstable: 'a27-5-1', riesgoCodigo: 'R-001', via: 'control' }],
     referencias: [{ tipo: 'plan', titulo: 'Plan 2026', versionDoc: '1.0', fecha: '2026-11-01', ubicacion: 'SIG-PL-004' }],
     ...o,
@@ -200,4 +200,49 @@ describe('validarMotivosDeclaracion', () => {
     ['un identificador mal formado', [m({ idEstable: 'MAL ID' })]],
     ['el mismo tipo dos veces para un control', [m(), m({ nota: 'otra' })]],
   ])('rechaza %s', (_n, cuerpo) => expect(validarMotivosDeclaracion(cuerpo)).toBeNull());
+});
+
+describe('validarVersionDeclaracionConFilas: copia ampliada de cada riesgo (tarea 35)', () => {
+  const ampliada = (o: Record<string, unknown> = {}) => ({
+    evaluacionInicial: { probabilidad: 3, impacto: 4, nivel: 'alto' },
+    residual: { probabilidad: 2, impacto: 2, nivel: 'bajo' },
+    aceptacion: 'vigente',
+    aceptadaPor: U,
+    aceptadaEn: '2026-11-20T15:00:00.000Z',
+    acciones: { pendientes: 0, enCurso: 1, hechas: 2, canceladas: 0 },
+    criteriosVersion: 2,
+    activos: [{ activoId: 'a1a1a1a1-0000-4000-8000-000000000001', clasificacion: 'confidencial' }],
+    ...o,
+  });
+  const conRiesgo = (am: unknown) => ({
+    ...version(),
+    alcance: 'Desarrollo de software',
+    filas: [fila(), noAplica()],
+    justificacion: {
+      escala: { escalaMax: 5, corteMedio: 5, corteAlto: 10, corteCritico: 16 },
+      conMotivo: 1,
+      riesgosVigentes: 1,
+      motivos: [],
+      riesgos: [{ codigo: 'R-001', titulo: 'Pérdida de portátiles', probabilidad: 3, impacto: 4, nivel: 'alto', decision: 'mitigar', responsableId: U, controles: [], ampliada: am }],
+      riesgosPorFila: [],
+      referencias: [],
+    },
+  });
+
+  it('acepta la copia ampliada completa, y también la nula (versiones anteriores)', () => {
+    expect(validarVersionDeclaracionConFilas(conRiesgo(ampliada()))).not.toBeNull();
+    expect(validarVersionDeclaracionConFilas(conRiesgo(null))).not.toBeNull();
+    expect(validarVersionDeclaracionConFilas(conRiesgo(ampliada({ residual: null, criteriosVersion: null, aceptadaPor: null, aceptadaEn: null, aceptacion: 'sin_aceptar', activos: [] })))).not.toBeNull();
+  });
+
+  it.each([
+    ['un texto libre dentro de la copia', ampliada({ nota: 'texto' })],
+    ['un nivel desconocido', ampliada({ evaluacionInicial: { probabilidad: 3, impacto: 4, nivel: 'extremo' } })],
+    ['una probabilidad fuera de 1 a 5', ampliada({ evaluacionInicial: { probabilidad: 9, impacto: 4, nivel: 'alto' } })],
+    ['un estado de aceptación desconocido', ampliada({ aceptacion: 'quizas' })],
+    ['una clasificación desconocida', ampliada({ activos: [{ activoId: 'a1a1a1a1-0000-4000-8000-000000000001', clasificacion: 'secreta' }] })],
+    ['una fecha de aceptación que no es fecha y hora', ampliada({ aceptadaEn: 'ayer' })],
+  ])('rechaza %s', (_nombre, am) => {
+    expect(validarVersionDeclaracionConFilas(conRiesgo(am))).toBeNull();
+  });
 });
