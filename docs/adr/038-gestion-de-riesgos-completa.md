@@ -1,6 +1,6 @@
 # ADR 038 — Gestión de riesgos completa
 
-- **Estado:** Propuesto (2026-11-22). Pasa a «Aprobado» al integrar el PR del hito C; implementa `docs/specs/gestion-riesgos-completa/` (aprobado el 2026-11-18 con la propuesta por omisión Q1–Q9 y los 13 ajustes del plan). Completa el ADR 037 y no lo contradice.
+- **Estado:** Aprobado (2026-12-11, al cerrar el hito C con PR #46 integrado). Antes: Propuesto (2026-11-22); implementa `docs/specs/gestion-riesgos-completa/` (aprobado el 2026-11-18 con la propuesta por omisión Q1–Q9 y los 13 ajustes del plan). Completa el ADR 037 y no lo contradice.
 - **Fecha:** 2026-11-22
 - **Decide:** Ing. Leonardo J. Reyes B.
 

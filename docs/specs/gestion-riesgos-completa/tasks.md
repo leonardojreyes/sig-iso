@@ -1,7 +1,7 @@
 # Tareas — Gestión de riesgos completa
 
 - **Spec:** [spec.md](spec.md) (aprobado con los 13 ajustes del plan) · **Plan:** [plan.md](plan.md) · **Rama:** `feature/gestion-riesgos-completa`.
-- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 29** (la 24 con axe en navegador real pendiente de la verificación final) (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
+- **Estado:** **39 tareas** en 7 fases, tres hitos con PR propio: **A** (fases 1 a 3), **B** (fases 4 y 5) y **C** (fases 6 y 7). **Hechas las tareas 1 a 39** (hito C cerrado el 2026-12-11) (la 24 con axe en navegador real pendiente de la verificación final) (hito A integrado, PR #35; hito B en curso; la 3 ya la cubría el directorio de control documental, más `existeActiva`).
 
 ## Cómo leer este documento
 
@@ -85,7 +85,7 @@
 | 36  | ✅ Hecha. `pnpm web:verify-riesgos-completos` con todo real: activo → criterios → revaluar → acciones → aprobar plan → residual → aceptar (normal y excepcional) → aprobar Declaración → Word; permisos por rol, aislamiento con la empresa B, versión antigua intacta; repetible, limpio y bajo 120 peticiones por minuto | 33, 35  |
 | 37  | ✅ Hecha. Documentación de seguridad: STRIDE (`docs/security/stride-gestion-riesgos.md`), clasificación de datos y los insumos nuevos del ADR 028 (nombres en el directorio, constancias, notas); guía de ejecución ‖                                                                                                      | 36      |
 | 38  | `/review` completo (arquitecto, multiempresa, seguridad, accesibilidad, cumplimiento y `experto-iso`) y sus correcciones                                                                                                                                                                                         | 36, 37  |
-| 39  | PR del hito C; ADR 038 y 037 a «Aprobado»; ADR corto de las reglas de excepción (alta dirección como autorizador, sin autoaprobación, tope de 12 meses, constancia del autorizador); `hoja-de-ruta.md` y `estado.md` al día en el mismo PR; anotar lo que sigue fuera                                                                                                                                                                                      | 38      |
+| 39  | ✅ PR del hito C (cierre con #46 integrado); ADR 038 y 037 a «Aprobado»; ADR corto de las reglas de excepción (alta dirección como autorizador, sin autoaprobación, tope de 12 meses, constancia del autorizador); `hoja-de-ruta.md` y `estado.md` al día en el mismo PR; anotar lo que sigue fuera                                                                                                                                                                                      | 38      |
 
 ## Lo que queda fuera (no son tareas de esta lista)
 
