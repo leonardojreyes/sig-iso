@@ -1,4 +1,5 @@
 import { analisisVigenteDe, superaNivelAceptacion, ultimoResidual, type EstadoAceptacion } from '../domain/aceptacion.js';
+import { porRiesgo } from './agrupar.js';
 import type { AccionTratamiento } from '../domain/accion-tratamiento.js';
 import { calcularNivel, type NivelRiesgo, type Riesgo } from '../domain/riesgo.js';
 import type { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
@@ -6,14 +7,14 @@ import { estadoDeRevisionRiesgo, proximaRevisionPorOmision } from '../domain/eva
 import { hoyEnEcuador, fechaValida } from '../domain/fechas.js';
 import { estadoDelPlan, type AprobacionPlan, type FuncionHuella } from '../domain/plan.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
-import { ACEPTACION_VIGENTE } from './copia-ampliada.js';
+import { ACEPTACION_VIGENTE } from '../domain/aceptacion.js';
 import { estadosDeAceptacionPorRiesgo } from './estado-aceptacion.js';
 import type { FilaAceptacion } from './aceptacion.port.js';
 import { exigirPermiso, identificar } from './comunes.js';
 import type { ContextoCertificacion, Reloj } from './contexto.js';
 import { ParametroInvalidoError } from './errores.js';
 import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
-import { sinTratamientoDe } from './riesgos.use-cases.js';
+import { sinTratamientoDe } from '../domain/riesgo.js';
 
 type Unidad = UnidadDeTrabajoPort<ContextoCertificacion>;
 
@@ -66,11 +67,6 @@ export interface ResumenRiesgosDto {
   readonly desdeCorte: { readonly evaluacionesNuevas: number; readonly accionesCerradas: number } | null;
 }
 
-const porRiesgo = <T extends { readonly riesgoId: string }>(filas: readonly T[]): Map<string, T[]> => {
-  const m = new Map<string, T[]>();
-  for (const f of filas) m.set(f.riesgoId, [...(m.get(f.riesgoId) ?? []), f]);
-  return m;
-};
 
 /** Función pura: el mismo resumen para la misma entrada. */
 export const calcularResumen = (e: EntradaResumen): ResumenRiesgosDto => {
@@ -110,7 +106,7 @@ export const calcularResumen = (e: EntradaResumen): ResumenRiesgosDto => {
     )
       planes += 1;
 
-    const activas = (accPorRiesgo.get(r.id) ?? []).filter((a) => a.estado !== 'cancelada').length;
+    const activas = (accPorRiesgo.get(r.id) ?? []).filter((a) => a.cuenta).length;
     if (sinTratamientoDe(r.decision, e.tratamientoPorRiesgo.get(r.id) ?? 0, 0, activas)) sinTratamiento += 1;
 
     const proxima = r.proximaRevision ?? (e.ultimas.has(r.id) ? proximaRevisionPorOmision(hoyEnEcuador(e.ultimas.get(r.id)!)) : null);
@@ -183,7 +179,7 @@ export class ResumenRiesgosUseCase {
       for (const v of vinculosControl)
         if (vigentesControl.has(v.controlId)) tratamientoPorRiesgo.set(v.riesgoId, (tratamientoPorRiesgo.get(v.riesgoId) ?? 0) + 1);
       for (const v of vinculosEntrada) tratamientoPorRiesgo.set(v.riesgoId, (tratamientoPorRiesgo.get(v.riesgoId) ?? 0) + 1);
-      const planes = new Map(await Promise.all(riesgos.map(async (r) => [r.id, await c.planes.listarDeRiesgo(r.id)] as const)));
+      const planes = porRiesgo(await c.planes.listarDeEmpresa());
       return calcularResumen({
         hoy,
         corte,

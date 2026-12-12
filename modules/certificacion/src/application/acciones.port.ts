@@ -20,6 +20,8 @@ export interface AccionTratamientoRepositoryPort {
 export interface PlanAprobacionRepositoryPort {
   /** De la primera a la última. */
   listarDeRiesgo(riesgoId: string): Promise<readonly AprobacionPlan[]>;
+  /** Todas las aprobaciones de la empresa, por riesgo y en orden de número (una sola consulta para la lista y el resumen). */
+  listarDeEmpresa(): Promise<readonly AprobacionPlan[]>;
   /** Falso si ese número ya existe en el riesgo (otra persona aprobó entre la lectura y la escritura). */
   agregar(aprobacion: AprobacionPlan): Promise<boolean>;
 }

@@ -213,7 +213,6 @@ export const SeccionReferencias = ({ empresa, referencias, puedeGestionar }: { e
   );
 };
 
-/** Lo que justificaba una versión aprobada, tal como se congeló: escala, riesgos y referencias. Una versión anterior lo dice. */
 const textoEvaluacion = (e: EvaluacionCongelada) => `${es.declaracion.niveles[e.nivel]} (${e.probabilidad} × ${e.impacto} = ${e.probabilidad * e.impacto})`;
 
 /** Gestión congelada de cada riesgo (tarea 35): nivel, residual, aceptación, acciones y activos, sin texto libre. */
@@ -239,7 +238,7 @@ const TablaAmpliada = ({ riesgos }: { riesgos: readonly RiesgoCongelado[] }) => 
         {riesgos.map((r) =>
           r.ampliada ? (
             <tr key={r.codigo}>
-              <Td className="font-mono text-sm">{r.codigo}</Td>
+              <Th scope="row" className="bg-transparent font-mono text-sm font-normal">{r.codigo}</Th>
               <Td>{textoEvaluacion(r.ampliada.evaluacionInicial)}</Td>
               <Td>{r.ampliada.residual ? textoEvaluacion(r.ampliada.residual) : es.declaracion.sinResidual}</Td>
               <Td>
@@ -252,7 +251,7 @@ const TablaAmpliada = ({ riesgos }: { riesgos: readonly RiesgoCongelado[] }) => 
             </tr>
           ) : (
             <tr key={r.codigo}>
-              <Td className="font-mono text-sm">{r.codigo}</Td>
+              <Th scope="row" className="bg-transparent font-mono text-sm font-normal">{r.codigo}</Th>
               <Td colSpan={6}>{es.declaracion.sinAmpliada}</Td>
             </tr>
           ),
@@ -262,6 +261,7 @@ const TablaAmpliada = ({ riesgos }: { riesgos: readonly RiesgoCongelado[] }) => 
   );
 };
 
+/** Lo que justificaba una versión aprobada, tal como se congeló: escala, riesgos y referencias. Una versión anterior lo dice. */
 export const SeccionJustificacionVersion = ({ justificacion }: { justificacion: JustificacionVersion | null }) => (
   <section className="mb-6" aria-labelledby="version-justificacion">
     <h2 id="version-justificacion" className="mb-2 text-lg font-semibold text-fg">

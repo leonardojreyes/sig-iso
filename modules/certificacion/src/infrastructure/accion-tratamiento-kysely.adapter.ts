@@ -130,7 +130,18 @@ export class PlanAprobacionKysely implements PlanAprobacionRepositoryPort {
     const r = await sql<FilaPlan>`select id, riesgo_id, numero, huella, decision, responsable_id, constancia_tipo, constancia_referencia, constancia_fecha::text as constancia_fecha,
                                     creado_por, creado_en
                                   from plan_aprobacion where empresa_id = ${this.empresaId} and riesgo_id = ${riesgoId} order by numero`.execute(this.db);
-    return r.rows.map((f) =>
+    return this.reconstruir(r.rows);
+  }
+
+  async listarDeEmpresa(): Promise<readonly AprobacionPlan[]> {
+    const r = await sql<FilaPlan>`select id, riesgo_id, numero, huella, decision, responsable_id, constancia_tipo, constancia_referencia, constancia_fecha::text as constancia_fecha,
+                                    creado_por, creado_en
+                                  from plan_aprobacion where empresa_id = ${this.empresaId} order by riesgo_id, numero`.execute(this.db);
+    return this.reconstruir(r.rows);
+  }
+
+  private reconstruir(filas: readonly FilaPlan[]): readonly AprobacionPlan[] {
+    return filas.map((f) =>
       AprobacionPlan.reconstruir({
         id: f.id,
         empresaId: this.empresaId,

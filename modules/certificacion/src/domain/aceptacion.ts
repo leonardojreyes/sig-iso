@@ -151,3 +151,6 @@ export const estadoDeAceptacion = (e: EntradaEstadoAceptacion): EstadoAceptacion
   if (a.excepcional) return a.vencimiento !== null && a.vencimiento < e.hoy ? 'sin_aceptar' : 'excepcional';
   return 'vigente';
 };
+
+/** Estados en que el riesgo está aceptado (cuenta como aceptación vigente). */
+export const ACEPTACION_VIGENTE: ReadonlySet<EstadoAceptacion> = new Set<EstadoAceptacion>(['vigente', 'excepcional', 'no_requiere']);

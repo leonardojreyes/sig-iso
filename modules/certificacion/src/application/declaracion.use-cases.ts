@@ -14,6 +14,7 @@ import { advertenciasDeDeclaracion, armarAmpliada, type AdvertenciasDeclaracion,
 import type { FuncionHuella } from '../domain/plan.js';
 import type { ReferenciaDto } from './motivos.use-cases.js';
 import type { UnidadDeTrabajoPort } from './unidad-de-trabajo.port.js';
+import { porRiesgo } from './agrupar.js';
 
 type Unidad = UnidadDeTrabajoPort<ContextoCertificacion>;
 
@@ -152,7 +153,7 @@ const leerDatos = async (c: ContextoCertificacion): Promise<DatosLeidos> => ({
   nivelAceptacion: (await c.criterios.vigente())?.nivelAceptacion ?? null,
   ligas: await c.ligasActivo.listar(),
   clasificacionDeActivo: new Map((await c.activos.listar()).map((a) => [a.id, a.clasificacion])),
-  planesDeRiesgo: new Map(await Promise.all((await c.riesgos.listar()).map(async (r) => [r.id, await c.planes.listarDeRiesgo(r.id)] as const))),
+  planesDeRiesgo: porRiesgo(await c.planes.listarDeEmpresa()),
 });
 
 /**

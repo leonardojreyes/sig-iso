@@ -4,7 +4,7 @@ import { estadosDeAceptacionPorRiesgo } from './estado-aceptacion.js';
 import { EvaluacionRiesgo, estadoDeRevisionRiesgo, proximaRevisionPorOmision, type EstadoRevisionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { hoyEnEcuador } from '../domain/fechas.js';
 import type { FuncionHuella } from '../domain/plan.js';
-import { codigoDeRiesgo, Riesgo, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from '../domain/riesgo.js';
+import { Riesgo, codigoDeRiesgo, sinTratamientoDe, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from '../domain/riesgo.js';
 import type { AutorizacionPort } from './autorizacion.port.js';
 import { exigirPermiso, identificar, objetoDeEvaluacion, validarUuid } from './comunes.js';
 import type { CatalogoLecturaPort } from './catalogo-lectura.port.js';
@@ -219,10 +219,6 @@ export class RetirarRiesgoUseCase {
   }
 }
 
-/** «Sin tratamiento» (decisión del hito C): un «mitigar» sin controles, sin tratamiento previsto y sin acciones activas se ve como
- *  tratado sin estarlo. Una acción cancelada no cuenta. Única regla, para la lista y para el resumen. */
-export const sinTratamientoDe = (decision: DecisionTratamiento, controles: number, previstos: number, accionesActivas: number): boolean =>
-  decision === 'mitigar' && controles === 0 && previstos === 0 && accionesActivas === 0;
 
 /** Un riesgo de la lista, con cuánto tratamiento tiene (H2.5). */
 export interface RiesgoListadoDto extends RiesgoDto, RevisionDeRiesgoDto {
@@ -262,7 +258,7 @@ export class ListarRiesgosUseCase {
     const cuenta = (riesgoId: string) => ({
       controles: vinculosControl.filter((v) => v.riesgoId === riesgoId && vigentes.has(v.controlId)).length,
       tratamientosPrevistos: vinculosEntrada.filter((v) => v.riesgoId === riesgoId).length,
-      accionesActivas: acciones.filter((a) => a.riesgoId === riesgoId && a.estado !== 'cancelada').length,
+      accionesActivas: acciones.filter((a) => a.riesgoId === riesgoId && a.cuenta).length,
     });
     const estados = estadosDeAceptacionPorRiesgo(riesgos, nivelAceptacion, evaluaciones, acciones, aceptaciones, hoyEnEcuador(ahora));
     const filas = riesgos

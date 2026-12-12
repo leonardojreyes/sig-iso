@@ -6,6 +6,8 @@ import { PantallaResumenRiesgos } from '../../../../../../src/pantallas/riesgos-
 import { PantallaSinPermiso } from '../../../../../../src/pantallas/sin-permiso';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+// Una fecha con formato válido pero imposible (2026-13-45) no se envía: la API la rechazaría y la página fallaría.
+const fechaReal = (f: string): boolean => FECHA.test(f) && new Date(`${f}T00:00:00Z`).toISOString().slice(0, 10) === f;
 
 // Resumen REAL de la empresa de la sesión, pedido a la API con el token de la sesión. `desde` solo se acepta con formato de fecha.
 export default async function Page({
@@ -18,7 +20,7 @@ export default async function Page({
   const slug = (await params).empresa;
   const { empresa, persona, acceso } = await contextoActual(slug);
   const desdeCrudo = (await searchParams).desde;
-  const desde = typeof desdeCrudo === 'string' && FECHA.test(desdeCrudo) ? desdeCrudo : null;
+  const desde = typeof desdeCrudo === 'string' && fechaReal(desdeCrudo) ? desdeCrudo : null;
   const deps = crearDependencias(process.env);
   const retorno = `/auth/login?retorno=${encodeURIComponent(`/e/${slug}/riesgos/resumen`)}`;
   const r = await cargarResumenRiesgos({ acceso, apiUrl: deps.config.apiUrl, fetchFn: deps.fetchFn, desde });

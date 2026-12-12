@@ -259,9 +259,11 @@ export const reenviar = async (peticion: Request, entrada: Entrada, op: Operacio
     redirigir(`${config.origen}/auth/login?retorno=${encodeURIComponent(`/e/${slug}/${destino(null)}`)}`, cookies);
 
   // Una subida que ya declara más bytes de los permitidos se rechaza sin leer el cuerpo (no se carga un archivo enorme en memoria).
+  // Los formularios sin archivo llevan un tope propio (64 KB): un cuerpo mayor no aporta nada y no se lee.
   const declarado = Number(peticion.headers.get('content-length'));
-  if (op.limiteCuerpo !== undefined && Number.isFinite(declarado) && declarado > op.limiteCuerpo)
-    return redirigir(`${config.origen}/e/${slug}/${destino(null)}?aviso=archivo_grande`, []);
+  const limite = op.limiteCuerpo ?? LIMITE_FORMULARIO_BYTES;
+  if (Number.isFinite(declarado) && declarado > limite)
+    return redirigir(`${config.origen}/e/${slug}/${destino(null)}?aviso=${op.limiteCuerpo === undefined ? 'no_valido' : 'archivo_grande'}`, []);
   // Sin sesión no se lee ni un byte del cuerpo (una subida puede pesar hasta 25 MB): primero se abre la cookie, que es local.
   const servicio = crearServicioSesion(entrada.deps);
   const sesion = await servicio.leer(peticion);
@@ -621,9 +623,13 @@ export interface ParametrosDescarga {
  * entrega a la persona, siempre como adjunto. Del archivo solo se reenvían cabeceras de una lista cerrada y ya validadas: el tipo
  * debe ser uno de los permitidos para esa descarga y la disposición siempre es de adjunto, pase lo que pase con lo que diga la API.
  */
+/** Tope del cuerpo de un formulario sin archivo (los textos son cortos; el máximo real son 1000 caracteres). */
+const LIMITE_FORMULARIO_BYTES = 64 * 1024;
+
 export const descargar = async (peticion: Request, entrada: Entrada, p: ParametrosDescarga): Promise<Response> => {
   const { config } = entrada.deps;
-  const rechazo = rechazoDeMetodo(peticion, 'GET') ?? rechazoDeEmpresa(entrada);
+  // Una descarga por GET deja rastro en la bitácora: una página de otro sitio no puede provocarla con la sesión de la persona.
+  const rechazo = rechazoDeMetodo(peticion, 'GET') ?? rechazoDeEmpresa(entrada) ?? (peticion.headers.get('sec-fetch-site') === 'cross-site' ? new Response(null, { status: 403, headers: SIN_CACHE }) : null);
   if (rechazo) return rechazo;
   let id: string | null = null;
   if (p.conId) {
@@ -674,7 +680,7 @@ export const descargar = async (peticion: Request, entrada: Entrada, p: Parametr
   const disposicion = r.headers.get('content-disposition') ?? '';
   cabeceras.set(
     'Content-Disposition',
-    /^attachment; filename="[^"\r\n]{1,200}"(; filename\*=UTF-8''[A-Za-z0-9%._~!-]{1,600})?$/.test(disposicion)
+    /^attachment; filename="[\x20\x21\x23-\x7e]{1,200}"(; filename\*=UTF-8''[A-Za-z0-9%._~!-]{1,600})?$/.test(disposicion)
       ? disposicion
       : `attachment; filename="${p.nombreGenerico}"`,
   );
