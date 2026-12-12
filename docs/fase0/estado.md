@@ -7,11 +7,11 @@
 - **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito C cerrado** (tareas 31 a 39 hechas; PR #46 integrado, seguimiento en #48, verificación de extremo a extremo en #47). ADR 038 y 041 aprobados.
 - **Entorno local listo:** Keycloak 26.8.2 con el realm `sigiso` (instalado por `pnpm keycloak:install`, en `.local`); base de desarrollo migrada y con datos de prueba; `pnpm keycloak:verify`, `pnpm web:verify-login` y `pnpm web:verify-riesgos` en verde.
 - **Siguiente:** No conformidades y acciones correctivas (resto de la etapa A).
-- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), Gestión de riesgos completa hitos A, B y C (#35, #36, #38, #46), limpieza de accesibilidad (#25), registro de estado (#39) y numeraciones de la librería de ejemplo contra 9001 y 27001 (#40).
+- **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), Gestión de riesgos completa hitos A, B y C (#35, #36, #38, #46, #47), limpieza de accesibilidad (#25), registro de estado (#39) y numeraciones de la librería de ejemplo contra 9001 y 27001 (#40).
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031); PR #17 (paquete de seguridad 0.9). Abiertos con comentario.
 - **Cerrados sin fusionar:** PR #24 (su rama `refactor/web-control-escritura` se conserva) y PR #37 (duplicado de #38 por el squash de #36).
-- **Pendiente del responsable:** (a) «sin tratamiento» para transferir y evitar; (b) si `declaracion.ver` puede ver `activoId` y `aceptadaPor` en la copia ampliada; (c) merge de #47 y #48; (d) decisiones de producto de los «Límites conocidos» de los ADR 039 y 040.
+- **Pendiente del responsable:** (a) «sin tratamiento» para transferir y evitar; (b) si `declaracion.ver` puede ver `activoId` y `aceptadaPor` en la copia ampliada; (c) merge de #48 y #49 (#47 ya está en `main`); (d) decisiones de producto de los «Límites conocidos» de los ADR 039 y 040.
 - **Bloqueos externos (no técnicos):** asesor legal para el ADR 028 (hasta entonces **solo datos de prueba**); ejemplar de ISO/IEC 42001 para la columna de la tarea 4.4.
 - **Cómo trabajamos:** una rama `feature/…` por módulo, PR con los checks en verde y el merge lo hace el responsable; un solo `/review` al final; al cerrar un módulo se marca en la hoja de ruta y se actualiza este archivo en el mismo PR.
 ---
