@@ -144,6 +144,8 @@ export const crearRepositoriosRiesgosFalsos = (
   const planes: PlanAprobacionRepositoryPort = {
     listarDeRiesgo: async (riesgoId) =>
       [...estado.aprobaciones.values()].filter((p) => p.empresaId === empresaId && p.riesgoId === riesgoId).sort((a, b) => a.numero - b.numero),
+    listarDeEmpresa: async () =>
+      [...estado.aprobaciones.values()].filter((p) => p.empresaId === empresaId).sort((a, b) => a.riesgoId.localeCompare(b.riesgoId) || a.numero - b.numero),
     agregar: async (p) => {
       if (estado.carrera || [...estado.aprobaciones.values()].some((x) => x.empresaId === empresaId && x.riesgoId === p.riesgoId && x.numero === p.numero)) return false;
       estado.aprobaciones.set(p.id, p);

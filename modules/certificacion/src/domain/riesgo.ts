@@ -299,3 +299,8 @@ export class Riesgo {
 }
 
 export { texto as textoLibre };
+
+/** «Sin tratamiento» (decisión del hito C): un «mitigar» sin controles, sin tratamiento previsto y sin acciones activas se ve como
+ *  tratado sin estarlo. Una acción cancelada no cuenta. Única regla, para la lista y para el resumen. */
+export const sinTratamientoDe = (decision: DecisionTratamiento, controles: number, previstos: number, accionesActivas: number): boolean =>
+  decision === 'mitigar' && controles === 0 && previstos === 0 && accionesActivas === 0;

@@ -72,23 +72,38 @@ describe.skipIf(!hayBase)('copia ampliada de la Declaración sobre PostgreSQL re
   const pools = new GestorPools(hayBase ? leerUrls(process.env, ROLES_BD, { prueba: true }) : {}, { max: 4 });
   const owner = () => pools.db('owner');
 
+  // Repetible: se limpia antes y después (la copia y el activo referenciado, que la FK compuesta exige).
+  const limpiar = async (id: typeof A) => {
+    await conTenant(owner(), id, async (trx) => {
+      for (const t of ['declaracion_riesgo_activo', 'declaracion_riesgo', 'declaracion_version', 'activo', 'usuario'])
+        await sql`delete from ${sql.table(t)} where empresa_id = ${id}`.execute(trx);
+      await sql`delete from empresa where id = ${id}`.execute(trx);
+    });
+  };
   const sembrar = async (id: typeof A, slug: string, usuario: string) => {
     await conTenant(owner(), id, async (trx) => {
-      await sql`insert into empresa (id, slug, nombre, color_primario) values (${id}, ${slug}, ${'Empresa ' + slug}, '#0E5C42') on conflict do nothing`.execute(
-        trx,
-      );
-      await sql`insert into usuario (id, empresa_id, nombre, correo) values (${usuario}, ${id}, ${'Persona ' + slug}, ${slug + '@example.test'}) on conflict do nothing`.execute(
-        trx,
-      );
+      await sql`insert into empresa (id, slug, nombre, color_primario) values (${id}, ${slug}, ${'Empresa ' + slug}, '#0E5C42')`.execute(trx);
+      await sql`insert into usuario (id, empresa_id, nombre, correo) values (${usuario}, ${id}, ${'Persona ' + slug}, ${slug + '@example.test'})`.execute(trx);
+    });
+  };
+  const sembrarActivo = async (id: typeof A, usuario: string) => {
+    await conTenant(owner(), id, async (trx) => {
+      await sql`insert into activo (id, empresa_id, numero, nombre, tipo, clasificacion, responsable_id, creado_por, actualizado_por)
+        values (${ACTIVO}, ${id}, 1, 'Activo de prueba', 'informacion', 'confidencial', ${usuario}, ${usuario}, ${usuario})`.execute(trx);
     });
   };
 
   beforeAll(async () => {
+    await limpiar(A);
+    await limpiar(B);
     await sembrar(A, 'copia-ampliada-a', UA);
     await sembrar(B, 'copia-ampliada-b', UB);
+    await sembrarActivo(A, UA);
   });
 
   afterAll(async () => {
+    await limpiar(A);
+    await limpiar(B);
     await pools.cerrar();
   });
 

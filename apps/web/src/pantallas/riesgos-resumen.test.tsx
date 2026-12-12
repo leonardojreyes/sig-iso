@@ -40,8 +40,8 @@ describe('PantallaResumenRiesgos', () => {
 
   it('dice los puntos de atención y solo muestra conteos', () => {
     render(<PantallaResumenRiesgos {...base} />);
-    expect(screen.getByText('1 riesgo(s) sin aceptación vigente')).toBeTruthy();
-    expect(screen.getByText('1 plan(es) de tratamiento sin aprobar')).toBeTruthy();
+    expect(screen.getByText('1 riesgo sin aceptación vigente')).toBeTruthy();
+    expect(screen.getByText('1 plan de tratamiento sin aprobar')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Volver a riesgos' }).getAttribute('href')).toBe('/e/empresa-a/riesgos');
   });
 });
