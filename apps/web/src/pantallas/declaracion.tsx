@@ -15,6 +15,29 @@ const TONO_APLICA = { aplica: 'success', no_aplica: 'neutral', por_decidir: 'war
 const TONO_COBERTURA = { cubierta: 'success', evidencia_vencida: 'warning', sin_evidencia: 'warning', sin_control: 'danger', no_aplica: 'neutral' } as const;
 const enlaceClase = 'inline-flex min-h-[var(--sig-density-target-min)] items-center px-3 text-sm font-medium text-primary underline';
 
+/** Avisos de la gestión de riesgos. No bloquean aprobar: solo informan (tarea 32). */
+export const AdvertenciasGestion = ({ advertencias }: { advertencias: Declaracion['advertencias'] }) => {
+  const { sinAceptacionVigente, planesSinAprobar, accionesVencidas } = advertencias;
+  const hay = sinAceptacionVigente + planesSinAprobar + accionesVencidas > 0;
+  return (
+    <section className="mt-4" aria-labelledby="declaracion-advertencias">
+      <h3 id="declaracion-advertencias" className="text-sm font-semibold text-fg">
+        {t.advertenciasTitulo}
+      </h3>
+      <p className="text-sm text-fg-muted">{t.advertenciasAyuda}</p>
+      {hay ? (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fg">
+          {sinAceptacionVigente > 0 && <li>{t.advertenciaSinAceptacion(sinAceptacionVigente)}</li>}
+          {planesSinAprobar > 0 && <li>{t.advertenciaPlanes(planesSinAprobar)}</li>}
+          {accionesVencidas > 0 && <li>{t.advertenciaAcciones(accionesVencidas)}</li>}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-fg">{t.advertenciasNinguna}</p>
+      )}
+    </section>
+  );
+};
+
 /** La fecha de una aprobación (ISO en UTC) como la fecha de Ecuador. */
 export const fechaDeAprobacion = (iso: string): string => hoyEnEcuador(new Date(iso));
 
@@ -152,6 +175,7 @@ export const PantallaDeclaracion = ({ empresa, persona, declaracion, versiones, 
             )}
             {justificacion.riesgosSinTratamiento > 0 && <p className="mt-4 text-sm text-fg-muted">{t.riesgosSinTratamientoAviso(justificacion.riesgosSinTratamiento)}</p>}
             {justificacion.faltaPlanTratamiento && <p className="mt-4 text-sm text-fg-muted">{t.faltaPlan}</p>}
+            <AdvertenciasGestion advertencias={declaracion.advertencias} />
           </Card>
 
           <SeccionReferencias empresa={empresa} referencias={justificacion.referencias} puedeGestionar={aprueba} />

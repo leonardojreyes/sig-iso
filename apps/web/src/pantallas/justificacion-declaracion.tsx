@@ -1,5 +1,6 @@
 import { Badge, Button, Card, CardTitle, Input, Label, Select, Tabla, Td, Textarea, Th } from '@sig/ui';
-import type { FilaDeclaracion, JustificacionBorrador, JustificacionVersion, MotivoDeclaracion, NivelRiesgo, ReferenciaDeclaracion, TipoMotivo, TipoReferencia, ViaRiesgo } from '../api/tipos';
+import type { EvaluacionCongelada, FilaDeclaracion, JustificacionBorrador, JustificacionVersion, MotivoDeclaracion, NivelRiesgo, ReferenciaDeclaracion, RiesgoCongelado, TipoMotivo, TipoReferencia, ViaRiesgo } from '../api/tipos';
+import { hoyEnEcuador } from '../certificacion/formato';
 import { es } from '../i18n/es-EC';
 import type { Empresa } from '../marca/tipos';
 
@@ -213,6 +214,54 @@ export const SeccionReferencias = ({ empresa, referencias, puedeGestionar }: { e
 };
 
 /** Lo que justificaba una versión aprobada, tal como se congeló: escala, riesgos y referencias. Una versión anterior lo dice. */
+const textoEvaluacion = (e: EvaluacionCongelada) => `${es.declaracion.niveles[e.nivel]} (${e.probabilidad} × ${e.impacto} = ${e.probabilidad * e.impacto})`;
+
+/** Gestión congelada de cada riesgo (tarea 35): nivel, residual, aceptación, acciones y activos, sin texto libre. */
+const TablaAmpliada = ({ riesgos }: { riesgos: readonly RiesgoCongelado[] }) => {
+  const c = es.declaracion.columnasAmpliada;
+  return (
+    <Tabla aria-describedby="riesgos-ampliados-desc">
+      <caption id="riesgos-ampliados-desc" className="sr-only">
+        {es.declaracion.tablaAmpliadaDescripcion}
+      </caption>
+      <thead>
+        <tr>
+          <Th scope="col">{c.codigo}</Th>
+          <Th scope="col">{c.evaluacion}</Th>
+          <Th scope="col">{c.residual}</Th>
+          <Th scope="col">{c.aceptacion}</Th>
+          <Th scope="col">{c.acciones}</Th>
+          <Th scope="col">{c.activos}</Th>
+          <Th scope="col">{c.criterios}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {riesgos.map((r) =>
+          r.ampliada ? (
+            <tr key={r.codigo}>
+              <Td className="font-mono text-sm">{r.codigo}</Td>
+              <Td>{textoEvaluacion(r.ampliada.evaluacionInicial)}</Td>
+              <Td>{r.ampliada.residual ? textoEvaluacion(r.ampliada.residual) : es.declaracion.sinResidual}</Td>
+              <Td>
+                {es.aceptacion.estados[r.ampliada.aceptacion]}
+                {r.ampliada.aceptadaEn && <span className="block text-sm text-fg-muted">{es.declaracion.aceptadaEl(hoyEnEcuador(new Date(r.ampliada.aceptadaEn)))}</span>}
+              </Td>
+              <Td className="text-sm">{es.declaracion.accionesResumen(r.ampliada.acciones.pendientes, r.ampliada.acciones.enCurso, r.ampliada.acciones.hechas, r.ampliada.acciones.canceladas)}</Td>
+              <Td>{r.ampliada.activos.length}</Td>
+              <Td>{r.ampliada.criteriosVersion === null ? es.declaracion.criteriosOmision : `v${r.ampliada.criteriosVersion}`}</Td>
+            </tr>
+          ) : (
+            <tr key={r.codigo}>
+              <Td className="font-mono text-sm">{r.codigo}</Td>
+              <Td colSpan={6}>{es.declaracion.sinAmpliada}</Td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </Tabla>
+  );
+};
+
 export const SeccionJustificacionVersion = ({ justificacion }: { justificacion: JustificacionVersion | null }) => (
   <section className="mb-6" aria-labelledby="version-justificacion">
     <h2 id="version-justificacion" className="mb-2 text-lg font-semibold text-fg">
@@ -256,6 +305,13 @@ export const SeccionJustificacionVersion = ({ justificacion }: { justificacion: 
             </Tabla>
           )}
         </div>
+        {justificacion.riesgos.length > 0 && (
+          <div>
+            <h3 className="mb-1 text-sm font-semibold text-fg">{es.declaracion.ampliadaTitulo}</h3>
+            <p className="mb-2 max-w-3xl text-sm text-fg-muted">{es.declaracion.ampliadaAyuda}</p>
+            <TablaAmpliada riesgos={justificacion.riesgos} />
+          </div>
+        )}
         <div>
           <h3 className="mb-1 text-sm font-semibold text-fg">{t.escalaTitulo}</h3>
           <p className="max-w-3xl text-sm text-fg">{t.escalaTexto(justificacion.escala.escalaMax, justificacion.escala.corteMedio, justificacion.escala.corteAlto, justificacion.escala.corteCritico)}</p>

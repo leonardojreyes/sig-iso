@@ -129,6 +129,27 @@ export const JUSTIFICACION_BORRADOR = objeto({
   faltaPlanTratamiento: { type: 'boolean' },
 });
 
+/** Avisos de la gestión de riesgos de la Declaración (tarea 32): no bloquean aprobar. */
+export const ADVERTENCIAS_DECLARACION = objeto({ sinAceptacionVigente: entero(0, 500), planesSinAprobar: entero(0, 500), accionesVencidas: entero(0, 5000) });
+
+const EVALUACION_CONGELADA = objeto({ probabilidad: entero(1, 5), impacto: entero(1, 5), nivel: enumerado(NIVELES) });
+const ESTADOS_ACEPTACION_API = ['sin_evaluar', 'sin_aceptar', 'vigente', 'vencida_por_cambios', 'excepcional', 'no_requiere'];
+const CLASIFICACIONES_API = ['publica', 'interna', 'confidencial', 'restringida'];
+
+/** Copia ampliada de un riesgo (migración 0032, tarea 35): solo identificadores, enums, números y conteos. Nula en versiones anteriores. */
+export const AMPLIADA_CONGELADA = nulo(
+  objeto({
+    evaluacionInicial: EVALUACION_CONGELADA,
+    residual: nulo(EVALUACION_CONGELADA),
+    aceptacion: enumerado(ESTADOS_ACEPTACION_API),
+    aceptadaPor: nulo(UUID),
+    aceptadaEn: nulo(texto(40, { format: 'date-time' })),
+    acciones: objeto({ pendientes: entero(0, 500), enCurso: entero(0, 500), hechas: entero(0, 500), canceladas: entero(0, 500) }),
+    criteriosVersion: nulo(entero(1)),
+    activos: lista(objeto({ activoId: UUID, clasificacion: enumerado(CLASIFICACIONES_API) }), 200),
+  }),
+);
+
 /** `justificacion` de una versión congelada; nula en las aprobadas antes de la Declaración justificada. */
 export const JUSTIFICACION_VERSION = nulo(
   objeto({
@@ -146,6 +167,7 @@ export const JUSTIFICACION_VERSION = nulo(
         decision: enumerado(DECISIONES),
         responsableId: nulo(texto(36, { format: 'uuid' })),
         controles: lista(texto(20), 50),
+        ampliada: AMPLIADA_CONGELADA,
       }),
       500,
     ),

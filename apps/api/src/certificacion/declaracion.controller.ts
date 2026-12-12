@@ -40,6 +40,7 @@ export class DeclaracionController {
       filas: d.filas.map((f) => ({ ...f, controles: [...f.controles] })),
       alcance: d.alcance ? { ...d.alcance } : null,
       ultimaVersion: d.ultimaVersion ? { ...d.ultimaVersion } : null,
+      advertencias: { ...d.advertencias },
       justificacion: {
         conMotivo: j.resumen.conMotivo,
         sinMotivo: j.resumen.sinMotivo,

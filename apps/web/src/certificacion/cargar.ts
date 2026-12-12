@@ -18,6 +18,7 @@ import type {
   VersionDeclaracion,
   VersionDeclaracionConFilas,
   AceptacionEstado,
+  ResumenRiesgos,
 } from '../api/tipos';
 import {
   validarMotivosDeclaracion,
@@ -25,6 +26,7 @@ import {
   validarAcciones,
   validarPlan,
   validarAceptacionEstado,
+  validarResumenRiesgos,
   validarRiesgoDetalle,
   validarRiesgos,
   validarEvaluacionesRiesgo,
@@ -204,6 +206,18 @@ export const cargarRiesgos = async (p: Base & { filtros: FiltrosRiesgos }): Prom
     return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
   }
   const datos = validarRiesgos(r.json);
+  return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
+};
+
+/** El resumen de la gestión de riesgos para la dirección; `desde` (AAAA-MM-DD) añade lo nuevo desde esa fecha. */
+export const cargarResumenRiesgos = async (p: Base & { desde: string | null }): Promise<ResultadoCarga<ResumenRiesgos>> => {
+  const consulta = p.desde ? `?desde=${encodeURIComponent(p.desde)}` : '';
+  const r = await consultarApi({ acceso: p.acceso, apiUrl: p.apiUrl, fetchFn: p.fetchFn, ruta: `/riesgos/resumen${consulta}` });
+  if (!r.ok) {
+    const f = fallo(r.motivo);
+    return f.tipo === 'no_encontrado' ? { tipo: 'no_disponible' } : f;
+  }
+  const datos = validarResumenRiesgos(r.json);
   return datos ? { tipo: 'ok', datos } : { tipo: 'no_disponible' };
 };
 

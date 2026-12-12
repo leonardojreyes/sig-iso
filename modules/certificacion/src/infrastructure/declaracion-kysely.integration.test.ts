@@ -46,7 +46,7 @@ describe.skipIf(!hayBase)('declaración de aplicabilidad sobre PostgreSQL real',
   const nuevoId = () => crypto.randomUUID();
   const evaluar = () => new EvaluarEntradaUseCase(unidad(), permitir, catalogo, reloj);
   const aprobar = () => new AprobarDeclaracionUseCase(unidad(), permitir, catalogo, reloj, nuevoId, (t) => t);
-  const borrador = () => new ObtenerDeclaracionUseCase(unidad(), permitir, catalogo, reloj);
+  const borrador = () => new ObtenerDeclaracionUseCase(unidad(), permitir, catalogo, reloj, (t) => t);
   const versiones = () => new ListarVersionesDeclaracionUseCase(unidad(), permitir);
   const version = () => new ObtenerVersionDeclaracionUseCase(unidad(), permitir);
   const exportar = () => new ExportarDeclaracionUseCase(unidad(), permitir, catalogo, new GeneradorDocumentoDocx(), reloj);

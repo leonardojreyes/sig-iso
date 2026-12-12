@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { CorrespondenciaNormaResponse } from '../normas/dto.js';
-import { JUSTIFICACION_BORRADOR, JUSTIFICACION_VERSION } from './esquemas-riesgos.js';
+import { ADVERTENCIAS_DECLARACION, JUSTIFICACION_BORRADOR, JUSTIFICACION_VERSION } from './esquemas-riesgos.js';
 
 // Formas del contrato (packages/contracts/openapi.yaml) para alcance y diagnóstico. Cerradas.
 
@@ -332,4 +332,6 @@ export class DeclaracionResponse {
   ultimaVersion!: VersionDeclaracionResponse | null;
   @ApiProperty({ ...JUSTIFICACION_BORRADOR, selfRequired: true, description: 'Lo que justifica el borrador, derivado en vivo de los riesgos, los motivos y las referencias.' })
   justificacion!: Record<string, unknown>;
+  @ApiProperty({ ...ADVERTENCIAS_DECLARACION, selfRequired: true, description: 'Avisos de la gestión de riesgos que no bloquean aprobar.' })
+  advertencias!: Record<string, unknown>;
 }

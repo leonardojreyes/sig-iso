@@ -2389,55 +2389,55 @@ paths:
       summary: Documentos de la empresa
       description: 'Con filtros opcionales. Marca los que no tienen versión vigente, con revisión vencida o por vencer en 30 días y con lecturas pendientes. Orden de evaluación: 401, 403, 400.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       parameters:
-      - name: tipo
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/TipoDocumento'
-      - name: estado
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - activo
-          - retirado
-      - name: responsableId
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-          maxLength: 36
-      - name: area
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 60
-        description: Texto contenido en el área o proceso.
-      - name: norma
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 60
-          minLength: 1
-          pattern: ^[A-Za-z0-9 :./-]+$
-        description: Solo documentos ligados a entradas de esta norma.
-      - name: sinVigente
-        in: query
-        required: false
-        schema:
-          type: boolean
-      - name: revisionVencida
-        in: query
-        required: false
-        schema:
-          type: boolean
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TipoDocumento'
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - activo
+              - retirado
+        - name: responsableId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+        - name: area
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+          description: Texto contenido en el área o proceso.
+        - name: norma
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+            minLength: 1
+            pattern: ^[A-Za-z0-9 :./-]+$
+          description: Solo documentos ligados a entradas de esta norma.
+        - name: sinVigente
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: revisionVencida
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: La lista.
@@ -2463,7 +2463,7 @@ paths:
       summary: Crea un documento
       description: 'El código lo asigna el sistema por tipo (POL-001). No tiene versión vigente hasta aprobar la primera. El responsable debe ser una persona activa de la empresa. Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       requestBody:
         required: true
@@ -2499,10 +2499,10 @@ paths:
       summary: Un documento con sus versiones, distribución y vínculos
       description: 'Trae el historial completo de versiones (quién redactó, quién aprobó, cuándo, huella), la distribución, los vínculos y la retención del tipo. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El documento.
@@ -2530,10 +2530,10 @@ paths:
       summary: Cambia los datos de un documento
       description: 'Lo cambia quien gestiona documentos o su responsable. Exige la versión que la persona vio (409 si otra persona cambió antes). Un documento retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2570,10 +2570,10 @@ paths:
       summary: Retira un documento
       description: 'Queda sin versión vigente (la aprobada pasa a obsoleta) y conserva su historia y su código; nada se borra. Un documento ya retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '204':
           description: El documento se retiró.
@@ -2600,10 +2600,10 @@ paths:
       summary: Registra «revisado sin cambios»
       description: 'Lo registra el responsable del documento o quien gestiona. Reinicia la fecha de próxima revisión sin crear versión. Sin versión vigente responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2640,10 +2640,10 @@ paths:
       summary: Define los destinatarios del documento
       description: 'Reemplaza la lista. «Todas las personas de un rol» se resuelve en este momento. Solo cuentan personas activas de la empresa (400 si no). Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2680,10 +2680,10 @@ paths:
       summary: Liga el documento a un control o a una entrada de una norma adoptada
       description: 'Crea el vínculo (201) o responde 200 si ya existía. Una entrada de una librería no adoptada, o un control de otra empresa, responde 404. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2729,10 +2729,10 @@ paths:
       summary: Quita un vínculo del documento
       description: 'Un vínculo que no existe responde 404. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2763,10 +2763,10 @@ paths:
       summary: Sube una versión nueva (borrador) de un documento
       description: '`multipart/form-data` con la nota y **un solo archivo** (campo `archivo`) de hasta 25 MB. **La nota va ANTES del archivo**: la API decide permiso, datos y documento antes de leer un solo byte. El tipo se decide por el **contenido** (PDF, PNG, JPEG, TXT, DOCX, XLSX o PPTX; sin macros ni SVG ni HTML): otro tipo responde 415 y más de 25 MB, 413. Solo puede haber una versión abierta (borrador o en revisión) a la vez: otra responde 409. Orden de evaluación: 401, 403, 400, 404, 409, 413 o 415.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2807,10 +2807,10 @@ paths:
       summary: Envía un borrador a revisión
       description: 'Lo envía su autor o quien gestiona documentos, nombrando quién lo aprueba: una persona activa con permiso de aprobar y distinta del autor (salvo el único administrador). Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2847,10 +2847,10 @@ paths:
       summary: Devuelve una versión en revisión a borrador
       description: 'Solo la persona nombrada como aprobadora, con un motivo de lista cerrada y una nota breve opcional. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.aprobar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2887,10 +2887,10 @@ paths:
       summary: Aprueba una versión en revisión
       description: 'Solo la persona nombrada como aprobadora, **distinta del autor**. Con un solo administrador activo puede aprobar la suya con `motivoExcepcion` obligatorio; queda marcada. La versión anterior pasa a obsoleta en el mismo acto: siempre una sola vigente. Rige desde ahora (no hay vigencia futura). Crea las lecturas pendientes de los destinatarios: siempre en la primera versión y, en las siguientes, solo con `requiereLectura`. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.aprobar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -2927,10 +2927,10 @@ paths:
       summary: Descarta un borrador
       description: 'Queda registrado, no se borra. Solo su autor o quien gestiona documentos. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.redactar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '204':
           description: El borrador se descartó.
@@ -2957,10 +2957,10 @@ paths:
       summary: Descarga el archivo de una versión
       description: 'Siempre como **adjunto**, con el tipo detectado al subir, `X-Content-Type-Options: nosniff` y sin caché. La descarga **queda en la bitácora antes** de entregar el archivo y, si no se puede registrar, no se entrega. Una versión obsoleta o en borrador se descarga; la pantalla la rotula «no vigente» (el archivo no se altera). Una descartada no se descarga (404). Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El archivo, como adjunto.
@@ -2976,7 +2976,7 @@ paths:
               schema:
                 type: string
                 enum:
-                - nosniff
+                  - nosniff
           content:
             application/pdf:
               schema:
@@ -3024,10 +3024,10 @@ paths:
       summary: Confirma que leyó la versión vigente
       description: 'Solo la propia persona; nadie confirma por otra. Es una constancia de conocimiento, no una capacitación. Una versión que ya no rige, una lectura inexistente o ya confirmada responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.leer
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '204':
           description: La lectura quedó confirmada.
@@ -3054,7 +3054,7 @@ paths:
       summary: Mis lecturas pendientes
       description: 'Versiones vigentes que la persona aún no confirmó. Orden de evaluación: 401, 403.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.leer
       responses:
         '200':
@@ -3083,22 +3083,22 @@ paths:
       summary: Entradas de las normas adoptadas con y sin documento vigente
       description: 'Informativa: no bloquea nada y es distinta de la cobertura de evidencias. Orden de evaluación: 401, 403, 400.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       parameters:
-      - name: norma
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 60
-          minLength: 1
-          pattern: ^[A-Za-z0-9 :./-]+$
-      - name: soloSinDocumento
-        in: query
-        required: false
-        schema:
-          type: boolean
+        - name: norma
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+            minLength: 1
+            pattern: ^[A-Za-z0-9 :./-]+$
+        - name: soloSinDocumento
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: La cobertura.
@@ -3125,7 +3125,7 @@ paths:
       summary: Período de conservación por tipo de documento
       description: 'Solo los tipos que la empresa definió: sin valor por omisión (la pantalla muestra «retención no definida»). Orden de evaluación: 401, 403.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       responses:
         '200':
@@ -3153,7 +3153,7 @@ paths:
       summary: Fija los años y el motivo de conservación de un tipo
       description: 'Sin `versionEsperada` crea; con ella cambia (409 si otra persona cambió antes). Pasado el período, una versión obsoleta solo se **marca** como elegible: el sistema no borra nada. Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.gestionar
       requestBody:
         required: true
@@ -3189,7 +3189,7 @@ paths:
       summary: Directorio de personas de la empresa
       description: 'Solo identificador, nombre y si sigue activa, para mostrar responsables sin pedir más datos. Sin correo ni rol. Orden de evaluación: 401, 403.'
       tags:
-      - documentos
+        - documentos
       x-permiso: documentos.ver
       responses:
         '200':
@@ -3218,7 +3218,7 @@ paths:
       summary: Procesos de la empresa
       description: 'Con su dueña, importancia, frecuencia prevista, cuántas personas están relacionadas y avisos (sin relaciones registradas o dueña dada de baja). Orden de evaluación: 401, 403.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       responses:
         '200':
@@ -3243,7 +3243,7 @@ paths:
       summary: Crea un proceso
       description: 'El código lo asigna el sistema (PR-001). La dueña debe ser una persona activa de la empresa y queda con la relación «dueña». Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       requestBody:
         required: true
@@ -3279,7 +3279,7 @@ paths:
       summary: Crea el proceso transversal «Gestión del SIG»
       description: 'Quien llama queda como dueña. Entra al alcance de toda auditoría que cubra las cláusulas 4 a 10. Solo puede haber uno vigente (409). Orden de evaluación: 401, 403, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       responses:
         '201':
@@ -3307,10 +3307,10 @@ paths:
       summary: Cambia un proceso
       description: 'Lo ausente no se toca. Exige `versionEsperada` (si otra persona lo cambió antes, 409). Un proceso retirado no se cambia. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3347,10 +3347,10 @@ paths:
       summary: Retira un proceso
       description: 'Queda fuera de las nuevas auditorías y conserva su historia y su código; nada se borra. Un proceso ya retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '204':
           description: El proceso se retiró.
@@ -3377,10 +3377,10 @@ paths:
       summary: Personas relacionadas con un proceso
       description: 'Las relaciones registradas (dueña, participa, diseñó, supervisa); con ellas se comprueba la independencia de quien audita. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: Las relaciones.
@@ -3408,10 +3408,10 @@ paths:
       summary: Relaciona una persona con un proceso
       description: 'Idempotente: 201 si se creó y 200 si ya existía. La persona debe estar activa en la empresa. Un proceso retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3457,10 +3457,10 @@ paths:
       summary: Quita la relación de una persona con un proceso
       description: 'Con rastro en la bitácora. La dueña vigente conserva su relación «dueña» (409): primero se cambia la dueña del proceso. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3493,7 +3493,7 @@ paths:
       summary: Programas anuales de auditoría de la empresa
       description: 'Uno por año, con su estado y las normas que cubre. Orden de evaluación: 401, 403.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       responses:
         '200':
@@ -3518,7 +3518,7 @@ paths:
       summary: Crea el programa anual de un año
       description: 'Uno por año y empresa (409 si ya existe). Las normas deben ser librerías que la empresa adoptó. Nace «sin aprobar». Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       requestBody:
         required: true
@@ -3554,10 +3554,10 @@ paths:
       summary: Un programa con sus auditorías, motivos y ayudas
       description: 'Trae las auditorías del año (con su trimestre), los motivos de lo que no entra, lo que falta por incluir o justificar y, por proceso, la importancia, la frecuencia prevista, la última auditoría cerrada y los hallazgos abiertos. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El detalle.
@@ -3585,10 +3585,10 @@ paths:
       summary: Cambia el objetivo o las normas de un programa
       description: 'Exige `versionEsperada`. Cambiar el objetivo o las normas de un programa aprobado lo devuelve a «sin aprobar». Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3625,10 +3625,10 @@ paths:
       summary: Aprueba el programa
       description: 'Solo el administrador SIG. Cada proceso vigente y cada capítulo o tema de las normas del programa debe estar en alguna auditoría del año o llevar un motivo de por qué no entra; si falta alguno responde 409. Deja constancia de quién y cuándo. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.aprobar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3665,10 +3665,10 @@ paths:
       summary: Registra por qué un proceso o capítulo no entra en el año
       description: 'Un proceso (por su identificador) o un capítulo o tema de una de las normas del programa, con su motivo (por ejemplo «auditado el año pasado sin hallazgos»). Solo mientras el programa no está aprobado (409). Uno por proceso o capítulo. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3705,10 +3705,10 @@ paths:
       summary: Quita un motivo de exclusión
       description: 'Solo mientras el programa no está aprobado (409). Con rastro en la bitácora. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3741,10 +3741,10 @@ paths:
       summary: Planifica una auditoría dentro de un programa
       description: 'El código lo asigna el sistema por año (AI-2027-01). Criterios: una o varias normas del programa (con más de una es combinada). Alcance: procesos vigentes y, si se quiere, capítulos o temas de las normas. El inicio debe caer en el año del programa. En un programa aprobado exige `motivo` (lista cerrada) y nota breve. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3781,10 +3781,10 @@ paths:
       summary: Una auditoría con su alcance y su equipo
       description: 'Incluye los procesos del alcance (con «Gestión del SIG» cuando cubre las cláusulas 4 a 10) y, de cada integrante, si lleva una excepción de independencia. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: La auditoría.
@@ -3812,10 +3812,10 @@ paths:
       summary: Cambia objetivo, fechas, reuniones o alcance
       description: 'Lo ausente no se toca. Exige `versionEsperada`. Solo antes de pasar a «en ejecución» (409). Si cambia el alcance, el equipo se vuelve a comprobar: un integrante que dejaría de ser independiente (y no tiene excepción) lo impide con 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3852,10 +3852,10 @@ paths:
       summary: Reprograma las fechas de una auditoría
       description: 'Cambia las fechas con un motivo (lista cerrada) y una nota breve; no crea otra auditoría y suma una reprogramación. No procede en una auditoría con informe emitido, cerrada o cancelada (409). Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3892,10 +3892,10 @@ paths:
       summary: Cancela una auditoría
       description: 'Conserva todo lo registrado, no cuenta para la cobertura y no se reabre. Solo hasta estar en ejecución (409). Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3932,10 +3932,10 @@ paths:
       summary: Pasa a «en preparación» o a «en ejecución»
       description: 'Solo avanza. «En preparación» exige un líder y criterios; «en ejecución» exige haber llegado la fecha de inicio y la fecha de la reunión de apertura. El informe y el cierre tienen sus propias operaciones. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -3972,17 +3972,17 @@ paths:
       summary: Comprueba si una persona puede auditar este alcance
       description: 'Por cada proceso del alcance dice si la persona tiene una relación registrada (lo que impide designarla) y si ya lo auditó en los últimos 12 meses (solo un aviso). Solo consulta. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
-      - name: personaId
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-          maxLength: 36
+        - $ref: '#/components/parameters/IdRuta'
+        - name: personaId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
       responses:
         '200':
           description: El resultado.
@@ -4011,10 +4011,10 @@ paths:
       summary: Designa a una persona en el equipo
       description: 'Debe ser una persona activa con rol de administrador SIG o auditor interno. Con un conflicto de independencia solo se designa con una excepción (motivo y medida compensatoria); nadie autoriza su propia excepción salvo el único administrador activo. Un solo líder por auditoría. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4051,10 +4051,10 @@ paths:
       summary: Quita a una persona del equipo
       description: 'Solo antes de «en ejecución». En preparación el líder no se quita (409). Con rastro en la bitácora. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4087,10 +4087,10 @@ paths:
       summary: La lista de verificación de una auditoría
       description: 'Una fila por entrada de las normas adoptadas (título breve y guía propia, nunca texto de la norma), con su resultado, las preguntas propias del equipo y, como contexto, el estado del diagnóstico. Trae el avance. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: La lista.
@@ -4119,10 +4119,10 @@ paths:
       summary: Regenera la lista a propósito
       description: 'Solo en preparación. Agrega las filas que faltan, quita las «por evaluar» que ya no corresponden y conserva lo ya evaluado (avisa cuántas quedaron fuera del alcance). La lista se genera sola al pasar a «en preparación». Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.planificar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: Lo que cambió.
@@ -4153,10 +4153,10 @@ paths:
       summary: Asigna el resultado de una fila
       description: 'Solo con la auditoría en ejecución y solo el equipo designado (los demás reciben 403). Un resultado distinto de «conforme» y «no verificado» exige la nota con la evidencia objetiva; «no aplica» exige justificación. Concurrencia por `versionEsperada`. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4193,10 +4193,10 @@ paths:
       summary: Agrega una pregunta propia a una fila
       description: 'Hasta 5 por fila, en preparación o en ejecución y solo el equipo designado. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4233,10 +4233,10 @@ paths:
       summary: Quita una pregunta propia
       description: 'En preparación o en ejecución y solo el equipo designado. Con rastro en la bitácora. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4269,10 +4269,10 @@ paths:
       summary: Hallazgos de una auditoría
       description: 'Con los abiertos contados por tipo. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: Los hallazgos.
@@ -4300,10 +4300,10 @@ paths:
       summary: Registra un hallazgo
       description: 'Solo con la auditoría en ejecución y solo el equipo designado. Una no conformidad lleva el proceso (del alcance), el requisito incumplido (o la fila de la que sale), la evidencia objetiva y el enunciado; la mayor, además, la justificación de la gravedad y solo la registra el líder. Observación y oportunidad no son incumplimientos. Queda abierto: su tratamiento es de otro módulo. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4339,10 +4339,10 @@ paths:
       summary: Cambia un hallazgo
       description: 'Lo ausente se conserva y el resultado debe cumplir las reglas completas. Exige `versionEsperada`. Pasar a NC mayor, dejar de serlo o cambiar su justificación es del líder. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4379,10 +4379,10 @@ paths:
       summary: Anula un hallazgo
       description: 'Un hallazgo no se borra: se anula con un motivo cerrado mientras la auditoría está en ejecución. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4419,10 +4419,10 @@ paths:
       summary: El informe emitido (copia congelada)
       description: 'La copia que se congeló al emitir, con su huella SHA-256. Es inmutable. 404 si todavía no se emitió. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El informe.
@@ -4450,10 +4450,10 @@ paths:
       summary: Emite el informe de la auditoría
       description: 'Lo emite el administrador SIG o el auditor líder, con la auditoría en ejecución. Exige todas las filas evaluadas, «no verificado» con su nota, un hallazgo activo por cada fila con resultado distinto de conforme y la fecha de la reunión de cierre; vuelve a comprobar la independencia del equipo. Congela una copia con conclusión y limitaciones y la deja inmutable. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ejecutar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4490,10 +4490,10 @@ paths:
       summary: Cierra la auditoría
       description: 'Solo el administrador SIG, después de emitir el informe. Cerrar no cierra los hallazgos: siguen abiertos hasta tratarse en el módulo de no conformidades. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.aprobar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4530,7 +4530,7 @@ paths:
       summary: Prerrequisito de la Etapa 2 y cobertura de las auditorías
       description: 'Calcula y muestra si se cumple el prerrequisito (al menos una auditoría cerrada con informe que, con las demás cerradas del programa, cubra las cláusulas 4 a 10, los procesos del alcance y los controles aplicables de la Declaración aprobada) y qué falta como brecha. No decide la etapa. Orden de evaluación: 401, 403.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       responses:
         '200':
@@ -4556,10 +4556,10 @@ paths:
       summary: Descarga el informe de la auditoría en Word
       description: 'Siempre como **adjunto** y SIEMPRE desde la copia congelada del informe emitido, no desde los datos de hoy; antes de escribirlo se vuelve a comprobar su huella. Lleva el aviso de que no es un certificado. Queda en la bitácora, con la huella SHA-256 del documento, **antes** de entregarlo; si no se puede registrar, no se entrega. 404 si todavía no se emitió el informe. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - auditoria
+        - auditoria
       x-permiso: auditoria.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El documento Word, como adjunto.
@@ -4575,7 +4575,7 @@ paths:
               schema:
                 type: string
                 enum:
-                - nosniff
+                  - nosniff
           content:
             application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema:
@@ -4599,31 +4599,31 @@ paths:
       summary: Activos de información de la empresa
       description: 'Con filtros opcionales. Señala los activos vigentes sin ningún riesgo ligado (aviso, no error). Orden de evaluación: 401, 403, 400.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.ver
       parameters:
-      - name: tipo
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/TipoActivo'
-      - name: clasificacion
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/ClasificacionActivo'
-      - name: responsableId
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-          maxLength: 36
-      - name: incluirRetirados
-        in: query
-        required: false
-        schema:
-          type: boolean
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TipoActivo'
+        - name: clasificacion
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ClasificacionActivo'
+        - name: responsableId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+        - name: incluirRetirados
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: La lista.
@@ -4652,7 +4652,7 @@ paths:
       summary: Crea un activo
       description: 'El código «A-001» es correlativo, lo asigna el sistema y no se reutiliza. Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       requestBody:
         required: true
@@ -4688,10 +4688,10 @@ paths:
       summary: Un activo con sus riesgos
       description: 'Trae los riesgos ligados y el nivel del riesgo vigente más alto. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El activo.
@@ -4719,10 +4719,10 @@ paths:
       summary: Cambia un activo vigente
       description: 'Exige la versión que la persona vio (409 si otra persona cambió antes). Un activo retirado responde 409. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4759,10 +4759,10 @@ paths:
       summary: Qué riesgos quedarían sin activo si se retira
       description: 'No cambia nada: la pantalla lo muestra antes de confirmar el retiro. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El aviso.
@@ -4791,10 +4791,10 @@ paths:
       summary: Retira un activo
       description: 'No se borra: conserva su historia y su código y deja de contarse como vigente. Exige la versión que la persona vio. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4831,10 +4831,10 @@ paths:
       summary: Activos ligados a un riesgo
       description: 'Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: Los activos ligados.
@@ -4865,10 +4865,10 @@ paths:
       summary: Liga un activo a un riesgo
       description: 'Crea la liga (201) o responde 200 si ya existía. No se liga un activo ni un riesgo retirado (409) ni uno de otra empresa (404). Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4914,10 +4914,10 @@ paths:
       summary: Quita la liga entre un riesgo y un activo
       description: 'Una liga que no existe responde 404. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - activos
+        - activos
       x-permiso: activos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -4948,7 +4948,7 @@ paths:
       summary: Criterios de evaluación de riesgos y matriz 5 × 5
       description: 'Los criterios vigentes de la empresa o, si nunca los definió, la escala por omisión (rotulada así), con la matriz y cuántos riesgos vigentes hay en cada celda. Orden de evaluación: 401, 403.'
       tags:
-      - criterios
+        - criterios
       x-permiso: criterios.ver
       responses:
         '200':
@@ -4973,7 +4973,7 @@ paths:
       summary: Guarda los criterios como una versión nueva
       description: 'Cada cambio crea una **versión nueva**; las anteriores no se tocan (respaldan evaluaciones y versiones aprobadas). Exige la versión que la persona vio (409 si otra guardó antes). Guardar lo mismo no crea nada. Orden de evaluación: 401, 403, 400, 409.'
       tags:
-      - criterios
+        - criterios
       x-permiso: criterios.gestionar
       requestBody:
         required: true
@@ -5009,33 +5009,33 @@ paths:
       summary: Acciones de tratamiento de la empresa
       description: 'Con filtros opcionales por riesgo, responsable, estado y vencidas (fecha objetivo pasada y sin hacer, con la fecha de Ecuador). Ordenadas por código. Orden de evaluación: 401, 403, 400.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.ver
       parameters:
-      - name: riesgoId
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-          maxLength: 36
-      - name: responsableId
-        in: query
-        required: false
-        schema:
-          type: string
-          format: uuid
-          maxLength: 36
-      - name: estado
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/EstadoAccion'
-      - name: vencidas
-        in: query
-        required: false
-        schema:
-          type: boolean
+        - name: riesgoId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+        - name: responsableId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoAccion'
+        - name: vencidas
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: La lista.
@@ -5065,10 +5065,10 @@ paths:
       summary: Crea una acción de tratamiento de un riesgo
       description: 'El código «R-001.T1» es correlativo por riesgo y no se reutiliza. Solo en un riesgo vigente que no se retiene (409). Si el plan estaba aprobado, vuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -5105,10 +5105,10 @@ paths:
       summary: Cambia el contenido de una acción
       description: 'Exige la versión que la persona vio. Una acción cancelada no se edita (409). Cambiar el contenido de un plan aprobado lo devuelve a borrador. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -5145,10 +5145,10 @@ paths:
       summary: Cambia el estado de una acción
       description: 'Permiso por objeto: quien administra riesgos cambia cualquier acción y puede cancelar o reactivar; la persona responsable de la acción, con el permiso de estado, solo avanza la suya (pendiente, en curso, hecha) y no cancela. Cualquier otra persona recibe 403. Al pasar a «hecha» se registra la fecha real y, si hay control vinculado que no figura como implementado, se avisa sin cambiar nada. El avance no devuelve a borrador un plan aprobado; cancelar o reactivar sí. Orden de evaluación: 401, 403, 400, 404, 403 (acción ajena), 409.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: acciones.estado
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -5185,10 +5185,10 @@ paths:
       summary: Verifica la eficacia de una acción hecha
       description: 'Fecha entre la fecha real y hoy, y una nota breve de qué se comprobó. No cambia el plan. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.gestionar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -5225,10 +5225,10 @@ paths:
       summary: El plan de tratamiento de un riesgo
       description: 'Sus acciones, su estado derivado (borrador, aprobado o no corresponde), por qué volvió a borrador, los avisos, la huella del contenido de hoy y el historial de aprobaciones. Orden de evaluación: 401, 403, 400, 404.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.ver
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       responses:
         '200':
           description: El plan.
@@ -5257,10 +5257,10 @@ paths:
       summary: Aprueba el plan de tratamiento de un riesgo
       description: 'Lo registra el administrador SIG a nombre del responsable del riesgo, con la constancia de su conformidad. Es distinto de aceptar el riesgo residual. Exige la huella del plan que la persona vio (409 si cambió). 409 también si el riesgo no tiene responsable, se retiene o está retirado, no tiene acciones vigentes o el plan ya está aprobado. Orden de evaluación: 401, 403, 400, 404, 409.'
       tags:
-      - riesgos
+        - riesgos
       x-permiso: riesgos.aceptar
       parameters:
-      - $ref: '#/components/parameters/IdRuta'
+        - $ref: '#/components/parameters/IdRuta'
       requestBody:
         required: true
         content:
@@ -5639,7 +5639,18 @@ components:
           maximum: 599
         codigo:
           type: string
-          enum: [no_autenticado, sin_permiso, no_encontrado, parametro_invalido, conflicto, archivo_demasiado_grande, tipo_no_permitido, limite_excedido, error_interno]
+          enum:
+            [
+              no_autenticado,
+              sin_permiso,
+              no_encontrado,
+              parametro_invalido,
+              conflicto,
+              archivo_demasiado_grande,
+              tipo_no_permitido,
+              limite_excedido,
+              error_interno,
+            ]
     Salud:
       type: object
       required: [status, time]
@@ -6226,9 +6237,9 @@ components:
             required: [norma, edicion, clausula]
             additionalProperties: false
             properties:
-              norma: {type: string, maxLength: 60}
-              edicion: {type: string, pattern: '^[0-9]{4}$', maxLength: 4}
-              clausula: {type: string, pattern: '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$', maxLength: 20}
+              norma: { type: string, maxLength: 60 }
+              edicion: { type: string, pattern: '^[0-9]{4}$', maxLength: 4 }
+              clausula: { type: string, pattern: '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$', maxLength: 20 }
         evaluacion:
           oneOf:
             - $ref: '#/components/schemas/EvaluacionVigente'
@@ -6239,12 +6250,12 @@ components:
       required: [cumple, parcial, noCumple, noAplica, sinEvaluar, total, porcentaje]
       additionalProperties: false
       properties:
-        cumple: {type: integer, minimum: 0}
-        parcial: {type: integer, minimum: 0}
-        noCumple: {type: integer, minimum: 0}
-        noAplica: {type: integer, minimum: 0}
-        sinEvaluar: {type: integer, minimum: 0}
-        total: {type: integer, minimum: 0}
+        cumple: { type: integer, minimum: 0 }
+        parcial: { type: integer, minimum: 0 }
+        noCumple: { type: integer, minimum: 0 }
+        noAplica: { type: integer, minimum: 0 }
+        sinEvaluar: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
         porcentaje:
           type: [number, 'null']
           minimum: 0
@@ -6434,9 +6445,9 @@ components:
             required: [norma, edicion, clausula]
             additionalProperties: false
             properties:
-              norma: {type: string, maxLength: 60}
-              edicion: {type: string, pattern: '^[0-9]{4}$', maxLength: 4}
-              clausula: {type: string, pattern: '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$', maxLength: 20}
+              norma: { type: string, maxLength: 60 }
+              edicion: { type: string, pattern: '^[0-9]{4}$', maxLength: 4 }
+              clausula: { type: string, pattern: '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$', maxLength: 20 }
     MapeoDeControl:
       type: object
       required: [libreriaCodigo, idEstable, entrada]
@@ -6643,11 +6654,11 @@ components:
       required: [libreriaCodigo, idEstable, orden, titulo, grupo, aplicabilidad, implementacion, justificacion, controles, cobertura]
       additionalProperties: false
       properties:
-        libreriaCodigo: {type: string, maxLength: 64}
-        idEstable: {type: string, maxLength: 41}
-        orden: {type: integer, minimum: 0}
-        titulo: {type: string, maxLength: 200}
-        grupo: {type: [string, 'null'], maxLength: 80}
+        libreriaCodigo: { type: string, maxLength: 64 }
+        idEstable: { type: string, maxLength: 41 }
+        orden: { type: integer, minimum: 0 }
+        titulo: { type: string, maxLength: 200 }
+        grupo: { type: [string, 'null'], maxLength: 80 }
         aplicabilidad:
           $ref: '#/components/schemas/AplicabilidadDeclaracion'
         implementacion:
@@ -6661,7 +6672,7 @@ components:
         controles:
           type: array
           maxItems: 50
-          items: {type: string, maxLength: 20}
+          items: { type: string, maxLength: 20 }
           description: Códigos de los controles vigentes de la empresa que la cubren.
         cobertura:
           $ref: '#/components/schemas/EstadoCobertura'
@@ -6670,38 +6681,38 @@ components:
       required: [total, aplican, noAplican, porDecidir, sinControl, aprobable]
       additionalProperties: false
       properties:
-        total: {type: integer, minimum: 0}
-        aplican: {type: integer, minimum: 0}
-        noAplican: {type: integer, minimum: 0}
-        porDecidir: {type: integer, minimum: 0}
-        sinControl: {type: integer, minimum: 0, description: Aplican y ningún control de la empresa los cubre; no impide aprobar.}
-        aprobable: {type: boolean, description: Hay filas, ninguna está por decidir y ningún control que aplica está sin motivo.}
+        total: { type: integer, minimum: 0 }
+        aplican: { type: integer, minimum: 0 }
+        noAplican: { type: integer, minimum: 0 }
+        porDecidir: { type: integer, minimum: 0 }
+        sinControl: { type: integer, minimum: 0, description: Aplican y ningún control de la empresa los cubre; no impide aprobar. }
+        aprobable: { type: boolean, description: Hay filas, ninguna está por decidir y ningún control que aplica está sin motivo. }
     VersionDeclaracion:
       type: object
       required: [id, numero, total, aplican, noAplican, sinControl, aprobadaPor, aprobadaEn]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1}
-        total: {type: integer, minimum: 0}
-        aplican: {type: integer, minimum: 0}
-        noAplican: {type: integer, minimum: 0}
-        sinControl: {type: integer, minimum: 0}
-        aprobadaPor: {type: string, format: uuid, maxLength: 36}
-        aprobadaEn: {type: string, format: date-time, maxLength: 40}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        aplican: { type: integer, minimum: 0 }
+        noAplican: { type: integer, minimum: 0 }
+        sinControl: { type: integer, minimum: 0 }
+        aprobadaPor: { type: string, format: uuid, maxLength: 36 }
+        aprobadaEn: { type: string, format: date-time, maxLength: 40 }
     VersionDeclaracionConFilas:
       type: object
       required: [id, numero, total, aplican, noAplican, sinControl, aprobadaPor, aprobadaEn, alcance, filas, justificacion]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1}
-        total: {type: integer, minimum: 0}
-        aplican: {type: integer, minimum: 0}
-        noAplican: {type: integer, minimum: 0}
-        sinControl: {type: integer, minimum: 0}
-        aprobadaPor: {type: string, format: uuid, maxLength: 36}
-        aprobadaEn: {type: string, format: date-time, maxLength: 40}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+        aplican: { type: integer, minimum: 0 }
+        noAplican: { type: integer, minimum: 0 }
+        sinControl: { type: integer, minimum: 0 }
+        aprobadaPor: { type: string, format: uuid, maxLength: 36 }
+        aprobadaEn: { type: string, format: date-time, maxLength: 40 }
         alcance:
           type: [string, 'null']
           maxLength: 4000
@@ -6715,10 +6726,10 @@ components:
           $ref: '#/components/schemas/JustificacionVersion'
     Declaracion:
       type: object
-      required: [norma, hoy, resumen, filas, alcance, ultimaVersion, justificacion]
+      required: [norma, hoy, resumen, filas, alcance, ultimaVersion, justificacion, advertencias]
       additionalProperties: false
       properties:
-        norma: {type: string, maxLength: 60}
+        norma: { type: string, maxLength: 60 }
         hoy:
           type: string
           format: date
@@ -6737,24 +6748,36 @@ components:
           additionalProperties: false
           description: El alcance de la norma tal como está hoy (aprobado o no); nulo si no se definió.
           properties:
-            texto: {type: string, maxLength: 4000}
-            aprobado: {type: boolean}
+            texto: { type: string, maxLength: 4000 }
+            aprobado: { type: boolean }
         ultimaVersion:
           type: [object, 'null']
           required: [id, numero, total, aplican, noAplican, sinControl, aprobadaPor, aprobadaEn]
           additionalProperties: false
           description: La última versión aprobada; nula si todavía no hay ninguna.
           properties:
-            id: {type: string, format: uuid, maxLength: 36}
-            numero: {type: integer, minimum: 1}
-            total: {type: integer, minimum: 0}
-            aplican: {type: integer, minimum: 0}
-            noAplican: {type: integer, minimum: 0}
-            sinControl: {type: integer, minimum: 0}
-            aprobadaPor: {type: string, format: uuid, maxLength: 36}
-            aprobadaEn: {type: string, format: date-time, maxLength: 40}
+            id: { type: string, format: uuid, maxLength: 36 }
+            numero: { type: integer, minimum: 1 }
+            total: { type: integer, minimum: 0 }
+            aplican: { type: integer, minimum: 0 }
+            noAplican: { type: integer, minimum: 0 }
+            sinControl: { type: integer, minimum: 0 }
+            aprobadaPor: { type: string, format: uuid, maxLength: 36 }
+            aprobadaEn: { type: string, format: date-time, maxLength: 40 }
         justificacion:
           $ref: '#/components/schemas/JustificacionBorrador'
+        advertencias:
+          $ref: '#/components/schemas/AdvertenciasDeclaracion'
+    AdvertenciasDeclaracion:
+      type: object
+      required: [sinAceptacionVigente, planesSinAprobar, accionesVencidas]
+      additionalProperties: false
+      description: Avisos de la gestión de riesgos que NO bloquean aprobar la Declaración (tarea 32).
+      properties:
+        sinAceptacionVigente:
+          { type: integer, minimum: 0, maximum: 500, description: Riesgos vigentes sin aceptación vigente del residual. }
+        planesSinAprobar: { type: integer, minimum: 0, maximum: 500, description: Riesgos vigentes cuyo plan de tratamiento sigue en borrador. }
+        accionesVencidas: { type: integer, minimum: 0, maximum: 5000, description: Acciones pendientes o en curso de riesgos vigentes con fecha objetivo vencida. }
     EstadoCobertura:
       type: string
       enum: [cubierta, evidencia_vencida, sin_evidencia, sin_control, no_aplica]
@@ -6763,11 +6786,11 @@ components:
       required: [total, cubiertas, evidenciaVencida, sinEvidencia, sinControl, porcentaje]
       additionalProperties: false
       properties:
-        total: {type: integer, minimum: 0}
-        cubiertas: {type: integer, minimum: 0}
-        evidenciaVencida: {type: integer, minimum: 0}
-        sinEvidencia: {type: integer, minimum: 0}
-        sinControl: {type: integer, minimum: 0}
+        total: { type: integer, minimum: 0 }
+        cubiertas: { type: integer, minimum: 0 }
+        evidenciaVencida: { type: integer, minimum: 0 }
+        sinEvidencia: { type: integer, minimum: 0 }
+        sinControl: { type: integer, minimum: 0 }
         porcentaje:
           type: [integer, 'null']
           minimum: 0
@@ -6778,12 +6801,12 @@ components:
       required: [norma, total, cubiertas, evidenciaVencida, sinEvidencia, sinControl, porcentaje]
       additionalProperties: false
       properties:
-        norma: {type: string, maxLength: 60}
-        total: {type: integer, minimum: 0}
-        cubiertas: {type: integer, minimum: 0}
-        evidenciaVencida: {type: integer, minimum: 0}
-        sinEvidencia: {type: integer, minimum: 0}
-        sinControl: {type: integer, minimum: 0}
+        norma: { type: string, maxLength: 60 }
+        total: { type: integer, minimum: 0 }
+        cubiertas: { type: integer, minimum: 0 }
+        evidenciaVencida: { type: integer, minimum: 0 }
+        sinEvidencia: { type: integer, minimum: 0 }
+        sinControl: { type: integer, minimum: 0 }
         porcentaje:
           type: [integer, 'null']
           minimum: 0
@@ -6793,8 +6816,8 @@ components:
       required: [libreriaCodigo, idEstable, tipo, capitulo, grupo, titulo, normas, estado, controles, evidencias]
       additionalProperties: false
       properties:
-        libreriaCodigo: {type: string, maxLength: 64}
-        idEstable: {type: string, maxLength: 41}
+        libreriaCodigo: { type: string, maxLength: 64 }
+        idEstable: { type: string, maxLength: 41 }
         tipo:
           type: string
           enum: [clausula, control]
@@ -6805,11 +6828,11 @@ components:
         grupo:
           type: [string, 'null']
           maxLength: 60
-        titulo: {type: string, maxLength: 80}
+        titulo: { type: string, maxLength: 80 }
         normas:
           type: array
           maxItems: 20
-          items: {type: string, maxLength: 60}
+          items: { type: string, maxLength: 60 }
         estado:
           $ref: '#/components/schemas/EstadoCobertura'
         controles:
@@ -6845,7 +6868,7 @@ components:
         normas:
           type: array
           maxItems: 20
-          items: {type: string, maxLength: 60}
+          items: { type: string, maxLength: 60 }
     NivelRiesgo:
       type: string
       enum: [bajo, medio, alto, critico]
@@ -6871,19 +6894,36 @@ components:
       description: «control» si lo trata un control vigente de la empresa; «previsto» si solo es un tratamiento previsto sin control propio.
     Riesgo:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto]
+      required:
+        [
+          id,
+          codigo,
+          titulo,
+          descripcion,
+          probabilidad,
+          impacto,
+          puntaje,
+          nivel,
+          decision,
+          responsableId,
+          estado,
+          version,
+          escenario,
+          proximaRevision,
+          incompleto,
+        ]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
+        id: { type: string, format: uuid, maxLength: 36 }
         codigo:
           type: string
           pattern: ^R-[0-9]{3,6}$
           maxLength: 8
-        titulo: {type: string, maxLength: 120}
-        descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
-        puntaje: {type: integer, minimum: 1, maximum: 25, description: Probabilidad por impacto.}
+        titulo: { type: string, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        puntaje: { type: integer, minimum: 1, maximum: 25, description: Probabilidad por impacto. }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         decision:
@@ -6894,7 +6934,7 @@ components:
           maxLength: 36
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
-        version: {type: integer, minimum: 1}
+        version: { type: integer, minimum: 1 }
         escenario:
           type: [string, 'null']
           maxLength: 500
@@ -6904,22 +6944,45 @@ components:
           format: date
           maxLength: 10
           description: Fecha guardada de la próxima revisión; nula si el riesgo aún no la tiene.
-        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        incompleto: { type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores). }
     RiesgoListado:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos, accionesActivas, sinTratamiento, aceptacion]
+      required:
+        [
+          id,
+          codigo,
+          titulo,
+          descripcion,
+          probabilidad,
+          impacto,
+          puntaje,
+          nivel,
+          decision,
+          responsableId,
+          estado,
+          version,
+          escenario,
+          proximaRevision,
+          incompleto,
+          estadoRevision,
+          controles,
+          tratamientosPrevistos,
+          accionesActivas,
+          sinTratamiento,
+          aceptacion,
+        ]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
+        id: { type: string, format: uuid, maxLength: 36 }
         codigo:
           type: string
           pattern: ^R-[0-9]{3,6}$
           maxLength: 8
-        titulo: {type: string, maxLength: 120}
-        descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
-        puntaje: {type: integer, minimum: 1, maximum: 25}
+        titulo: { type: string, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        puntaje: { type: integer, minimum: 1, maximum: 25 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         decision:
@@ -6930,7 +6993,7 @@ components:
           maxLength: 36
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
-        version: {type: integer, minimum: 1}
+        version: { type: integer, minimum: 1 }
         escenario:
           type: [string, 'null']
           maxLength: 500
@@ -6940,13 +7003,27 @@ components:
           format: date
           maxLength: 10
           description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
-        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        incompleto: { type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores). }
         estadoRevision:
           $ref: '#/components/schemas/EstadoRevisionRiesgo'
-        controles: {type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan.}
-        tratamientosPrevistos: {type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo.}
-        accionesActivas: {type: integer, minimum: 0, maximum: 500, description: Acciones de tratamiento activas (pendientes, en curso o hechas; no las canceladas).}
-        sinTratamiento: {type: boolean, description: Está vigente, su decisión es «mitigar», y no tiene controles vigentes, tratamiento previsto ni acciones activas.}
+        controles: { type: integer, minimum: 0, maximum: 50, description: Controles VIGENTES de la empresa que lo tratan. }
+        tratamientosPrevistos: { type: integer, minimum: 0, maximum: 50, description: Controles del Anexo A vinculados directo. }
+        accionesActivas:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 500,
+            description: Acciones de tratamiento activas (pendientes,
+            en curso o hechas; no las canceladas).,
+          }
+        sinTratamiento:
+          {
+            type: boolean,
+            description: Está vigente,
+            su decisión es «mitigar»,
+            y no tiene controles vigentes,
+            tratamiento previsto ni acciones activas.,
+          }
         aceptacion:
           $ref: '#/components/schemas/EstadoAceptacion'
     ConteoPorNivel:
@@ -6954,60 +7031,80 @@ components:
       additionalProperties: false
       required: [bajo, medio, alto, critico]
       properties:
-        bajo: {type: integer, minimum: 0, maximum: 500}
-        medio: {type: integer, minimum: 0, maximum: 500}
-        alto: {type: integer, minimum: 0, maximum: 500}
-        critico: {type: integer, minimum: 0, maximum: 500}
+        bajo: { type: integer, minimum: 0, maximum: 500 }
+        medio: { type: integer, minimum: 0, maximum: 500 }
+        alto: { type: integer, minimum: 0, maximum: 500 }
+        critico: { type: integer, minimum: 0, maximum: 500 }
     ResumenRiesgos:
       type: object
       additionalProperties: false
-      required: [corte, vigentes, nivelInicial, nivelResidual, sobreNivelAceptacion, sinAceptacionVigente, aceptacionesExcepcionales, planesSinAprobar, sinTratamiento, acciones, revisionesVencidas, desdeCorte]
+      required:
+        [
+          corte,
+          vigentes,
+          nivelInicial,
+          nivelResidual,
+          sobreNivelAceptacion,
+          sinAceptacionVigente,
+          aceptacionesExcepcionales,
+          planesSinAprobar,
+          sinTratamiento,
+          acciones,
+          revisionesVencidas,
+          desdeCorte,
+        ]
       properties:
         corte:
           type: [string, 'null']
           format: date
           description: Fecha de corte AAAA-MM-DD que se pidió con `desde`, o nula.
-        vigentes: {type: integer, minimum: 0, maximum: 500}
+        vigentes: { type: integer, minimum: 0, maximum: 500 }
         nivelInicial:
           $ref: '#/components/schemas/ConteoPorNivel'
         nivelResidual:
           $ref: '#/components/schemas/ConteoPorNivel'
-        sobreNivelAceptacion: {type: integer, minimum: 0, maximum: 500, description: Residuales por encima del nivel de aceptación de la empresa (0 si no tiene nivel de aceptación).}
-        sinAceptacionVigente: {type: integer, minimum: 0, maximum: 500}
-        aceptacionesExcepcionales: {type: integer, minimum: 0, maximum: 500}
-        planesSinAprobar: {type: integer, minimum: 0, maximum: 500}
-        sinTratamiento: {type: integer, minimum: 0, maximum: 500}
+        sobreNivelAceptacion:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 500,
+            description: Residuales por encima del nivel de aceptación de la empresa (0 si no tiene nivel de aceptación).,
+          }
+        sinAceptacionVigente: { type: integer, minimum: 0, maximum: 500 }
+        aceptacionesExcepcionales: { type: integer, minimum: 0, maximum: 500 }
+        planesSinAprobar: { type: integer, minimum: 0, maximum: 500 }
+        sinTratamiento: { type: integer, minimum: 0, maximum: 500 }
         acciones:
           type: object
           additionalProperties: false
           required: [pendientes, enCurso, hechas, canceladas, vencidas, sinVerificacion]
           properties:
-            pendientes: {type: integer, minimum: 0, maximum: 5000}
-            enCurso: {type: integer, minimum: 0, maximum: 5000}
-            hechas: {type: integer, minimum: 0, maximum: 5000}
-            canceladas: {type: integer, minimum: 0, maximum: 5000}
-            vencidas: {type: integer, minimum: 0, maximum: 5000}
-            sinVerificacion: {type: integer, minimum: 0, maximum: 5000, description: Hechas sin verificación de la eficacia.}
-        revisionesVencidas: {type: integer, minimum: 0, maximum: 500}
+            pendientes: { type: integer, minimum: 0, maximum: 5000 }
+            enCurso: { type: integer, minimum: 0, maximum: 5000 }
+            hechas: { type: integer, minimum: 0, maximum: 5000 }
+            canceladas: { type: integer, minimum: 0, maximum: 5000 }
+            vencidas: { type: integer, minimum: 0, maximum: 5000 }
+            sinVerificacion: { type: integer, minimum: 0, maximum: 5000, description: Hechas sin verificación de la eficacia. }
+        revisionesVencidas: { type: integer, minimum: 0, maximum: 500 }
         desdeCorte:
           type: [object, 'null']
           additionalProperties: false
           required: [evaluacionesNuevas, accionesCerradas]
           description: Solo si se pidió `desde`; nulo si no.
           properties:
-            evaluacionesNuevas: {type: integer, minimum: 0, maximum: 5000}
-            accionesCerradas: {type: integer, minimum: 0, maximum: 5000}
+            evaluacionesNuevas: { type: integer, minimum: 0, maximum: 5000 }
+            accionesCerradas: { type: integer, minimum: 0, maximum: 5000 }
     ControlDeRiesgo:
       type: object
       required: [id, codigo, nombre, estado]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
+        id: { type: string, format: uuid, maxLength: 36 }
         codigo:
           type: string
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$
           maxLength: 20
-        nombre: {type: string, maxLength: 120}
+        nombre: { type: string, maxLength: 120 }
         estado:
           $ref: '#/components/schemas/EstadoControl'
     TratamientoPrevisto:
@@ -7015,27 +7112,47 @@ components:
       required: [libreriaCodigo, idEstable, titulo]
       additionalProperties: false
       properties:
-        libreriaCodigo: {type: string, maxLength: 64}
-        idEstable: {type: string, maxLength: 41}
+        libreriaCodigo: { type: string, maxLength: 64 }
+        idEstable: { type: string, maxLength: 41 }
         titulo:
           type: [string, 'null']
           maxLength: 200
           description: Nulo si la entrada ya no está entre las librerías adoptadas por la empresa.
     RiesgoDetalle:
       type: object
-      required: [id, codigo, titulo, descripcion, probabilidad, impacto, puntaje, nivel, decision, responsableId, estado, version, escenario, proximaRevision, incompleto, estadoRevision, controles, tratamientosPrevistos]
+      required:
+        [
+          id,
+          codigo,
+          titulo,
+          descripcion,
+          probabilidad,
+          impacto,
+          puntaje,
+          nivel,
+          decision,
+          responsableId,
+          estado,
+          version,
+          escenario,
+          proximaRevision,
+          incompleto,
+          estadoRevision,
+          controles,
+          tratamientosPrevistos,
+        ]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
+        id: { type: string, format: uuid, maxLength: 36 }
         codigo:
           type: string
           pattern: ^R-[0-9]{3,6}$
           maxLength: 8
-        titulo: {type: string, maxLength: 120}
-        descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
-        puntaje: {type: integer, minimum: 1, maximum: 25}
+        titulo: { type: string, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        puntaje: { type: integer, minimum: 1, maximum: 25 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         decision:
@@ -7046,7 +7163,7 @@ components:
           maxLength: 36
         estado:
           $ref: '#/components/schemas/EstadoRiesgo'
-        version: {type: integer, minimum: 1}
+        version: { type: integer, minimum: 1 }
         escenario:
           type: [string, 'null']
           maxLength: 500
@@ -7056,7 +7173,7 @@ components:
           format: date
           maxLength: 10
           description: La guardada o, si el riesgo no la tiene, un año después de su última evaluación (fecha de Ecuador).
-        incompleto: {type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores).}
+        incompleto: { type: boolean, description: Le falta el escenario o el responsable (riesgos anteriores). }
         estadoRevision:
           $ref: '#/components/schemas/EstadoRevisionRiesgo'
         controles:
@@ -7075,10 +7192,10 @@ components:
       required: [titulo, escenario, probabilidad, impacto, decision, responsableId]
       additionalProperties: false
       properties:
-        titulo: {type: string, minLength: 1, maxLength: 120}
-        descripcion: {type: [string, 'null'], maxLength: 1000}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
+        titulo: { type: string, minLength: 1, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
@@ -7086,7 +7203,7 @@ components:
           format: uuid
           maxLength: 36
           description: Persona de la empresa que responde por el riesgo; obligatoria en un riesgo nuevo.
-        escenario: {type: string, minLength: 1, maxLength: 500}
+        escenario: { type: string, minLength: 1, maxLength: 500 }
         proximaRevision:
           type: [string, 'null']
           format: date
@@ -7097,14 +7214,14 @@ components:
       required: [versionEsperada]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
-        escenario: {type: string, minLength: 1, maxLength: 500}
+        versionEsperada: { type: integer, minimum: 1 }
+        escenario: { type: string, minLength: 1, maxLength: 500 }
         proximaRevision:
           type: [string, 'null']
           format: date
           maxLength: 10
-        titulo: {type: string, minLength: 1, maxLength: 120}
-        descripcion: {type: [string, 'null'], maxLength: 1000}
+        titulo: { type: string, minLength: 1, maxLength: 120 }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
         decision:
           $ref: '#/components/schemas/DecisionTratamiento'
         responsableId:
@@ -7127,37 +7244,41 @@ components:
       required: [id, numero, tipo, probabilidad, impacto, puntaje, nivel, motivo, nota, criteriosVersion, migrada, creadoPor, creadoEn]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1, maximum: 500}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1, maximum: 500 }
         tipo:
           $ref: '#/components/schemas/TipoEvaluacionRiesgo'
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
-        puntaje: {type: integer, minimum: 1, maximum: 25}
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        puntaje: { type: integer, minimum: 1, maximum: 25 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         motivo:
           type: [string, 'null']
           enum: [periodica, cambio_significativo, incidente, cambio_criterios_contexto, null]
-        nota: {type: [string, 'null'], maxLength: 500}
+        nota: { type: [string, 'null'], maxLength: 500 }
         criteriosVersion:
           type: [integer, 'null']
           minimum: 1
           description: Versión de criterios con que se evaluó; nula = escala por omisión de la herramienta.
-        migrada: {type: boolean, description: Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva.}
-        creadoPor: {type: string, format: uuid, maxLength: 36}
-        creadoEn: {type: string, format: date-time, maxLength: 40}
+        migrada:
+          {
+            type: boolean,
+            description: Evaluación inicial creada para un riesgo anterior al historial; su análisis inicial original no se conserva.,
+          }
+        creadoPor: { type: string, format: uuid, maxLength: 36 }
+        creadoEn: { type: string, format: date-time, maxLength: 40 }
     RevaluacionEntrada:
       type: object
       required: [versionEsperada, probabilidad, impacto, motivo]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
+        versionEsperada: { type: integer, minimum: 1 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
         motivo:
           $ref: '#/components/schemas/MotivoRevaluacion'
-        nota: {type: [string, 'null'], maxLength: 500}
+        nota: { type: [string, 'null'], maxLength: 500 }
         proximaRevision:
           type: [string, 'null']
           format: date
@@ -7168,8 +7289,8 @@ components:
       required: [versionEsperada]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
-        nota: {type: [string, 'null'], maxLength: 500}
+        versionEsperada: { type: integer, minimum: 1 }
+        nota: { type: [string, 'null'], maxLength: 500 }
         proximaRevision:
           type: [string, 'null']
           format: date
@@ -7184,19 +7305,19 @@ components:
           $ref: '#/components/schemas/Riesgo'
         evaluacion:
           $ref: '#/components/schemas/EvaluacionRiesgo'
-        proximaRevision: {type: string, format: date, maxLength: 10}
+        proximaRevision: { type: string, format: date, maxLength: 10 }
     RiesgoVersion:
       type: object
       required: [versionEsperada]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
+        versionEsperada: { type: integer, minimum: 1 }
     VinculoControlEntrada:
       type: object
       required: [controlId]
       additionalProperties: false
       properties:
-        controlId: {type: string, format: uuid, maxLength: 36}
+        controlId: { type: string, format: uuid, maxLength: 36 }
     VinculoResultado:
       type: object
       required: [creado]
@@ -7210,7 +7331,7 @@ components:
       required: [riesgoId, codigo, controlesSinMotivo]
       additionalProperties: false
       properties:
-        riesgoId: {type: string, format: uuid, maxLength: 36}
+        riesgoId: { type: string, format: uuid, maxLength: 36 }
         codigo:
           type: string
           pattern: ^R-[0-9]{3,6}$
@@ -7224,20 +7345,21 @@ components:
             required: [libreriaCodigo, idEstable, titulo]
             additionalProperties: false
             properties:
-              libreriaCodigo: {type: string, maxLength: 64}
-              idEstable: {type: string, maxLength: 41}
-              titulo: {type: string, maxLength: 200}
+              libreriaCodigo: { type: string, maxLength: 64 }
+              idEstable: { type: string, maxLength: 41 }
+              titulo: { type: string, maxLength: 200 }
     MotivoDeclaracion:
       type: object
       required: [libreriaCodigo, idEstable, tipo, nota, version]
       additionalProperties: false
       properties:
-        libreriaCodigo: {type: string, maxLength: 64}
-        idEstable: {type: string, maxLength: 41}
+        libreriaCodigo: { type: string, maxLength: 64 }
+        idEstable: { type: string, maxLength: 41 }
         tipo:
           $ref: '#/components/schemas/TipoMotivo'
-        nota: {type: string, maxLength: 500, description: En palabras de la empresa; no debe llevar datos personales ni texto de las normas.}
-        version: {type: integer, minimum: 1}
+        nota:
+          { type: string, maxLength: 500, description: En palabras de la empresa; no debe llevar datos personales ni texto de las normas. }
+        version: { type: integer, minimum: 1 }
     MotivoEntrada:
       type: object
       required: [libreriaCodigo, idEstable, tipo, nota]
@@ -7253,8 +7375,8 @@ components:
           maxLength: 41
         tipo:
           $ref: '#/components/schemas/TipoMotivo'
-        nota: {type: string, minLength: 1, maxLength: 500}
-        versionEsperada: {type: integer, minimum: 1, description: Ausente = crear; presente = la versión que la persona vio.}
+        nota: { type: string, minLength: 1, maxLength: 500 }
+        versionEsperada: { type: integer, minimum: 1, description: Ausente = crear; presente = la versión que la persona vio. }
     MotivoQuitar:
       type: object
       required: [libreriaCodigo, idEstable, tipo, versionEsperada]
@@ -7270,7 +7392,7 @@ components:
           maxLength: 41
         tipo:
           $ref: '#/components/schemas/TipoMotivo'
-        versionEsperada: {type: integer, minimum: 1}
+        versionEsperada: { type: integer, minimum: 1 }
     ReferenciaDeclaracion:
       type: object
       required: [tipo, titulo, versionDoc, fecha, ubicacion, version]
@@ -7278,11 +7400,11 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/TipoReferencia'
-        titulo: {type: string, maxLength: 120}
-        versionDoc: {type: string, maxLength: 40}
-        fecha: {type: string, format: date, maxLength: 10}
-        ubicacion: {type: string, maxLength: 200, description: Dónde o con qué código conserva la empresa el documento.}
-        version: {type: integer, minimum: 1}
+        titulo: { type: string, maxLength: 120 }
+        versionDoc: { type: string, maxLength: 40 }
+        fecha: { type: string, format: date, maxLength: 10 }
+        ubicacion: { type: string, maxLength: 200, description: Dónde o con qué código conserva la empresa el documento. }
+        version: { type: integer, minimum: 1 }
     ReferenciaEntrada:
       type: object
       required: [tipo, titulo, versionDoc, fecha, ubicacion]
@@ -7290,11 +7412,11 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/TipoReferencia'
-        titulo: {type: string, minLength: 1, maxLength: 120}
-        versionDoc: {type: string, minLength: 1, maxLength: 40}
-        fecha: {type: string, format: date, maxLength: 10}
-        ubicacion: {type: string, minLength: 1, maxLength: 200}
-        versionEsperada: {type: integer, minimum: 1, description: Ausente = crear; presente = la versión que la persona vio.}
+        titulo: { type: string, minLength: 1, maxLength: 120 }
+        versionDoc: { type: string, minLength: 1, maxLength: 40 }
+        fecha: { type: string, format: date, maxLength: 10 }
+        ubicacion: { type: string, minLength: 1, maxLength: 200 }
+        versionEsperada: { type: integer, minimum: 1, description: Ausente = crear; presente = la versión que la persona vio. }
     ReferenciaQuitar:
       type: object
       required: [tipo, versionEsperada]
@@ -7302,17 +7424,17 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/TipoReferencia'
-        versionEsperada: {type: integer, minimum: 1}
+        versionEsperada: { type: integer, minimum: 1 }
     EscalaRiesgo:
       type: object
       required: [escalaMax, corteMedio, corteAlto, corteCritico]
       additionalProperties: false
       description: La escala de probabilidad e impacto (1 a escalaMax) y el primer puntaje de cada nivel. Es el método por omisión de la herramienta, no el criterio de aceptación de la empresa.
       properties:
-        escalaMax: {type: integer, minimum: 2, maximum: 10}
-        corteMedio: {type: integer, minimum: 2, maximum: 100}
-        corteAlto: {type: integer, minimum: 3, maximum: 100}
-        corteCritico: {type: integer, minimum: 4, maximum: 100}
+        escalaMax: { type: integer, minimum: 2, maximum: 10 }
+        corteMedio: { type: integer, minimum: 2, maximum: 100 }
+        corteAlto: { type: integer, minimum: 3, maximum: 100 }
+        corteCritico: { type: integer, minimum: 4, maximum: 100 }
     MotivoDeFila:
       type: object
       required: [tipo, nota]
@@ -7320,7 +7442,7 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/TipoMotivo'
-        nota: {type: string, maxLength: 500}
+        nota: { type: string, maxLength: 500 }
     RiesgoDeFila:
       type: object
       required: [codigo, titulo, nivel, via]
@@ -7330,7 +7452,7 @@ components:
           type: string
           pattern: ^R-[0-9]{3,6}$
           maxLength: 8
-        titulo: {type: string, maxLength: 120}
+        titulo: { type: string, maxLength: 120 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         via:
@@ -7340,9 +7462,9 @@ components:
       required: [libreriaCodigo, idEstable, sinMotivo, motivos, riesgos]
       additionalProperties: false
       properties:
-        libreriaCodigo: {type: string, maxLength: 64}
-        idEstable: {type: string, maxLength: 41}
-        sinMotivo: {type: boolean, description: Aplica y no tiene ningún riesgo ni motivo registrado; impide aprobar.}
+        libreriaCodigo: { type: string, maxLength: 64 }
+        idEstable: { type: string, maxLength: 41 }
+        sinMotivo: { type: boolean, description: Aplica y no tiene ningún riesgo ni motivo registrado; impide aprobar. }
         motivos:
           type: array
           maxItems: 4
@@ -7362,10 +7484,16 @@ components:
       additionalProperties: false
       description: Lo que justifica el borrador, derivado en vivo de los riesgos, los motivos y las referencias.
       properties:
-        conMotivo: {type: integer, minimum: 0, description: Controles que aplican y tienen un riesgo derivado o un motivo registrado.}
-        sinMotivo: {type: integer, minimum: 0, description: Controles que aplican y no tienen motivo; impiden aprobar.}
-        riesgosVigentes: {type: integer, minimum: 0}
-        riesgosSinTratamiento: {type: integer, minimum: 0, description: Advertencia, no bloqueo: riesgos «mitigar» sin control vigente ni tratamiento previsto.}
+        conMotivo: { type: integer, minimum: 0, description: Controles que aplican y tienen un riesgo derivado o un motivo registrado. }
+        sinMotivo: { type: integer, minimum: 0, description: Controles que aplican y no tienen motivo; impiden aprobar. }
+        riesgosVigentes: { type: integer, minimum: 0 }
+        riesgosSinTratamiento:
+          {
+            type: integer,
+            minimum: 0,
+            description: Advertencia,
+            no bloqueo: riesgos «mitigar» sin control vigente ni tratamiento previsto.,
+          }
         bloqueos:
           type: array
           maxItems: 3
@@ -7384,19 +7512,20 @@ components:
             $ref: '#/components/schemas/ReferenciaDeclaracion'
         escala:
           $ref: '#/components/schemas/EscalaRiesgo'
-        faltaPlanTratamiento: {type: boolean, description: Hay riesgos «mitigar» y no hay referencia al plan de tratamiento (advierte, no bloquea).}
+        faltaPlanTratamiento:
+          { type: boolean, description: Hay riesgos «mitigar» y no hay referencia al plan de tratamiento (advierte, no bloquea). }
     RiesgoCongelado:
       type: object
-      required: [codigo, titulo, probabilidad, impacto, nivel, decision, responsableId, controles]
+      required: [codigo, titulo, probabilidad, impacto, nivel, decision, responsableId, controles, ampliada]
       additionalProperties: false
       properties:
         codigo:
           type: string
           pattern: ^R-[0-9]{3,6}$
           maxLength: 8
-        titulo: {type: string, maxLength: 120}
-        probabilidad: {type: integer, minimum: 1, maximum: 10}
-        impacto: {type: integer, minimum: 1, maximum: 10}
+        titulo: { type: string, maxLength: 120 }
+        probabilidad: { type: integer, minimum: 1, maximum: 10 }
+        impacto: { type: integer, minimum: 1, maximum: 10 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
         decision:
@@ -7409,7 +7538,64 @@ components:
           type: array
           maxItems: 50
           description: Códigos de los controles vigentes de la empresa que lo trataban.
-          items: {type: string, maxLength: 20}
+          items: { type: string, maxLength: 20 }
+        ampliada:
+          $ref: '#/components/schemas/AmpliadaCongelada'
+    AmpliadaCongelada:
+      type: [object, 'null']
+      required: [evaluacionInicial, residual, aceptacion, aceptadaPor, aceptadaEn, acciones, criteriosVersion, activos]
+      additionalProperties: false
+      description: Foto del análisis, la aceptación, las acciones y los activos del riesgo al aprobar (migración 0032). Solo identificadores, enums, números y conteos. Nula en las versiones anteriores a la gestión completa de riesgos.
+      properties:
+        evaluacionInicial:
+          $ref: '#/components/schemas/EvaluacionCongelada'
+        residual:
+          $ref: '#/components/schemas/EvaluacionCongeladaONula'
+        aceptacion:
+          $ref: '#/components/schemas/EstadoAceptacion'
+        aceptadaPor: { type: [string, 'null'], format: uuid, maxLength: 36 }
+        aceptadaEn: { type: [string, 'null'], format: date-time, maxLength: 40 }
+        acciones:
+          type: object
+          required: [pendientes, enCurso, hechas, canceladas]
+          additionalProperties: false
+          properties:
+            pendientes: { type: integer, minimum: 0, maximum: 500 }
+            enCurso: { type: integer, minimum: 0, maximum: 500 }
+            hechas: { type: integer, minimum: 0, maximum: 500 }
+            canceladas: { type: integer, minimum: 0, maximum: 500 }
+        criteriosVersion: { type: [integer, 'null'], minimum: 1 }
+        activos:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [activoId, clasificacion]
+            additionalProperties: false
+            properties:
+              activoId: { type: string, format: uuid, maxLength: 36 }
+              clasificacion:
+                type: string
+                enum: [publica, interna, confidencial, restringida]
+    EvaluacionCongeladaONula:
+      description: El residual vigente al aprobar; nulo si la decisión es «retener» o no hay residual.
+      type: [object, 'null']
+      required: [probabilidad, impacto, nivel]
+      additionalProperties: false
+      properties:
+        probabilidad: {type: integer, minimum: 1, maximum: 5}
+        impacto: {type: integer, minimum: 1, maximum: 5}
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
+    EvaluacionCongelada:
+      type: object
+      required: [probabilidad, impacto, nivel]
+      additionalProperties: false
+      properties:
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        nivel:
+          $ref: '#/components/schemas/NivelRiesgo'
     JustificacionVersion:
       type: [object, 'null']
       required: [escala, conMotivo, riesgosVigentes, motivos, riesgos, riesgosPorFila, referencias]
@@ -7418,8 +7604,8 @@ components:
       properties:
         escala:
           $ref: '#/components/schemas/EscalaRiesgo'
-        conMotivo: {type: integer, minimum: 0}
-        riesgosVigentes: {type: integer, minimum: 0}
+        conMotivo: { type: integer, minimum: 0 }
+        riesgosVigentes: { type: integer, minimum: 0 }
         motivos:
           type: array
           maxItems: 500
@@ -7428,11 +7614,11 @@ components:
             required: [libreriaCodigo, idEstable, tipo, nota]
             additionalProperties: false
             properties:
-              libreriaCodigo: {type: string, maxLength: 64}
-              idEstable: {type: string, maxLength: 41}
+              libreriaCodigo: { type: string, maxLength: 64 }
+              idEstable: { type: string, maxLength: 41 }
               tipo:
                 $ref: '#/components/schemas/TipoMotivo'
-              nota: {type: string, maxLength: 500}
+              nota: { type: string, maxLength: 500 }
         riesgos:
           type: array
           maxItems: 500
@@ -7446,8 +7632,8 @@ components:
             required: [libreriaCodigo, idEstable, riesgoCodigo, via]
             additionalProperties: false
             properties:
-              libreriaCodigo: {type: string, maxLength: 64}
-              idEstable: {type: string, maxLength: 41}
+              libreriaCodigo: { type: string, maxLength: 64 }
+              idEstable: { type: string, maxLength: 41 }
               riesgoCodigo:
                 type: string
                 pattern: ^R-[0-9]{3,6}$
@@ -7464,59 +7650,59 @@ components:
             properties:
               tipo:
                 $ref: '#/components/schemas/TipoReferencia'
-              titulo: {type: string, maxLength: 120}
-              versionDoc: {type: string, maxLength: 40}
-              fecha: {type: string, format: date, maxLength: 10}
-              ubicacion: {type: string, maxLength: 200}
+              titulo: { type: string, maxLength: 120 }
+              versionDoc: { type: string, maxLength: 40 }
+              fecha: { type: string, format: date, maxLength: 10 }
+              ubicacion: { type: string, maxLength: 200 }
     TipoDocumento:
       type: string
       enum:
-      - politica
-      - procedimiento
-      - instructivo
-      - formato
-      - manual
-      - externo
-      - otro
+        - politica
+        - procedimiento
+        - instructivo
+        - formato
+        - manual
+        - externo
+        - otro
     ClasificacionDocumento:
       type: string
       enum:
-      - publica
-      - interna
-      - confidencial
-      - restringida
+        - publica
+        - interna
+        - confidencial
+        - restringida
     EstadoVersionDocumento:
       type: string
       enum:
-      - borrador
-      - en_revision
-      - aprobada
-      - obsoleta
-      - descartada
+        - borrador
+        - en_revision
+        - aprobada
+        - obsoleta
+        - descartada
     MotivoDevolucion:
       type: string
       enum:
-      - incompleta
-      - incorrecta
-      - otro
+        - incompleta
+        - incorrecta
+        - otro
     MotivoRevision:
       type: string
       enum:
-      - periodica
-      - auditoria
-      - cambio_de_contexto
+        - periodica
+        - auditoria
+        - cambio_de_contexto
     EstadoRevision:
       type: string
       enum:
-      - vencida
-      - por_vencer
-      - al_dia
+        - vencida
+        - por_vencer
+        - al_dia
     LecturasDocumento:
       type: object
       description: '«12 de 15»: solo cuentan las personas que siguen en la empresa. Es una constancia de conocimiento, no una capacitación.'
       required:
-      - confirmadas
-      - total
+        - confirmadas
+        - total
       additionalProperties: false
       properties:
         confirmadas:
@@ -7529,24 +7715,24 @@ components:
       type: object
       description: 'La clasificación es informativa: no limita quién lee (ADR 039).'
       required:
-      - id
-      - codigo
-      - tipo
-      - titulo
-      - area
-      - clasificacion
-      - responsableId
-      - emisor
-      - edicionFuente
-      - estado
-      - proximaRevision
-      - revision
-      - ultimaRevisionEn
-      - vigente
-      - sinVigente
-      - lecturas
-      - lecturaPendiente
-      - version
+        - id
+        - codigo
+        - tipo
+        - titulo
+        - area
+        - clasificacion
+        - responsableId
+        - emisor
+        - edicionFuente
+        - estado
+        - proximaRevision
+        - revision
+        - ultimaRevisionEn
+        - vigente
+        - sinVigente
+        - lecturas
+        - lecturaPendiente
+        - version
       additionalProperties: false
       properties:
         id:
@@ -7564,8 +7750,8 @@ components:
           maxLength: 120
         area:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         clasificacion:
           $ref: '#/components/schemas/ClasificacionDocumento'
@@ -7575,62 +7761,62 @@ components:
           maxLength: 36
         emisor:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 120
         edicionFuente:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         estado:
           type: string
           enum:
-          - activo
-          - retirado
+            - activo
+            - retirado
         proximaRevision:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           maxLength: 10
         revision:
           oneOf:
-          - $ref: '#/components/schemas/EstadoRevision'
-          - type: 'null'
+            - $ref: '#/components/schemas/EstadoRevision'
+            - type: 'null'
         ultimaRevisionEn:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
           maxLength: 40
         vigente:
           oneOf:
-          - type: object
-            required:
-            - versionId
-            - numero
-            - aprobadaEn
-            additionalProperties: false
-            properties:
-              versionId:
-                type: string
-                format: uuid
-                maxLength: 36
-              numero:
-                type: integer
-                minimum: 1
-              aprobadaEn:
-                type: string
-                format: date-time
-                maxLength: 40
-          - type: 'null'
+            - type: object
+              required:
+                - versionId
+                - numero
+                - aprobadaEn
+              additionalProperties: false
+              properties:
+                versionId:
+                  type: string
+                  format: uuid
+                  maxLength: 36
+                numero:
+                  type: integer
+                  minimum: 1
+                aprobadaEn:
+                  type: string
+                  format: date-time
+                  maxLength: 40
+            - type: 'null'
         sinVigente:
           type: boolean
         lecturas:
           oneOf:
-          - $ref: '#/components/schemas/LecturasDocumento'
-          - type: 'null'
+            - $ref: '#/components/schemas/LecturasDocumento'
+            - type: 'null'
         lecturaPendiente:
           type: boolean
           description: La persona que consulta tiene una lectura pendiente de la versión vigente.
@@ -7640,8 +7826,8 @@ components:
     ListaDocumentos:
       type: object
       required:
-      - hoy
-      - documentos
+        - hoy
+        - documentos
       additionalProperties: false
       properties:
         hoy:
@@ -7656,26 +7842,26 @@ components:
     VersionDocumento:
       type: object
       required:
-      - id
-      - documentoId
-      - numero
-      - estado
-      - vigente
-      - nota
-      - archivo
-      - autorId
-      - aprobadorId
-      - aprobadaPor
-      - aprobadaEn
-      - porSuAutor
-      - motivoExcepcion
-      - requiereLectura
-      - devueltaMotivo
-      - devueltaNota
-      - obsoletaEn
-      - elegibleParaDisposicion
-      - lecturas
-      - creadaEn
+        - id
+        - documentoId
+        - numero
+        - estado
+        - vigente
+        - nota
+        - archivo
+        - autorId
+        - aprobadorId
+        - aprobadaPor
+        - aprobadaEn
+        - porSuAutor
+        - motivoExcepcion
+        - requiereLectura
+        - devueltaMotivo
+        - devueltaNota
+        - obsoletaEn
+        - elegibleParaDisposicion
+        - lecturas
+        - creadaEn
       additionalProperties: false
       properties:
         id:
@@ -7699,10 +7885,10 @@ components:
         archivo:
           type: object
           required:
-          - nombre
-          - tipo
-          - bytes
-          - sha256
+            - nombre
+            - tipo
+            - bytes
+            - sha256
           additionalProperties: false
           properties:
             nombre:
@@ -7725,20 +7911,20 @@ components:
           maxLength: 36
         aprobadorId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
           maxLength: 36
         aprobadaPor:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: uuid
           maxLength: 36
         aprobadaEn:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
           maxLength: 40
         porSuAutor:
@@ -7746,24 +7932,24 @@ components:
           description: 'Aprobada por su propio autor (único administrador): queda marcada en el historial.'
         motivoExcepcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         requiereLectura:
           type: boolean
         devueltaMotivo:
           oneOf:
-          - $ref: '#/components/schemas/MotivoDevolucion'
-          - type: 'null'
+            - $ref: '#/components/schemas/MotivoDevolucion'
+            - type: 'null'
         devueltaNota:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         obsoletaEn:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
           maxLength: 40
         elegibleParaDisposicion:
@@ -7771,8 +7957,8 @@ components:
           description: 'Solo marca: el sistema no borra nada (ADR 039).'
         lecturas:
           oneOf:
-          - $ref: '#/components/schemas/LecturasDocumento'
-          - type: 'null'
+            - $ref: '#/components/schemas/LecturasDocumento'
+            - type: 'null'
         creadaEn:
           type: string
           format: date-time
@@ -7780,30 +7966,30 @@ components:
     DocumentoDetalle:
       type: object
       required:
-      - id
-      - codigo
-      - tipo
-      - titulo
-      - area
-      - clasificacion
-      - responsableId
-      - emisor
-      - edicionFuente
-      - estado
-      - proximaRevision
-      - revision
-      - ultimaRevisionEn
-      - vigente
-      - sinVigente
-      - lecturas
-      - lecturaPendiente
-      - version
-      - versiones
-      - destinatarios
-      - controles
-      - entradas
-      - retencion
-      - unicoAdministrador
+        - id
+        - codigo
+        - tipo
+        - titulo
+        - area
+        - clasificacion
+        - responsableId
+        - emisor
+        - edicionFuente
+        - estado
+        - proximaRevision
+        - revision
+        - ultimaRevisionEn
+        - vigente
+        - sinVigente
+        - lecturas
+        - lecturaPendiente
+        - version
+        - versiones
+        - destinatarios
+        - controles
+        - entradas
+        - retencion
+        - unicoAdministrador
       additionalProperties: false
       properties:
         id:
@@ -7821,8 +8007,8 @@ components:
           maxLength: 120
         area:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         clasificacion:
           $ref: '#/components/schemas/ClasificacionDocumento'
@@ -7832,62 +8018,62 @@ components:
           maxLength: 36
         emisor:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 120
         edicionFuente:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         estado:
           type: string
           enum:
-          - activo
-          - retirado
+            - activo
+            - retirado
         proximaRevision:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           maxLength: 10
         revision:
           oneOf:
-          - $ref: '#/components/schemas/EstadoRevision'
-          - type: 'null'
+            - $ref: '#/components/schemas/EstadoRevision'
+            - type: 'null'
         ultimaRevisionEn:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
           maxLength: 40
         vigente:
           oneOf:
-          - type: object
-            required:
-            - versionId
-            - numero
-            - aprobadaEn
-            additionalProperties: false
-            properties:
-              versionId:
-                type: string
-                format: uuid
-                maxLength: 36
-              numero:
-                type: integer
-                minimum: 1
-              aprobadaEn:
-                type: string
-                format: date-time
-                maxLength: 40
-          - type: 'null'
+            - type: object
+              required:
+                - versionId
+                - numero
+                - aprobadaEn
+              additionalProperties: false
+              properties:
+                versionId:
+                  type: string
+                  format: uuid
+                  maxLength: 36
+                numero:
+                  type: integer
+                  minimum: 1
+                aprobadaEn:
+                  type: string
+                  format: date-time
+                  maxLength: 40
+            - type: 'null'
         sinVigente:
           type: boolean
         lecturas:
           oneOf:
-          - $ref: '#/components/schemas/LecturasDocumento'
-          - type: 'null'
+            - $ref: '#/components/schemas/LecturasDocumento'
+            - type: 'null'
         lecturaPendiente:
           type: boolean
           description: La persona que consulta tiene una lectura pendiente de la versión vigente.
@@ -7919,8 +8105,8 @@ components:
           items:
             type: object
             required:
-            - libreriaCodigo
-            - idEstable
+              - libreriaCodigo
+              - idEstable
             additionalProperties: false
             properties:
               libreriaCodigo:
@@ -7931,20 +8117,20 @@ components:
                 maxLength: 41
         retencion:
           oneOf:
-          - type: object
-            required:
-            - anios
-            - motivo
-            additionalProperties: false
-            properties:
-              anios:
-                type: integer
-                minimum: 1
-                maximum: 100
-              motivo:
-                type: string
-                maxLength: 200
-          - type: 'null'
+            - type: object
+              required:
+                - anios
+                - motivo
+              additionalProperties: false
+              properties:
+                anios:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                motivo:
+                  type: string
+                  maxLength: 200
+            - type: 'null'
         unicoAdministrador:
           type: boolean
           description: 'La empresa tiene un solo administrador activo: puede aprobar su propia versión con motivo.'
@@ -7952,10 +8138,10 @@ components:
       type: object
       description: Solo un documento de tipo «externo» lleva emisor y edición de la fuente. El código lo asigna el sistema.
       required:
-      - tipo
-      - titulo
-      - clasificacion
-      - responsableId
+        - tipo
+        - titulo
+        - clasificacion
+        - responsableId
       additionalProperties: false
       properties:
         tipo:
@@ -7983,7 +8169,7 @@ components:
       type: object
       description: El tipo y el código no cambian. Lo ausente no se toca; `null` borra el área, el emisor o la edición.
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         titulo:
@@ -7992,8 +8178,8 @@ components:
           minLength: 1
         area:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         clasificacion:
           $ref: '#/components/schemas/ClasificacionDocumento'
@@ -8003,13 +8189,13 @@ components:
           maxLength: 36
         emisor:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 120
         edicionFuente:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         versionEsperada:
           type: integer
@@ -8049,7 +8235,7 @@ components:
     Distribucion:
       type: object
       required:
-      - destinatarios
+        - destinatarios
       additionalProperties: false
       properties:
         destinatarios:
@@ -8080,7 +8266,7 @@ components:
     VinculoDocumentoResultado:
       type: object
       required:
-      - creado
+        - creado
       additionalProperties: false
       properties:
         creado:
@@ -8089,8 +8275,8 @@ components:
       type: object
       description: La nota va antes del archivo.
       required:
-      - nota
-      - archivo
+        - nota
+        - archivo
       additionalProperties: false
       properties:
         nota:
@@ -8104,7 +8290,7 @@ components:
       type: object
       description: Una persona activa con permiso de aprobar, distinta del autor (salvo el único administrador).
       required:
-      - aprobadorId
+        - aprobadorId
       additionalProperties: false
       properties:
         aprobadorId:
@@ -8114,7 +8300,7 @@ components:
     DevolucionVersion:
       type: object
       required:
-      - motivo
+        - motivo
       additionalProperties: false
       properties:
         motivo:
@@ -8140,11 +8326,11 @@ components:
     LecturaPendiente:
       type: object
       required:
-      - versionId
-      - documentoId
-      - codigo
-      - titulo
-      - numeroVersion
+        - versionId
+        - documentoId
+        - codigo
+        - titulo
+        - numeroVersion
       additionalProperties: false
       properties:
         versionId:
@@ -8169,10 +8355,10 @@ components:
       type: object
       description: 'Informativa: no bloquea nada. Solo cuenta documentos con versión vigente.'
       required:
-      - normas
-      - total
-      - cubiertas
-      - entradas
+        - normas
+        - total
+        - cubiertas
+        - entradas
       additionalProperties: false
       properties:
         normas:
@@ -8193,13 +8379,13 @@ components:
           items:
             type: object
             required:
-            - libreriaCodigo
-            - idEstable
-            - tipo
-            - titulo
-            - normas
-            - documentos
-            - cubierta
+              - libreriaCodigo
+              - idEstable
+              - tipo
+              - titulo
+              - normas
+              - documentos
+              - cubierta
             additionalProperties: false
             properties:
               libreriaCodigo:
@@ -8211,8 +8397,8 @@ components:
               tipo:
                 type: string
                 enum:
-                - clausula
-                - control
+                  - clausula
+                  - control
               titulo:
                 type: string
                 maxLength: 200
@@ -8228,8 +8414,8 @@ components:
                 items:
                   type: object
                   required:
-                  - id
-                  - codigo
+                    - id
+                    - codigo
                   additionalProperties: false
                   properties:
                     id:
@@ -8245,10 +8431,10 @@ components:
     Retencion:
       type: object
       required:
-      - tipo
-      - anios
-      - motivo
-      - version
+        - tipo
+        - anios
+        - motivo
+        - version
       additionalProperties: false
       properties:
         tipo:
@@ -8267,9 +8453,9 @@ components:
       type: object
       description: Sin `versionEsperada` crea; con ella cambia (409 si otra persona cambió antes).
       required:
-      - tipo
-      - anios
-      - motivo
+        - tipo
+        - anios
+        - motivo
       additionalProperties: false
       properties:
         tipo:
@@ -8289,10 +8475,10 @@ components:
       type: object
       description: 'Solo para mostrar responsables y elegir a quién enviar una versión a revisión: sin correo ni rol.'
       required:
-      - id
-      - nombre
-      - activa
-      - puedeAprobar
+        - id
+        - nombre
+        - activa
+        - puedeAprobar
       additionalProperties: false
       properties:
         id:
@@ -8310,41 +8496,41 @@ components:
     ImportanciaProceso:
       type: string
       enum:
-      - alta
-      - media
-      - baja
+        - alta
+        - media
+        - baja
     FrecuenciaProceso:
       type: string
       enum:
-      - semestral
-      - anual
-      - cada_dos_anios
-      - cada_tres_anios
+        - semestral
+        - anual
+        - cada_dos_anios
+        - cada_tres_anios
       description: Cada cuánto conviene auditar el proceso (ayuda para armar el programa).
     CambioRelevanteProceso:
       type: string
       enum:
-      - cambio
-      - incidente
+        - cambio
+        - incidente
       description: 'Marca manual del administrador: el proceso cambió o tuvo un incidente.'
     TipoRelacionProceso:
       type: string
       enum:
-      - duena
-      - participa
-      - diseno
-      - supervisa
+        - duena
+        - participa
+        - diseno
+        - supervisa
       description: 'Relación de una persona con un proceso: quien la tiene no puede auditarlo.'
     AvisoProceso:
       type: string
       enum:
-      - sin_relaciones
-      - duena_inactiva
+        - sin_relaciones
+        - duena_inactiva
     ProcesoEntrada:
       type: object
       required:
-      - nombre
-      - duenaId
+        - nombre
+        - duenaId
       additionalProperties: false
       properties:
         nombre:
@@ -8353,8 +8539,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         duenaId:
           type: string
@@ -8368,7 +8554,7 @@ components:
     ProcesoCambios:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -8380,8 +8566,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         duenaId:
           type: string
@@ -8393,25 +8579,25 @@ components:
           $ref: '#/components/schemas/FrecuenciaProceso'
         cambioRelevante:
           oneOf:
-          - $ref: '#/components/schemas/CambioRelevanteProceso'
-          - type: 'null'
+            - $ref: '#/components/schemas/CambioRelevanteProceso'
+            - type: 'null'
           description: Nulo quita la marca.
     Proceso:
       type: object
       required:
-      - id
-      - codigo
-      - nombre
-      - descripcion
-      - duenaId
-      - importancia
-      - frecuencia
-      - transversal
-      - cambioRelevante
-      - estado
-      - version
-      - personasRelacionadas
-      - avisos
+        - id
+        - codigo
+        - nombre
+        - descripcion
+        - duenaId
+        - importancia
+        - frecuencia
+        - transversal
+        - cambioRelevante
+        - estado
+        - version
+        - personasRelacionadas
+        - avisos
       additionalProperties: false
       properties:
         id:
@@ -8427,8 +8613,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         duenaId:
           type: string
@@ -8443,13 +8629,13 @@ components:
           description: '«Gestión del SIG»: entra al alcance de toda auditoría que cubra las cláusulas 4 a 10.'
         cambioRelevante:
           oneOf:
-          - $ref: '#/components/schemas/CambioRelevanteProceso'
-          - type: 'null'
+            - $ref: '#/components/schemas/CambioRelevanteProceso'
+            - type: 'null'
         estado:
           type: string
           enum:
-          - vigente
-          - retirado
+            - vigente
+            - retirado
         version:
           type: integer
           minimum: 1
@@ -8464,8 +8650,8 @@ components:
     ListaProcesos:
       type: object
       required:
-      - procesos
-      - gestionSigVigente
+        - procesos
+        - gestionSigVigente
       additionalProperties: false
       properties:
         procesos:
@@ -8479,8 +8665,8 @@ components:
     RelacionEntrada:
       type: object
       required:
-      - personaId
-      - relacion
+        - personaId
+        - relacion
       additionalProperties: false
       properties:
         personaId:
@@ -8493,9 +8679,9 @@ components:
     RelacionProceso:
       type: object
       required:
-      - procesoId
-      - personaId
-      - relacion
+        - procesoId
+        - personaId
+        - relacion
       additionalProperties: false
       properties:
         procesoId:
@@ -8511,7 +8697,7 @@ components:
     ListaRelaciones:
       type: object
       required:
-      - relaciones
+        - relaciones
       additionalProperties: false
       properties:
         relaciones:
@@ -8522,23 +8708,23 @@ components:
     EstadoPrograma:
       type: string
       enum:
-      - sin_aprobar
-      - aprobado
+        - sin_aprobar
+        - aprobado
     EstadoAuditoria:
       type: string
       enum:
-      - planificada
-      - en_preparacion
-      - en_ejecucion
-      - informe_emitido
-      - cerrada
-      - cancelada
+        - planificada
+        - en_preparacion
+        - en_ejecucion
+        - informe_emitido
+        - cerrada
+        - cancelada
     ProgramaEntrada:
       type: object
       required:
-      - anio
-      - objetivo
-      - normas
+        - anio
+        - objetivo
+        - normas
       additionalProperties: false
       properties:
         anio:
@@ -8562,7 +8748,7 @@ components:
     ProgramaCambios:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -8584,7 +8770,7 @@ components:
     ProgramaVersion:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -8593,14 +8779,14 @@ components:
     Programa:
       type: object
       required:
-      - id
-      - anio
-      - objetivo
-      - estado
-      - aprobadoPor
-      - aprobadoEn
-      - version
-      - normas
+        - id
+        - anio
+        - objetivo
+        - estado
+        - aprobadoPor
+        - aprobadoEn
+        - version
+        - normas
       additionalProperties: false
       properties:
         id:
@@ -8618,16 +8804,16 @@ components:
           $ref: '#/components/schemas/EstadoPrograma'
         aprobadoPor:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         aprobadoEn:
           oneOf:
-          - type: string
-            format: date-time
-            maxLength: 40
-          - type: 'null'
+            - type: string
+              format: date-time
+              maxLength: 40
+            - type: 'null'
         version:
           type: integer
           minimum: 1
@@ -8641,7 +8827,7 @@ components:
     ListaProgramas:
       type: object
       required:
-      - programas
+        - programas
       additionalProperties: false
       properties:
         programas:
@@ -8652,15 +8838,15 @@ components:
     ExclusionEntrada:
       type: object
       required:
-      - tipo
-      - motivo
+        - tipo
+        - motivo
       additionalProperties: false
       properties:
         tipo:
           type: string
           enum:
-          - proceso
-          - capitulo
+            - proceso
+            - capitulo
         procesoId:
           type: string
           format: uuid
@@ -8683,7 +8869,7 @@ components:
     ExclusionQuitar:
       type: object
       required:
-      - exclusionId
+        - exclusionId
       additionalProperties: false
       properties:
         exclusionId:
@@ -8693,12 +8879,12 @@ components:
     ExclusionPrograma:
       type: object
       required:
-      - id
-      - tipo
-      - procesoId
-      - libreriaCodigo
-      - capitulo
-      - motivo
+        - id
+        - tipo
+        - procesoId
+        - libreriaCodigo
+        - capitulo
+        - motivo
       additionalProperties: false
       properties:
         id:
@@ -8708,24 +8894,24 @@ components:
         tipo:
           type: string
           enum:
-          - proceso
-          - capitulo
+            - proceso
+            - capitulo
         procesoId:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         libreriaCodigo:
           oneOf:
-          - type: string
-            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
-            maxLength: 80
-          - type: 'null'
+            - type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
+              maxLength: 80
+            - type: 'null'
         capitulo:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         motivo:
           type: string
@@ -8733,17 +8919,17 @@ components:
     AuditoriaDePrograma:
       type: object
       required:
-      - id
-      - codigo
-      - objetivo
-      - estado
-      - inicio
-      - fin
-      - trimestre
-      - normas
-      - combinada
-      - procesosIds
-      - liderId
+        - id
+        - codigo
+        - objetivo
+        - estado
+        - inicio
+        - fin
+        - trimestre
+        - normas
+        - combinada
+        - procesosIds
+        - liderId
       additionalProperties: false
       properties:
         id:
@@ -8790,22 +8976,22 @@ components:
             maxLength: 36
         liderId:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
     ProcesoDePrograma:
       type: object
       required:
-      - procesoId
-      - codigo
-      - nombre
-      - importancia
-      - frecuencia
-      - cambioRelevante
-      - ultimaAuditoria
-      - hallazgosAbiertos
-      - incluido
+        - procesoId
+        - codigo
+        - nombre
+        - importancia
+        - frecuencia
+        - cambioRelevante
+        - ultimaAuditoria
+        - hallazgosAbiertos
+        - incluido
       additionalProperties: false
       properties:
         procesoId:
@@ -8825,14 +9011,14 @@ components:
           $ref: '#/components/schemas/FrecuenciaProceso'
         cambioRelevante:
           oneOf:
-          - $ref: '#/components/schemas/CambioRelevanteProceso'
-          - type: 'null'
+            - $ref: '#/components/schemas/CambioRelevanteProceso'
+            - type: 'null'
         ultimaAuditoria:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
           description: Fin de la última auditoría cerrada que incluyó el proceso.
         hallazgosAbiertos:
           type: integer
@@ -8843,10 +9029,10 @@ components:
     PendientesPrograma:
       type: object
       required:
-      - procesos
-      - capitulos
-      - procesosIncluidos
-      - capitulosIncluidos
+        - procesos
+        - capitulos
+        - procesosIncluidos
+        - capitulosIncluidos
       additionalProperties: false
       properties:
         procesos:
@@ -8863,8 +9049,8 @@ components:
           items:
             type: object
             required:
-            - libreriaCodigo
-            - capitulo
+              - libreriaCodigo
+              - capitulo
             additionalProperties: false
             properties:
               libreriaCodigo:
@@ -8883,11 +9069,11 @@ components:
     DetallePrograma:
       type: object
       required:
-      - programa
-      - auditorias
-      - exclusiones
-      - procesos
-      - pendientes
+        - programa
+        - auditorias
+        - exclusiones
+        - procesos
+        - pendientes
       additionalProperties: false
       properties:
         programa:
@@ -8912,16 +9098,16 @@ components:
     MotivoCambioAuditoria:
       type: string
       enum:
-      - sin_recursos
-      - cambio_de_alcance
-      - reprogramada
-      - otro
+        - sin_recursos
+        - cambio_de_alcance
+        - reprogramada
+        - otro
       description: Con «otro» la nota es obligatoria.
     CapituloAlcance:
       type: object
       required:
-      - libreriaCodigo
-      - capitulo
+        - libreriaCodigo
+        - capitulo
       additionalProperties: false
       properties:
         libreriaCodigo:
@@ -8935,10 +9121,10 @@ components:
     AuditoriaEntrada:
       type: object
       required:
-      - objetivo
-      - inicio
-      - fin
-      - normas
+        - objetivo
+        - inicio
+        - fin
+        - normas
       additionalProperties: false
       properties:
         objetivo:
@@ -8994,7 +9180,7 @@ components:
     AuditoriaCambios:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -9014,16 +9200,16 @@ components:
           maxLength: 10
         reunionApertura:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         reunionCierre:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         normas:
           type: array
           minItems: 1
@@ -9050,10 +9236,10 @@ components:
     AuditoriaReprogramacion:
       type: object
       required:
-      - versionEsperada
-      - inicio
-      - fin
-      - motivo
+        - versionEsperada
+        - inicio
+        - fin
+        - motivo
       additionalProperties: false
       properties:
         versionEsperada:
@@ -9069,16 +9255,16 @@ components:
           maxLength: 10
         reunionApertura:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         reunionCierre:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         motivo:
           $ref: '#/components/schemas/MotivoCambioAuditoria'
         nota:
@@ -9088,8 +9274,8 @@ components:
     AuditoriaCancelacion:
       type: object
       required:
-      - versionEsperada
-      - motivo
+        - versionEsperada
+        - motivo
       additionalProperties: false
       properties:
         versionEsperada:
@@ -9104,8 +9290,8 @@ components:
     AuditoriaAvance:
       type: object
       required:
-      - versionEsperada
-      - estado
+        - versionEsperada
+        - estado
       additionalProperties: false
       properties:
         versionEsperada:
@@ -9114,14 +9300,14 @@ components:
         estado:
           type: string
           enum:
-          - en_preparacion
-          - en_ejecucion
+            - en_preparacion
+            - en_ejecucion
     ExcepcionEntrada:
       type: object
       description: 'Excepción de independencia: texto de la empresa; no va a la bitácora.'
       required:
-      - motivo
-      - medida
+        - motivo
+        - medida
       additionalProperties: false
       properties:
         motivo:
@@ -9136,8 +9322,8 @@ components:
     MiembroEntrada:
       type: object
       required:
-      - personaId
-      - rol
+        - personaId
+        - rol
       additionalProperties: false
       properties:
         personaId:
@@ -9147,14 +9333,14 @@ components:
         rol:
           type: string
           enum:
-          - lider
-          - auditor
+            - lider
+            - auditor
         excepcion:
           $ref: '#/components/schemas/ExcepcionEntrada'
     MiembroQuitar:
       type: object
       required:
-      - personaId
+        - personaId
       additionalProperties: false
       properties:
         personaId:
@@ -9164,13 +9350,13 @@ components:
     MiembroEquipo:
       type: object
       required:
-      - personaId
-      - rol
-      - excepcion
-      - autoautorizada
-      - excepcionMotivo
-      - excepcionMedida
-      - excepcionAutorizadaPor
+        - personaId
+        - rol
+        - excepcion
+        - autoautorizada
+        - excepcionMotivo
+        - excepcionMedida
+        - excepcionAutorizadaPor
       additionalProperties: false
       properties:
         personaId:
@@ -9180,52 +9366,52 @@ components:
         rol:
           type: string
           enum:
-          - lider
-          - auditor
+            - lider
+            - auditor
         excepcion:
           type: boolean
         autoautorizada:
           type: boolean
         excepcionMotivo:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         excepcionMedida:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 300
         excepcionAutorizadaPor:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
     Auditoria:
       type: object
       required:
-      - id
-      - programaId
-      - codigo
-      - anio
-      - objetivo
-      - estado
-      - inicio
-      - fin
-      - reunionApertura
-      - reunionCierre
-      - reprogramaciones
-      - cancelacionMotivo
-      - informeEmitidoEn
-      - cerradaEn
-      - version
-      - normas
-      - combinada
-      - procesosIds
-      - procesosDelAlcance
-      - capitulos
-      - equipo
+        - id
+        - programaId
+        - codigo
+        - anio
+        - objetivo
+        - estado
+        - inicio
+        - fin
+        - reunionApertura
+        - reunionCierre
+        - reprogramaciones
+        - cancelacionMotivo
+        - informeEmitidoEn
+        - cerradaEn
+        - version
+        - normas
+        - combinada
+        - procesosIds
+        - procesosDelAlcance
+        - capitulos
+        - equipo
       additionalProperties: false
       properties:
         id:
@@ -9259,35 +9445,35 @@ components:
           maxLength: 10
         reunionApertura:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         reunionCierre:
           oneOf:
-          - type: string
-            format: date
-            maxLength: 10
-          - type: 'null'
+            - type: string
+              format: date
+              maxLength: 10
+            - type: 'null'
         reprogramaciones:
           type: integer
           minimum: 0
         cancelacionMotivo:
           oneOf:
-          - $ref: '#/components/schemas/MotivoCambioAuditoria'
-          - type: 'null'
+            - $ref: '#/components/schemas/MotivoCambioAuditoria'
+            - type: 'null'
         informeEmitidoEn:
           oneOf:
-          - type: string
-            format: date-time
-            maxLength: 40
-          - type: 'null'
+            - type: string
+              format: date-time
+              maxLength: 40
+            - type: 'null'
         cerradaEn:
           oneOf:
-          - type: string
-            format: date-time
-            maxLength: 40
-          - type: 'null'
+            - type: string
+              format: date-time
+              maxLength: 40
+            - type: 'null'
         version:
           type: integer
           minimum: 1
@@ -9328,11 +9514,11 @@ components:
     Independencia:
       type: object
       required:
-      - personaId
-      - independiente
-      - conflictos
-      - avisos
-      - procesosDelAlcance
+        - personaId
+        - independiente
+        - conflictos
+        - avisos
+        - procesosDelAlcance
       additionalProperties: false
       properties:
         personaId:
@@ -9348,8 +9534,8 @@ components:
           items:
             type: object
             required:
-            - procesoId
-            - relaciones
+              - procesoId
+              - relaciones
             additionalProperties: false
             properties:
               procesoId:
@@ -9367,8 +9553,8 @@ components:
           items:
             type: object
             required:
-            - procesoId
-            - ultimaFecha
+              - procesoId
+              - ultimaFecha
             additionalProperties: false
             properties:
               procesoId:
@@ -9389,32 +9575,32 @@ components:
     ResultadoItem:
       type: string
       enum:
-      - por_evaluar
-      - conforme
-      - no_conforme
-      - observacion
-      - oportunidad
-      - no_aplica
-      - no_verificado
+        - por_evaluar
+        - conforme
+        - no_conforme
+        - observacion
+        - oportunidad
+        - no_aplica
+        - no_verificado
     TipoHallazgo:
       type: string
       enum:
-      - nc_mayor
-      - nc_menor
-      - observacion
-      - oportunidad
+        - nc_mayor
+        - nc_menor
+        - observacion
+        - oportunidad
       description: Solo la no conformidad (mayor o menor) es un incumplimiento.
     MotivoAnulacionHallazgo:
       type: string
       enum:
-      - duplicado
-      - error_de_registro
-      - otro
+        - duplicado
+        - error_de_registro
+        - otro
     PreguntaLista:
       type: object
       required:
-      - id
-      - texto
+        - id
+        - texto
       additionalProperties: false
       properties:
         id:
@@ -9427,19 +9613,19 @@ components:
     FilaLista:
       type: object
       required:
-      - id
-      - libreriaCodigo
-      - idEstable
-      - titulo
-      - guia
-      - agrupador
-      - resultado
-      - nota
-      - version
-      - evaluadoPor
-      - evaluadoEn
-      - diagnostico
-      - preguntas
+        - id
+        - libreriaCodigo
+        - idEstable
+        - titulo
+        - guia
+        - agrupador
+        - resultado
+        - nota
+        - version
+        - evaluadoPor
+        - evaluadoEn
+        - diagnostico
+        - preguntas
       additionalProperties: false
       properties:
         id:
@@ -9455,45 +9641,45 @@ components:
           maxLength: 80
         titulo:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 200
         guia:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 1000
         agrupador:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 60
         resultado:
           $ref: '#/components/schemas/ResultadoItem'
         nota:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         version:
           type: integer
           minimum: 1
         evaluadoPor:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         evaluadoEn:
           oneOf:
-          - type: string
-            format: date-time
-            maxLength: 40
-          - type: 'null'
+            - type: string
+              format: date-time
+              maxLength: 40
+            - type: 'null'
         diagnostico:
           oneOf:
-          - $ref: '#/components/schemas/EstadoEvaluacion'
-          - type: 'null'
+            - $ref: '#/components/schemas/EstadoEvaluacion'
+            - type: 'null'
         preguntas:
           type: array
           maxItems: 5
@@ -9502,9 +9688,9 @@ components:
     ListaVerificacion:
       type: object
       required:
-      - auditoriaId
-      - filas
-      - avance
+        - auditoriaId
+        - filas
+        - avance
       additionalProperties: false
       properties:
         auditoriaId:
@@ -9519,9 +9705,9 @@ components:
         avance:
           type: object
           required:
-          - total
-          - evaluadas
-          - porResultado
+            - total
+            - evaluadas
+            - porResultado
           additionalProperties: false
           properties:
             total:
@@ -9533,13 +9719,13 @@ components:
             porResultado:
               type: object
               required:
-              - por_evaluar
-              - conforme
-              - no_conforme
-              - observacion
-              - oportunidad
-              - no_aplica
-              - no_verificado
+                - por_evaluar
+                - conforme
+                - no_conforme
+                - observacion
+                - oportunidad
+                - no_aplica
+                - no_verificado
               additionalProperties: false
               properties:
                 por_evaluar:
@@ -9566,11 +9752,11 @@ components:
     RegeneracionLista:
       type: object
       required:
-      - total
-      - agregadas
-      - quitadas
-      - conservadas
-      - conservadasFueraDeAlcance
+        - total
+        - agregadas
+        - quitadas
+        - conservadas
+        - conservadasFueraDeAlcance
       additionalProperties: false
       properties:
         total:
@@ -9591,9 +9777,9 @@ components:
     ResultadoFilaEntrada:
       type: object
       required:
-      - filaId
-      - versionEsperada
-      - resultado
+        - filaId
+        - versionEsperada
+        - resultado
       additionalProperties: false
       properties:
         filaId:
@@ -9606,12 +9792,12 @@ components:
         resultado:
           type: string
           enum:
-          - conforme
-          - no_conforme
-          - observacion
-          - oportunidad
-          - no_aplica
-          - no_verificado
+            - conforme
+            - no_conforme
+            - observacion
+            - oportunidad
+            - no_aplica
+            - no_verificado
         nota:
           type: string
           minLength: 1
@@ -9619,8 +9805,8 @@ components:
     PreguntaEntrada:
       type: object
       required:
-      - filaId
-      - texto
+        - filaId
+        - texto
       additionalProperties: false
       properties:
         filaId:
@@ -9634,7 +9820,7 @@ components:
     PreguntaQuitar:
       type: object
       required:
-      - preguntaId
+        - preguntaId
       additionalProperties: false
       properties:
         preguntaId:
@@ -9644,20 +9830,20 @@ components:
     Hallazgo:
       type: object
       required:
-      - id
-      - codigo
-      - itemId
-      - tipo
-      - procesoId
-      - libreriaCodigo
-      - idEstable
-      - enunciado
-      - evidencia
-      - justificacionGravedad
-      - estado
-      - anulacionMotivo
-      - registradoPor
-      - version
+        - id
+        - codigo
+        - itemId
+        - tipo
+        - procesoId
+        - libreriaCodigo
+        - idEstable
+        - enunciado
+        - evidencia
+        - justificacionGravedad
+        - estado
+        - anulacionMotivo
+        - registradoPor
+        - version
       additionalProperties: false
       properties:
         id:
@@ -9670,28 +9856,28 @@ components:
           maxLength: 9
         itemId:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         tipo:
           $ref: '#/components/schemas/TipoHallazgo'
         procesoId:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         libreriaCodigo:
           oneOf:
-          - type: string
-            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
-            maxLength: 80
-          - type: 'null'
+            - type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
+              maxLength: 80
+            - type: 'null'
         idEstable:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 80
         enunciado:
           type: string
@@ -9701,18 +9887,18 @@ components:
           maxLength: 1000
         justificacionGravedad:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         estado:
           type: string
           enum:
-          - abierto
-          - anulado
+            - abierto
+            - anulado
         anulacionMotivo:
           oneOf:
-          - $ref: '#/components/schemas/MotivoAnulacionHallazgo'
-          - type: 'null'
+            - $ref: '#/components/schemas/MotivoAnulacionHallazgo'
+            - type: 'null'
         registradoPor:
           type: string
           format: uuid
@@ -9723,8 +9909,8 @@ components:
     ListaHallazgos:
       type: object
       required:
-      - hallazgos
-      - abiertos
+        - hallazgos
+        - abiertos
       additionalProperties: false
       properties:
         hallazgos:
@@ -9735,10 +9921,10 @@ components:
         abiertos:
           type: object
           required:
-          - nc_mayor
-          - nc_menor
-          - observacion
-          - oportunidad
+            - nc_mayor
+            - nc_menor
+            - observacion
+            - oportunidad
           additionalProperties: false
           properties:
             nc_mayor:
@@ -9756,9 +9942,9 @@ components:
     HallazgoEntrada:
       type: object
       required:
-      - tipo
-      - enunciado
-      - evidencia
+        - tipo
+        - enunciado
+        - evidencia
       additionalProperties: false
       properties:
         tipo:
@@ -9797,8 +9983,8 @@ components:
     HallazgoCambios:
       type: object
       required:
-      - hallazgoId
-      - versionEsperada
+        - hallazgoId
+        - versionEsperada
       additionalProperties: false
       properties:
         hallazgoId:
@@ -9812,20 +9998,20 @@ components:
           $ref: '#/components/schemas/TipoHallazgo'
         procesoId:
           oneOf:
-          - type: string
-            format: uuid
-            maxLength: 36
-          - type: 'null'
+            - type: string
+              format: uuid
+              maxLength: 36
+            - type: 'null'
         libreriaCodigo:
           oneOf:
-          - type: string
-            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
-            maxLength: 80
-          - type: 'null'
+            - type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
+              maxLength: 80
+            - type: 'null'
         idEstable:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           minLength: 1
           maxLength: 80
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$
@@ -9839,16 +10025,16 @@ components:
           maxLength: 1000
         justificacionGravedad:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           minLength: 1
           maxLength: 500
     HallazgoAnulacion:
       type: object
       required:
-      - hallazgoId
-      - versionEsperada
-      - motivo
+        - hallazgoId
+        - versionEsperada
+        - motivo
       additionalProperties: false
       properties:
         hallazgoId:
@@ -9863,8 +10049,8 @@ components:
     InformeEntrada:
       type: object
       required:
-      - versionEsperada
-      - conclusion
+        - versionEsperada
+        - conclusion
       additionalProperties: false
       properties:
         versionEsperada:
@@ -9884,18 +10070,18 @@ components:
       type: object
       description: Copia congelada e inmutable del informe. Puede contener datos personales de un texto libre sin vía de rectificación (ADR 028).
       required:
-      - version
-      - auditoria
-      - programa
-      - equipo
-      - conteos
-      - filas
-      - noVerificadas
-      - hallazgos
-      - conclusion
-      - limitaciones
-      - emitidoPor
-      - emitidoEn
+        - version
+        - auditoria
+        - programa
+        - equipo
+        - conteos
+        - filas
+        - noVerificadas
+        - hallazgos
+        - conclusion
+        - limitaciones
+        - emitidoPor
+        - emitidoEn
       additionalProperties: false
       properties:
         version:
@@ -9904,17 +10090,17 @@ components:
         auditoria:
           type: object
           required:
-          - codigo
-          - anio
-          - objetivo
-          - inicio
-          - fin
-          - reunionApertura
-          - reunionCierre
-          - combinada
-          - normas
-          - capitulos
-          - procesos
+            - codigo
+            - anio
+            - objetivo
+            - inicio
+            - fin
+            - reunionApertura
+            - reunionCierre
+            - combinada
+            - normas
+            - capitulos
+            - procesos
           additionalProperties: false
           properties:
             codigo:
@@ -9935,16 +10121,16 @@ components:
               maxLength: 10
             reunionApertura:
               oneOf:
-              - type: string
-                format: date
-                maxLength: 10
-              - type: 'null'
+                - type: string
+                  format: date
+                  maxLength: 10
+                - type: 'null'
             reunionCierre:
               oneOf:
-              - type: string
-                format: date
-                maxLength: 10
-              - type: 'null'
+                - type: string
+                  format: date
+                  maxLength: 10
+                - type: 'null'
             combinada:
               type: boolean
             normas:
@@ -9965,9 +10151,9 @@ components:
               items:
                 type: object
                 required:
-                - codigo
-                - nombre
-                - transversal
+                  - codigo
+                  - nombre
+                  - transversal
                 additionalProperties: false
                 properties:
                   codigo:
@@ -9981,8 +10167,8 @@ components:
         programa:
           type: object
           required:
-          - anio
-          - objetivo
+            - anio
+            - objetivo
           additionalProperties: false
           properties:
             anio:
@@ -9996,13 +10182,13 @@ components:
           items:
             type: object
             required:
-            - personaId
-            - nombre
-            - rol
-            - excepcion
-            - autoautorizada
-            - excepcionMotivo
-            - excepcionMedida
+              - personaId
+              - nombre
+              - rol
+              - excepcion
+              - autoautorizada
+              - excepcionMotivo
+              - excepcionMedida
             additionalProperties: false
             properties:
               personaId:
@@ -10015,34 +10201,34 @@ components:
               rol:
                 type: string
                 enum:
-                - lider
-                - auditor
+                  - lider
+                  - auditor
               excepcion:
                 type: boolean
               autoautorizada:
                 type: boolean
               excepcionMotivo:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 300
               excepcionMedida:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 300
         conteos:
           type: object
           required:
-          - por_evaluar
-          - conforme
-          - no_conforme
-          - observacion
-          - oportunidad
-          - no_aplica
-          - no_verificado
-          - total
-          - cubiertas
+            - por_evaluar
+            - conforme
+            - no_conforme
+            - observacion
+            - oportunidad
+            - no_aplica
+            - no_verificado
+            - total
+            - cubiertas
           additionalProperties: false
           properties:
             por_evaluar:
@@ -10078,11 +10264,11 @@ components:
           items:
             type: object
             required:
-            - libreriaCodigo
-            - idEstable
-            - titulo
-            - resultado
-            - nota
+              - libreriaCodigo
+              - idEstable
+              - titulo
+              - resultado
+              - nota
             additionalProperties: false
             properties:
               libreriaCodigo:
@@ -10094,15 +10280,15 @@ components:
                 maxLength: 80
               titulo:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 200
               resultado:
                 $ref: '#/components/schemas/ResultadoItem'
               nota:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 500
         noVerificadas:
           type: array
@@ -10110,9 +10296,9 @@ components:
           items:
             type: object
             required:
-            - libreriaCodigo
-            - idEstable
-            - nota
+              - libreriaCodigo
+              - idEstable
+              - nota
             additionalProperties: false
             properties:
               libreriaCodigo:
@@ -10124,8 +10310,8 @@ components:
                 maxLength: 80
               nota:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 500
         hallazgos:
           type: array
@@ -10133,14 +10319,14 @@ components:
           items:
             type: object
             required:
-            - codigo
-            - tipo
-            - proceso
-            - requisito
-            - enunciado
-            - evidencia
-            - justificacionGravedad
-            - estado
+              - codigo
+              - tipo
+              - proceso
+              - requisito
+              - enunciado
+              - evidencia
+              - justificacionGravedad
+              - estado
             additionalProperties: false
             properties:
               codigo:
@@ -10150,13 +10336,13 @@ components:
                 $ref: '#/components/schemas/TipoHallazgo'
               proceso:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 9
               requisito:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 170
               enunciado:
                 type: string
@@ -10166,27 +10352,27 @@ components:
                 maxLength: 1000
               justificacionGravedad:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 maxLength: 500
               estado:
                 type: string
                 enum:
-                - abierto
-                - anulado
+                  - abierto
+                  - anulado
         conclusion:
           type: string
           maxLength: 1000
         limitaciones:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 1000
         emitidoPor:
           type: object
           required:
-          - personaId
-          - nombre
+            - personaId
+            - nombre
           additionalProperties: false
           properties:
             personaId:
@@ -10203,12 +10389,12 @@ components:
     InformeAuditoria:
       type: object
       required:
-      - auditoriaId
-      - codigo
-      - huella
-      - emitidoPor
-      - emitidoEn
-      - contenido
+        - auditoriaId
+        - codigo
+        - huella
+        - emitidoPor
+        - emitidoEn
+        - contenido
       additionalProperties: false
       properties:
         auditoriaId:
@@ -10237,7 +10423,7 @@ components:
     CierreEntrada:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -10246,11 +10432,11 @@ components:
     CierreAuditoria:
       type: object
       required:
-      - id
-      - codigo
-      - estado
-      - cerradaEn
-      - version
+        - id
+        - codigo
+        - estado
+        - cerradaEn
+        - version
       additionalProperties: false
       properties:
         id:
@@ -10272,22 +10458,22 @@ components:
     PanelAuditoria:
       type: object
       required:
-      - programaAnio
-      - prerrequisito
-      - cobertura12Meses
-      - auditorias
+        - programaAnio
+        - prerrequisito
+        - cobertura12Meses
+        - auditorias
       additionalProperties: false
       properties:
         programaAnio:
           type:
-          - integer
-          - 'null'
+            - integer
+            - 'null'
         prerrequisito:
           type: object
           required:
-          - cumple
-          - auditoriasCerradas
-          - brechas
+            - cumple
+            - auditoriasCerradas
+            - brechas
           additionalProperties: false
           properties:
             cumple:
@@ -10299,10 +10485,10 @@ components:
             brechas:
               type: object
               required:
-              - clausulas
-              - procesos
-              - controles
-              - sinDeclaracion
+                - clausulas
+                - procesos
+                - controles
+                - sinDeclaracion
               additionalProperties: false
               properties:
                 clausulas:
@@ -10330,16 +10516,16 @@ components:
         cobertura12Meses:
           type: object
           required:
-          - clausulas
-          - controles
-          - procesos
+            - clausulas
+            - controles
+            - procesos
           additionalProperties: false
           properties:
             clausulas:
               type: object
               required:
-              - total
-              - cubiertas
+                - total
+                - cubiertas
               additionalProperties: false
               properties:
                 total:
@@ -10351,9 +10537,9 @@ components:
             controles:
               type: object
               required:
-              - total
-              - cubiertos
-              - sinDeclaracion
+                - total
+                - cubiertos
+                - sinDeclaracion
               additionalProperties: false
               properties:
                 total:
@@ -10367,8 +10553,8 @@ components:
             procesos:
               type: object
               required:
-              - total
-              - cubiertos
+                - total
+                - cubiertos
               additionalProperties: false
               properties:
                 total:
@@ -10380,9 +10566,9 @@ components:
         auditorias:
           type: object
           required:
-          - total
-          - cerradas
-          - porEstado
+            - total
+            - cerradas
+            - porEstado
           additionalProperties: false
           properties:
             total:
@@ -10394,12 +10580,12 @@ components:
             porEstado:
               type: object
               required:
-              - planificada
-              - en_preparacion
-              - en_ejecucion
-              - informe_emitido
-              - cerrada
-              - cancelada
+                - planificada
+                - en_preparacion
+                - en_ejecucion
+                - informe_emitido
+                - cerrada
+                - cancelada
               additionalProperties: false
               properties:
                 planificada:
@@ -10423,37 +10609,37 @@ components:
     TipoActivo:
       type: string
       enum:
-      - informacion
-      - aplicacion_sistema
-      - infraestructura
-      - persona
-      - servicio_terceros
-      - instalacion
+        - informacion
+        - aplicacion_sistema
+        - infraestructura
+        - persona
+        - servicio_terceros
+        - instalacion
     ClasificacionActivo:
       type: string
       enum:
-      - publica
-      - interna
-      - confidencial
-      - restringida
+        - publica
+        - interna
+        - confidencial
+        - restringida
     EstadoActivo:
       type: string
       enum:
-      - vigente
-      - retirado
+        - vigente
+        - retirado
     Activo:
       type: object
       description: 'La clasificación es informativa: no limita quién lee.'
       required:
-      - id
-      - codigo
-      - nombre
-      - descripcion
-      - tipo
-      - clasificacion
-      - responsableId
-      - estado
-      - version
+        - id
+        - codigo
+        - nombre
+        - descripcion
+        - tipo
+        - clasificacion
+        - responsableId
+        - estado
+        - version
       additionalProperties: false
       properties:
         id:
@@ -10469,8 +10655,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         tipo:
           $ref: '#/components/schemas/TipoActivo'
@@ -10488,17 +10674,17 @@ components:
     ActivoListado:
       type: object
       required:
-      - id
-      - codigo
-      - nombre
-      - descripcion
-      - tipo
-      - clasificacion
-      - responsableId
-      - estado
-      - version
-      - riesgos
-      - sinRiesgos
+        - id
+        - codigo
+        - nombre
+        - descripcion
+        - tipo
+        - clasificacion
+        - responsableId
+        - estado
+        - version
+        - riesgos
+        - sinRiesgos
       additionalProperties: false
       properties:
         id:
@@ -10514,8 +10700,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         tipo:
           $ref: '#/components/schemas/TipoActivo'
@@ -10540,17 +10726,17 @@ components:
     ActivoDetalle:
       type: object
       required:
-      - id
-      - codigo
-      - nombre
-      - descripcion
-      - tipo
-      - clasificacion
-      - responsableId
-      - estado
-      - version
-      - riesgos
-      - nivelMasAlto
+        - id
+        - codigo
+        - nombre
+        - descripcion
+        - tipo
+        - clasificacion
+        - responsableId
+        - estado
+        - version
+        - riesgos
+        - nivelMasAlto
       additionalProperties: false
       properties:
         id:
@@ -10566,8 +10752,8 @@ components:
           maxLength: 120
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         tipo:
           $ref: '#/components/schemas/TipoActivo'
@@ -10588,12 +10774,12 @@ components:
           items:
             type: object
             required:
-            - id
-            - codigo
-            - titulo
-            - nivel
-            - puntaje
-            - estado
+              - id
+              - codigo
+              - titulo
+              - nivel
+              - puntaje
+              - estado
             additionalProperties: false
             properties:
               id:
@@ -10617,16 +10803,16 @@ components:
                 $ref: '#/components/schemas/EstadoRiesgo'
         nivelMasAlto:
           oneOf:
-          - $ref: '#/components/schemas/NivelRiesgo'
-          - type: 'null'
+            - $ref: '#/components/schemas/NivelRiesgo'
+            - type: 'null'
     ActivoEntrada:
       type: object
       description: El código lo asigna el sistema. El responsable debe ser una persona activa de la empresa.
       required:
-      - nombre
-      - tipo
-      - clasificacion
-      - responsableId
+        - nombre
+        - tipo
+        - clasificacion
+        - responsableId
       additionalProperties: false
       properties:
         nombre:
@@ -10648,7 +10834,7 @@ components:
       type: object
       description: Lo ausente no se toca; `null` borra la descripción.
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         nombre:
@@ -10657,8 +10843,8 @@ components:
           minLength: 1
         descripcion:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 500
         tipo:
           $ref: '#/components/schemas/TipoActivo'
@@ -10674,7 +10860,7 @@ components:
     ActivoVersion:
       type: object
       required:
-      - versionEsperada
+        - versionEsperada
       additionalProperties: false
       properties:
         versionEsperada:
@@ -10684,9 +10870,9 @@ components:
       type: object
       description: 'Riesgos vigentes cuyo único activo vigente es este: quedarían sin ningún activo.'
       required:
-      - activoId
-      - codigo
-      - riesgosSinActivo
+        - activoId
+        - codigo
+        - riesgosSinActivo
       additionalProperties: false
       properties:
         activoId:
@@ -10703,9 +10889,9 @@ components:
           items:
             type: object
             required:
-            - id
-            - codigo
-            - titulo
+              - id
+              - codigo
+              - titulo
             additionalProperties: false
             properties:
               id:
@@ -10722,7 +10908,7 @@ components:
     LigaActivo:
       type: object
       required:
-      - activoId
+        - activoId
       additionalProperties: false
       properties:
         activoId:
@@ -10732,7 +10918,7 @@ components:
     LigaActivoResultado:
       type: object
       required:
-      - creado
+        - creado
       additionalProperties: false
       properties:
         creado:
@@ -10740,11 +10926,11 @@ components:
     CeldaMatriz:
       type: object
       required:
-      - probabilidad
-      - impacto
-      - puntaje
-      - nivel
-      - cantidad
+        - probabilidad
+        - impacto
+        - puntaje
+        - nivel
+        - cantidad
       additionalProperties: false
       properties:
         probabilidad:
@@ -10770,21 +10956,21 @@ components:
       type: object
       description: Los cortes del nivel son fijos (bajo 1 a 4, medio 5 a 9, alto 10 a 15, crítico 16 a 25); la empresa configura las descripciones y el nivel de aceptación.
       required:
-      - origen
-      - version
-      - probabilidad
-      - impacto
-      - nivelAceptacion
-      - creadoEn
-      - riesgosVigentes
-      - matriz
+        - origen
+        - version
+        - probabilidad
+        - impacto
+        - nivelAceptacion
+        - creadoEn
+        - riesgosVigentes
+        - matriz
       additionalProperties: false
       properties:
         origen:
           type: string
           enum:
-          - omision
-          - empresa
+            - omision
+            - empresa
           description: «omision» = la escala de la herramienta, no los criterios de la empresa.
         version:
           type: integer
@@ -10808,13 +10994,13 @@ components:
           description: Descripción de cada valor de impacto, del 1 al 5.
         nivelAceptacion:
           oneOf:
-          - $ref: '#/components/schemas/NivelRiesgo'
-          - type: 'null'
+            - $ref: '#/components/schemas/NivelRiesgo'
+            - type: 'null'
           description: Hasta qué nivel de riesgo residual puede aceptarlo su responsable sin escalarlo. Nulo mientras la empresa no lo defina.
         creadoEn:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
           maxLength: 40
         riesgosVigentes:
@@ -10831,10 +11017,10 @@ components:
       type: object
       description: 'Guardar exactamente lo mismo no crea una versión nueva. Las descripciones son textos de la empresa: sin datos personales ni texto de las normas.'
       required:
-      - probabilidad
-      - impacto
-      - nivelAceptacion
-      - versionEsperada
+        - probabilidad
+        - impacto
+        - nivelAceptacion
+        - versionEsperada
       additionalProperties: false
       properties:
         probabilidad:
@@ -10884,68 +11070,92 @@ components:
       enum: [sin_acciones, mitigar_sin_control]
     Accion:
       type: object
-      required: [id, riesgoId, codigo, numero, descripcion, tipo, responsableId, fechaObjetivo, controlId, estado, fechaReal, nota, verificacion, vencida, version]
+      required:
+        [
+          id,
+          riesgoId,
+          codigo,
+          numero,
+          descripcion,
+          tipo,
+          responsableId,
+          fechaObjetivo,
+          controlId,
+          estado,
+          fechaReal,
+          nota,
+          verificacion,
+          vencida,
+          version,
+        ]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        riesgoId: {type: string, format: uuid, maxLength: 36}
-        codigo: {type: string, maxLength: 16, pattern: '^R-[0-9]{3,6}\.T[0-9]{1,4}$'}
-        numero: {type: integer, minimum: 1, maximum: 50}
-        descripcion: {type: string, maxLength: 500}
+        id: { type: string, format: uuid, maxLength: 36 }
+        riesgoId: { type: string, format: uuid, maxLength: 36 }
+        codigo: { type: string, maxLength: 16, pattern: '^R-[0-9]{3,6}\.T[0-9]{1,4}$' }
+        numero: { type: integer, minimum: 1, maximum: 50 }
+        descripcion: { type: string, maxLength: 500 }
         tipo:
           $ref: '#/components/schemas/TipoAccion'
-        responsableId: {type: string, format: uuid, maxLength: 36}
-        fechaObjetivo: {type: string, format: date, maxLength: 10}
-        controlId: {type: [string, 'null'], format: uuid, maxLength: 36}
+        responsableId: { type: string, format: uuid, maxLength: 36 }
+        fechaObjetivo: { type: string, format: date, maxLength: 10 }
+        controlId: { type: [string, 'null'], format: uuid, maxLength: 36 }
         estado:
           $ref: '#/components/schemas/EstadoAccion'
-        fechaReal: {type: [string, 'null'], format: date, maxLength: 10}
-        nota: {type: [string, 'null'], maxLength: 500}
+        fechaReal: { type: [string, 'null'], format: date, maxLength: 10 }
+        nota: { type: [string, 'null'], maxLength: 500 }
         verificacion:
           $ref: '#/components/schemas/VerificacionAccion'
-        vencida: {type: boolean}
-        version: {type: integer, minimum: 1}
+        vencida: { type: boolean }
+        version: { type: integer, minimum: 1 }
     VerificacionAccion:
       type: [object, 'null']
       description: Verificación de la eficacia de una acción hecha; nula si aún no se verificó.
       required: [fecha, nota]
       additionalProperties: false
       properties:
-        fecha: {type: string, format: date, maxLength: 10}
-        nota: {type: string, maxLength: 500}
+        fecha: { type: string, format: date, maxLength: 10 }
+        nota: { type: string, maxLength: 500 }
     AccionEntrada:
       type: object
       required: [descripcion, tipo, responsableId, fechaObjetivo]
       additionalProperties: false
       properties:
-        descripcion: {type: string, minLength: 1, maxLength: 500}
+        descripcion: { type: string, minLength: 1, maxLength: 500 }
         tipo:
           $ref: '#/components/schemas/TipoAccion'
-        responsableId: {type: string, format: uuid, maxLength: 36, description: 'Persona activa de la empresa.'}
-        fechaObjetivo: {type: string, format: date, maxLength: 10}
-        controlId: {type: [string, 'null'], format: uuid, maxLength: 36, description: 'Control vigente de la empresa que la acción implanta.'}
+        responsableId: { type: string, format: uuid, maxLength: 36, description: 'Persona activa de la empresa.' }
+        fechaObjetivo: { type: string, format: date, maxLength: 10 }
+        controlId:
+          { type: [string, 'null'], format: uuid, maxLength: 36, description: 'Control vigente de la empresa que la acción implanta.' }
     AccionCambios:
       type: object
       required: [versionEsperada]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
-        descripcion: {type: string, minLength: 1, maxLength: 500}
+        versionEsperada: { type: integer, minimum: 1 }
+        descripcion: { type: string, minLength: 1, maxLength: 500 }
         tipo:
           $ref: '#/components/schemas/TipoAccion'
-        responsableId: {type: string, format: uuid, maxLength: 36}
-        fechaObjetivo: {type: string, format: date, maxLength: 10}
-        controlId: {type: [string, 'null'], format: uuid, maxLength: 36, description: 'Ausente = se conserva; nulo = se quita.'}
+        responsableId: { type: string, format: uuid, maxLength: 36 }
+        fechaObjetivo: { type: string, format: date, maxLength: 10 }
+        controlId: { type: [string, 'null'], format: uuid, maxLength: 36, description: 'Ausente = se conserva; nulo = se quita.' }
     AccionEstadoEntrada:
       type: object
       required: [versionEsperada, estado]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
+        versionEsperada: { type: integer, minimum: 1 }
         estado:
           $ref: '#/components/schemas/EstadoAccion'
-        fechaReal: {type: [string, 'null'], format: date, maxLength: 10, description: 'Solo al pasar a «hecha»; por omisión, hoy (fecha de Ecuador); nunca futura.'}
-        nota: {type: [string, 'null'], maxLength: 500, description: 'Ausente = se conserva; vacía o nula = se quita.'}
+        fechaReal:
+          {
+            type: [string, 'null'],
+            format: date,
+            maxLength: 10,
+            description: 'Solo al pasar a «hecha»; por omisión, hoy (fecha de Ecuador); nunca futura.',
+          }
+        nota: { type: [string, 'null'], maxLength: 500, description: 'Ausente = se conserva; vacía o nula = se quita.' }
     AccionConAvisos:
       type: object
       required: [accion, avisos]
@@ -10963,29 +11173,29 @@ components:
       required: [versionEsperada, fecha, nota]
       additionalProperties: false
       properties:
-        versionEsperada: {type: integer, minimum: 1}
-        fecha: {type: string, format: date, maxLength: 10}
-        nota: {type: string, minLength: 1, maxLength: 500}
+        versionEsperada: { type: integer, minimum: 1 }
+        fecha: { type: string, format: date, maxLength: 10 }
+        nota: { type: string, minLength: 1, maxLength: 500 }
     ResidualEntrada:
       type: object
       required: [probabilidad, impacto]
       additionalProperties: false
       properties:
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
-        nota: {type: [string, 'null'], maxLength: 1000}
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
+        nota: { type: [string, 'null'], maxLength: 1000 }
     ResidualRegistrado:
       type: object
       required: [id, numero, probabilidad, impacto, nivel, puntaje]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1}
-        probabilidad: {type: integer, minimum: 1, maximum: 5}
-        impacto: {type: integer, minimum: 1, maximum: 5}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1 }
+        probabilidad: { type: integer, minimum: 1, maximum: 5 }
+        impacto: { type: integer, minimum: 1, maximum: 5 }
         nivel:
           $ref: '#/components/schemas/NivelRiesgo'
-        puntaje: {type: integer, minimum: 1, maximum: 25}
+        puntaje: { type: integer, minimum: 1, maximum: 25 }
     EstadoAceptacion:
       type: string
       enum: [sin_evaluar, sin_aceptar, vigente, vencida_por_cambios, excepcional, no_requiere]
@@ -10999,15 +11209,21 @@ components:
       properties:
         constancia:
           $ref: '#/components/schemas/ConstanciaPlan'
-        nota: {type: string, minLength: 1, maxLength: 1000, description: 'Justificación de la aceptación; texto de la empresa.'}
+        nota: { type: string, minLength: 1, maxLength: 1000, description: 'Justificación de la aceptación; texto de la empresa.' }
         excepcional:
           type: [object, 'null']
           description: Obligatoria solo si el residual supera el nivel de aceptación. Quien autoriza es de la alta dirección y no puede ser quien registra ni el responsable.
           required: [autorizaId, vencimiento, constanciaAutoriza]
           additionalProperties: false
           properties:
-            autorizaId: {type: string, format: uuid, maxLength: 36, description: 'Persona activa con rol alta dirección de la empresa.'}
-            vencimiento: {type: string, format: date, maxLength: 10, description: 'Desde hoy hasta 12 meses después; después de esta fecha la excepción deja de valer.'}
+            autorizaId: { type: string, format: uuid, maxLength: 36, description: 'Persona activa con rol alta dirección de la empresa.' }
+            vencimiento:
+              {
+                type: string,
+                format: date,
+                maxLength: 10,
+                description: 'Desde hoy hasta 12 meses después; después de esta fecha la excepción deja de valer.',
+              }
             constanciaAutoriza:
               $ref: '#/components/schemas/ConstanciaPlan'
               description: Cómo se constató la autorización de la alta dirección (propia, distinta de la constancia de la aceptación).
@@ -11016,13 +11232,13 @@ components:
       required: [id, numero, nivelResidual, nivelAceptacion, excepcional, estado, avisos]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1 }
         nivelResidual:
           $ref: '#/components/schemas/NivelRiesgo'
         nivelAceptacion:
           $ref: '#/components/schemas/NivelRiesgo'
-        excepcional: {type: boolean}
+        excepcional: { type: boolean }
         estado:
           $ref: '#/components/schemas/EstadoAceptacion'
         avisos:
@@ -11042,15 +11258,16 @@ components:
       required: [accionId, nota]
       additionalProperties: false
       properties:
-        accionId: {type: string, format: uuid, maxLength: 36, description: 'Acción de eliminación de la actividad, ya hecha, de este riesgo.'}
-        nota: {type: string, minLength: 1, maxLength: 1000}
+        accionId:
+          { type: string, format: uuid, maxLength: 36, description: 'Acción de eliminación de la actividad, ya hecha, de este riesgo.' }
+        nota: { type: string, minLength: 1, maxLength: 1000 }
     EvitarConfirmado:
       type: object
       required: [id, numero]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1 }
     ConstanciaPlan:
       type: object
       description: Cómo se constató la conformidad del responsable del riesgo con el plan.
@@ -11059,29 +11276,30 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/TipoConstancia'
-        referencia: {type: string, minLength: 1, maxLength: 200, description: 'Dónde se puede recuperar (acta, carpeta, asunto del correo).'}
-        fecha: {type: string, format: date, maxLength: 10, description: 'No futura.'}
+        referencia:
+          { type: string, minLength: 1, maxLength: 200, description: 'Dónde se puede recuperar (acta, carpeta, asunto del correo).' }
+        fecha: { type: string, format: date, maxLength: 10, description: 'No futura.' }
     AprobacionPlan:
       type: object
       required: [id, numero, responsableId, registradaPor, decision, constancia, mismaPersona, creadaEn]
       additionalProperties: false
       properties:
-        id: {type: string, format: uuid, maxLength: 36}
-        numero: {type: integer, minimum: 1, maximum: 100}
-        responsableId: {type: string, format: uuid, maxLength: 36, description: 'El responsable del riesgo que aprobó.'}
-        registradaPor: {type: string, format: uuid, maxLength: 36, description: 'Quien registró la aprobación.'}
-        decision: {type: string, enum: [mitigar, transferir, evitar]}
+        id: { type: string, format: uuid, maxLength: 36 }
+        numero: { type: integer, minimum: 1, maximum: 100 }
+        responsableId: { type: string, format: uuid, maxLength: 36, description: 'El responsable del riesgo que aprobó.' }
+        registradaPor: { type: string, format: uuid, maxLength: 36, description: 'Quien registró la aprobación.' }
+        decision: { type: string, enum: [mitigar, transferir, evitar] }
         constancia:
           $ref: '#/components/schemas/ConstanciaPlan'
-        mismaPersona: {type: boolean, description: 'Derivado; quien registró es el propio responsable.'}
-        creadaEn: {type: string, format: date-time, maxLength: 40}
+        mismaPersona: { type: boolean, description: 'Derivado; quien registró es el propio responsable.' }
+        creadaEn: { type: string, format: date-time, maxLength: 40 }
     Plan:
       type: object
       required: [riesgoId, riesgoCodigo, estado, cambios, huella, avisos, acciones, aprobacion, aprobaciones]
       additionalProperties: false
       properties:
-        riesgoId: {type: string, format: uuid, maxLength: 36}
-        riesgoCodigo: {type: string, maxLength: 8, pattern: '^R-[0-9]{3,6}$'}
+        riesgoId: { type: string, format: uuid, maxLength: 36 }
+        riesgoCodigo: { type: string, maxLength: 8, pattern: '^R-[0-9]{3,6}$' }
         estado:
           $ref: '#/components/schemas/EstadoPlan'
         cambios:
@@ -11090,7 +11308,13 @@ components:
           description: Por qué volvió a borrador un plan que ya se había aprobado.
           items:
             $ref: '#/components/schemas/CausaCambioPlan'
-        huella: {type: string, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: 'Huella del contenido del plan de hoy; se manda al aprobar.'}
+        huella:
+          {
+            type: string,
+            maxLength: 64,
+            pattern: '^[0-9a-f]{64}$',
+            description: 'Huella del contenido del plan de hoy; se manda al aprobar.',
+          }
         avisos:
           type: array
           maxItems: 2
@@ -11103,8 +11327,8 @@ components:
             $ref: '#/components/schemas/Accion'
         aprobacion:
           oneOf:
-          - $ref: '#/components/schemas/AprobacionPlan'
-          - type: 'null'
+            - $ref: '#/components/schemas/AprobacionPlan'
+            - type: 'null'
           description: La última aprobación, aunque ya no valga.
         aprobaciones:
           type: array
@@ -11116,6 +11340,6 @@ components:
       required: [huella, constancia]
       additionalProperties: false
       properties:
-        huella: {type: string, maxLength: 64, pattern: '^[0-9a-f]{64}$'}
+        huella: { type: string, maxLength: 64, pattern: '^[0-9a-f]{64}$' }
         constancia:
           $ref: '#/components/schemas/ConstanciaPlan'
