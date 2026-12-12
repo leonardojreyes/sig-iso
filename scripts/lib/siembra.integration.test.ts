@@ -62,8 +62,8 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
   it('guarda el rol de cada cuenta (ADR 029): administrador SIG y colaborador en cada empresa', async () => {
     expect(await rolesDe(A)).toEqual([
       { correo: 'admin-a@example.test', rol: 'administrador_sig' },
-      { correo: 'colab-a@example.test', rol: 'colaborador' },
       { correo: 'alta-direccion-a@example.test', rol: 'alta_direccion' },
+      { correo: 'colab-a@example.test', rol: 'colaborador' },
       { correo: 'consultor@example.test', rol: 'administrador_sig' },
     ]);
     expect(await rolesDe(B)).toEqual([
@@ -93,8 +93,8 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
     expect(r).toMatchObject({ usuariosNuevos: 0 });
     expect(await rolesDe(A)).toEqual([
       { correo: 'admin-a@example.test', rol: 'administrador_sig' },
-      { correo: 'colab-a@example.test', rol: 'auditor_interno' },
       { correo: 'alta-direccion-a@example.test', rol: 'alta_direccion' },
+      { correo: 'colab-a@example.test', rol: 'auditor_interno' },
       { correo: 'consultor@example.test', rol: 'administrador_sig' },
     ]);
     await conTenant(pools.db('owner'), A as never, (trx) => sql`update usuario set rol = 'colaborador' where id = ${colab.id}`.execute(trx));
