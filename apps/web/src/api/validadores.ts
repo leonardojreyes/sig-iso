@@ -1030,7 +1030,7 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
     )
       return null;
     // «Sin tratamiento» solo puede ser cierto para un riesgo vigente que se mitiga y no tiene ningún vínculo.
-    if (r.sinTratamiento !== (r.estado === 'vigente' && r.decision === 'mitigar' && r.controles === 0 && r.tratamientosPrevistos === 0))
+    if (r.sinTratamiento !== (r.estado === 'vigente' && r.decision === 'mitigar' && r.controles === 0 && r.tratamientosPrevistos === 0 && r.accionesActivas === 0))
       return null;
     if (vistos.has(r.codigo as string)) return null;
     vistos.add(r.codigo as string);

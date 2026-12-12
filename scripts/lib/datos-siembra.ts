@@ -52,6 +52,8 @@ export const DATOS_SIEMBRA: DatosSiembra = {
     { alias: 'colab-b', id: '5eed0004-0000-4000-8000-0000000000b2', empresaId: EMPRESA_B, nombre: 'Colaboradora B', correo: 'colab-b@example.test', rol: 'colaborador' },
     // Consultor (ADR 035): UNA cuenta que atiende a las dos empresas. Su empresa de origen (la del token) es A, donde administra.
     { alias: 'consultor', id: '5eed0005-0000-4000-8000-0000000000c1', empresaId: EMPRESA_A, nombre: 'Consultor Externo', correo: 'consultor@example.test', rol: 'administrador_sig' },
+    // Alta dirección de A (tarea 36): autoriza las aceptaciones excepcionales. Otra persona que el administrador y que el dueño del riesgo.
+    { alias: 'alta-direccion-a', id: '5eed0007-0000-4000-8000-0000000000a3', empresaId: EMPRESA_A, nombre: 'Alta Dirección A', correo: 'alta-direccion-a@example.test', rol: 'alta_direccion' },
   ],
   // En B el consultor solo colabora: el rol de una persona no se hereda entre empresas.
   membresias: [{ alias: 'consultor', empresaId: EMPRESA_B, rol: 'colaborador' }],

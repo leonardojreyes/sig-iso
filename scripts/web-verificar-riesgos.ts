@@ -539,10 +539,10 @@ try {
       xml0.includes('DOCUMENTO PRELIMINAR'),
   );
   comprobar(
-    'lleva los avisos fijos de lo que no cubre (riesgo residual, controles adicionales, activos)',
-    /no registra el riesgo residual/.test(xml0) &&
-      /no incluye controles adicionales/.test(xml0) &&
-      /no contempla activos de información/.test(xml0),
+    'lleva los avisos fijos de lo que no cubre (controles adicionales, constancias y activos solo por clasificación)',
+    /no incluye controles adicionales/.test(xml0) &&
+      /constancias de aceptación/.test(xml0) &&
+      /se muestran solo por su clasificación/.test(xml0),
   );
   comprobar(
     'imprime la escala del nivel y dice que es el método por omisión, no el criterio de la empresa',

@@ -47,13 +47,13 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
     await pools.cerrar();
   });
 
-  it('la primera corrida crea las dos empresas, las cinco cuentas y la pertenencia del consultor a B, y registra UN hecho de plataforma', async () => {
+  it('la primera corrida crea las dos empresas, las seis cuentas y la pertenencia del consultor a B, y registra UN hecho de plataforma', async () => {
     const r = await sembrar(destinos(), datos, origenId);
-    expect(r).toEqual({ empresasNuevas: 2, usuariosNuevos: 6, evento: 'registrado' }); // 5 cuentas + el consultor en B
+    expect(r).toEqual({ empresasNuevas: 2, usuariosNuevos: 7, evento: 'registrado' }); // 6 cuentas + el consultor en B
     expect((await empresaDe(A))[0]).toMatchObject({ id: A, nombre: 'Empresa A (prueba)', color_primario: datos.empresas[0]!.colorPrimario });
-    expect((await personasDe(A)).map((p) => p.correo)).toEqual(['admin-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
+    expect((await personasDe(A)).map((p) => p.correo)).toEqual(['admin-a@example.test', 'alta-direccion-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
     expect((await personasDe(B)).map((p) => p.correo)).toEqual(['admin-b@example.test', 'colab-b@example.test', 'consultor@example.test']);
-    expect(await eventos()).toEqual([{ accion: 'datos_iniciales.cargados', empresa_id: null, actor_tipo: 'plataforma', motivo: 'carga_inicial', despues: { empresas: 2, usuarios: 5 }, resultado: 'ok' }]);
+    expect(await eventos()).toEqual([{ accion: 'datos_iniciales.cargados', empresa_id: null, actor_tipo: 'plataforma', motivo: 'carga_inicial', despues: { empresas: 2, usuarios: 6 }, resultado: 'ok' }]);
   });
 
   const rolesDe = (empresa: string) =>
@@ -62,6 +62,7 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
   it('guarda el rol de cada cuenta (ADR 029): administrador SIG y colaborador en cada empresa', async () => {
     expect(await rolesDe(A)).toEqual([
       { correo: 'admin-a@example.test', rol: 'administrador_sig' },
+      { correo: 'alta-direccion-a@example.test', rol: 'alta_direccion' },
       { correo: 'colab-a@example.test', rol: 'colaborador' },
       { correo: 'consultor@example.test', rol: 'administrador_sig' },
     ]);
@@ -92,6 +93,7 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
     expect(r).toMatchObject({ usuariosNuevos: 0 });
     expect(await rolesDe(A)).toEqual([
       { correo: 'admin-a@example.test', rol: 'administrador_sig' },
+      { correo: 'alta-direccion-a@example.test', rol: 'alta_direccion' },
       { correo: 'colab-a@example.test', rol: 'auditor_interno' },
       { correo: 'consultor@example.test', rol: 'administrador_sig' },
     ]);
@@ -111,7 +113,7 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
     await conTenant(pools.db('owner'), A as never, (trx) => sql`delete from usuario where id = ${quitada.id}`.execute(trx));
     const r = await sembrar(destinos(), datos, origenId);
     expect(r).toMatchObject({ empresasNuevas: 0, usuariosNuevos: 1, evento: 'ya_existia' });
-    expect((await personasDe(A)).map((p) => p.correo)).toEqual(['admin-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
+    expect((await personasDe(A)).map((p) => p.correo)).toEqual(['admin-a@example.test', 'alta-direccion-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
     expect(await eventos()).toHaveLength(1);
   });
 
@@ -125,7 +127,7 @@ describe.skipIf(!hayBase)('sembrar (PostgreSQL real)', () => {
     const deA = await conTenant(pools.db('app'), A as never, async (trx) => (await sql<{ correo: string }>`select correo from usuario order by correo`.execute(trx)).rows.map((f) => f.correo));
     const deB = await conTenant(pools.db('app'), B as never, async (trx) => (await sql<{ correo: string }>`select correo from usuario order by correo`.execute(trx)).rows.map((f) => f.correo));
     // El consultor figura en las dos (una fila por empresa); cada empresa ve solo SU fila.
-    expect(deA).toEqual(['admin-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
+    expect(deA).toEqual(['admin-a@example.test', 'alta-direccion-a@example.test', 'colab-a@example.test', 'consultor@example.test']);
     expect(deB).toEqual(['admin-b@example.test', 'colab-b@example.test', 'consultor@example.test']);
   });
 
