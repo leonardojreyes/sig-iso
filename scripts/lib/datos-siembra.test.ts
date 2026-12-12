@@ -8,10 +8,10 @@ describe('DATOS_SIEMBRA (las dos empresas de prueba)', () => {
     expect(() => validarDatosSiembra(DATOS_SIEMBRA)).not.toThrow();
   });
 
-  it('hay dos empresas, cuatro personas (administrador SIG y colaborador en cada una) y un consultor de origen en A', () => {
+  it('hay dos empresas, cuatro personas (administrador SIG y colaborador en cada una), un consultor de origen en A y una alta dirección en A', () => {
     expect(DATOS_SIEMBRA.empresas.map((e) => e.slug)).toEqual(['empresa-a', 'empresa-b']);
     expect(DATOS_SIEMBRA.usuarios.map((u) => [u.alias, u.rol])).toEqual([
-      ['admin-a', 'administrador_sig'], ['colab-a', 'colaborador'], ['admin-b', 'administrador_sig'], ['colab-b', 'colaborador'], ['consultor', 'administrador_sig'],
+      ['admin-a', 'administrador_sig'], ['colab-a', 'colaborador'], ['admin-b', 'administrador_sig'], ['colab-b', 'colaborador'], ['consultor', 'administrador_sig'], ['alta-direccion-a', 'alta_direccion'],
     ]);
     expect(DATOS_SIEMBRA.usuarios.filter((u) => u.empresaId === DATOS_SIEMBRA.empresas[1]!.id)).toHaveLength(2);
   });
