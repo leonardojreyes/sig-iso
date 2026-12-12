@@ -13,6 +13,8 @@ const UA = 'a1a1a1a1-0000-4000-8000-0000000000f8';
 const UB = 'b1b1b1b1-0000-4000-8000-0000000000f9';
 const VA = 'da000000-0000-4000-8000-0000000000f8';
 const VB = 'db000000-0000-4000-8000-0000000000f9';
+const ACT_A = 'ac000000-0000-4000-8000-0000000000f8';
+const ACT_B = 'ac000000-0000-4000-8000-0000000000f9';
 
 const hayBase = ROLES_BD.every((r) => process.env[`DATABASE_URL_${r.toUpperCase()}`]) && !!process.env.DATABASE_URL_TEST;
 
@@ -21,7 +23,7 @@ describe.skipIf(!hayBase)('copia congelada ampliada de la Declaración (0032, Po
   const app = () => pools.db('app');
   const owner = () => pools.db('owner');
 
-  const sembrar = async (id: typeof A, slug: string, usuario: string, ver: string) => {
+  const sembrar = async (id: typeof A, slug: string, usuario: string, ver: string, activo: string) => {
     await conTenant(owner(), id, async (trx) => {
       await sql`insert into empresa (id, slug, nombre, color_primario) values (${id}, ${slug}, ${'Empresa ' + slug}, '#0E5C42') on conflict do nothing`.execute(
         trx,
@@ -36,13 +38,15 @@ describe.skipIf(!hayBase)('copia congelada ampliada de la Declaración (0032, Po
           aceptacion_estado, aceptada_por, aceptada_en, acciones_pendientes, acciones_en_curso, acciones_hechas, acciones_canceladas, criterios_version)
         values (${id}, ${ver}, 'R-001', ${'Riesgo de ' + slug}, 3, 4, 'alto', 'mitigar', ${usuario},
           3, 4, 'alto', 2, 2, 'bajo', 'vigente', ${usuario}, now(), 1, 1, 2, 0, 1)`.execute(trx);
+      await sql`insert into activo (id, empresa_id, numero, nombre, tipo, clasificacion, responsable_id, creado_por, actualizado_por)
+        values (${activo}, ${id}, 1, ${'Activo de ' + slug}, 'informacion', 'confidencial', ${usuario}, ${usuario}, ${usuario})`.execute(trx);
       await sql`insert into declaracion_riesgo_activo (empresa_id, version_id, riesgo_codigo, activo_id, clasificacion)
-        values (${id}, ${ver}, 'R-001', gen_random_uuid(), 'confidencial')`.execute(trx);
+        values (${id}, ${ver}, 'R-001', ${activo}, 'confidencial')`.execute(trx);
     });
   };
   const limpiar = async (id: typeof A) => {
     await conTenant(owner(), id, async (trx) => {
-      for (const t of ['declaracion_riesgo_activo', 'declaracion_riesgo', 'declaracion_version', 'usuario'])
+      for (const t of ['declaracion_riesgo_activo', 'declaracion_riesgo', 'declaracion_version', 'activo', 'usuario'])
         await sql`delete from ${sql.table(t)} where empresa_id = ${id}`.execute(trx);
       await sql`delete from empresa where id = ${id}`.execute(trx);
     });
@@ -51,8 +55,8 @@ describe.skipIf(!hayBase)('copia congelada ampliada de la Declaración (0032, Po
   beforeAll(async () => {
     await limpiar(A);
     await limpiar(B);
-    await sembrar(A, 'cc-a', UA, VA);
-    await sembrar(B, 'cc-b', UB, VB);
+    await sembrar(A, 'cc-a', UA, VA, ACT_A);
+    await sembrar(B, 'cc-b', UB, VB, ACT_B);
   });
   afterAll(async () => {
     await limpiar(A);
@@ -85,6 +89,38 @@ describe.skipIf(!hayBase)('copia congelada ampliada de la Declaración (0032, Po
     ).rejects.toThrow();
     const quedan = await conTenant(app(), B, (trx) => sql`select 1 from declaracion_riesgo_activo`.execute(trx));
     expect(quedan.rows).toHaveLength(1);
+  });
+
+  it('no se puede escribir en la copia de otra empresa, ni apuntando a un activo ajeno o inexistente', async () => {
+    await expect(
+      conTenant(app(), A, (trx) =>
+        sql`insert into declaracion_riesgo_activo (empresa_id, version_id, riesgo_codigo, activo_id, clasificacion)
+          values (${B}, ${VB}, 'R-001', ${ACT_B}, 'publica')`.execute(trx),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      conTenant(owner(), A, (trx) =>
+        sql`insert into declaracion_riesgo_activo (empresa_id, version_id, riesgo_codigo, activo_id, clasificacion)
+          values (${A}, ${VA}, 'R-001', ${ACT_B}, 'publica')`.execute(trx),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      conTenant(owner(), A, (trx) =>
+        sql`insert into declaracion_riesgo_activo (empresa_id, version_id, riesgo_codigo, activo_id, clasificacion)
+          values (${A}, ${VA}, 'R-001', 'ffffffff-0000-4000-8000-0000000000f8', 'publica')`.execute(trx),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('la aceptación de un riesgo de A no puede apuntar a una persona de B', async () => {
+    await expect(
+      conTenant(owner(), A, (trx) =>
+        sql`insert into declaracion_riesgo (empresa_id, version_id, codigo, titulo, probabilidad, impacto, nivel, decision, responsable_id,
+          evaluacion_inicial_probabilidad, evaluacion_inicial_impacto, evaluacion_inicial_nivel, residual_probabilidad, residual_impacto, residual_nivel,
+          aceptacion_estado, aceptada_por, aceptada_en, criterios_version)
+        values (${A}, ${VA}, 'R-011', 'Ajena', 2, 2, 'bajo', 'mitigar', ${UA}, 2, 2, 'bajo', 1, 1, 'bajo', 'vigente', ${UB}, now(), 1)`.execute(trx),
+      ),
+    ).rejects.toThrow();
   });
 
   it('la copia ampliada de riesgos no deja modificar ni borrar la evaluación congelada', async () => {

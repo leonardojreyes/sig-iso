@@ -37,11 +37,11 @@ const montar = async (api: { estado?: number | 'lanza'; respuesta?: () => Respon
   const r = await crearServicioSesion(deps).iniciar(callbackOk());
   const cookie = r.headers.getSetCookie().find((c) => c.startsWith(`${config.nombreCookieSesion}=`))!.split(';')[0]!;
   llamadas.length = 0;
-  const enviar = (manejador: Manejador, id: string | undefined, o: { metodo?: string; origen?: string | null; cookie?: string | null; slug?: string; verificado?: string | null } = {}) => {
-    const { metodo = 'POST', origen = config.origen, cookie: c = cookie, slug = 'empresa-a', verificado = 'empresa-a' } = o;
+  const enviar = (manejador: Manejador, id: string | undefined, o: { metodo?: string; origen?: string | null; cookie?: string | null; slug?: string; verificado?: string | null; sitio?: string } = {}) => {
+    const { metodo = 'POST', origen = config.origen, cookie: c = cookie, slug = 'empresa-a', verificado = 'empresa-a', sitio } = o;
     const peticion = new Request(`${config.origen}/e/${slug}/declaracion/x`, {
       method: metodo,
-      headers: { ...(origen === null ? {} : { origin: origen }), ...(c ? { cookie: c } : {}) },
+      headers: { ...(origen === null ? {} : { origin: origen }), ...(c ? { cookie: c } : {}), ...(sitio ? { 'sec-fetch-site': sitio } : {}) },
       ...(metodo === 'GET' ? {} : { body: new FormData() }),
     });
     return manejador(peticion, { slugDeLaDireccion: slug, slugVerificado: verificado, deps, ...(id !== undefined ? { id } : {}) });
@@ -160,6 +160,19 @@ describe('descargas de la declaración', () => {
     const r = await enviar(descargarVersionDeclaracion, VERSION.toUpperCase(), { metodo: 'GET' });
     expect(r.status).toBe(200);
     expect(llamadas[0]?.ruta).toBe(`/declaracion/versiones/${VERSION}/documento`);
+  });
+
+  it('una descarga que llega desde otro sitio se rechaza sin llamar a la API ni dejar rastro en la bitácora', async () => {
+    const { enviar, llamadas } = await montar({ respuesta: ok() });
+    expect((await enviar(descargarBorradorDeclaracion, undefined, { metodo: 'GET', sitio: 'cross-site' })).status).toBe(403);
+    expect((await enviar(descargarVersionDeclaracion, VERSION, { metodo: 'GET', sitio: 'cross-site' })).status).toBe(403);
+    expect(llamadas).toEqual([]);
+  });
+
+  it('una descarga del mismo sitio o escrita en la barra sigue funcionando', async () => {
+    const { enviar } = await montar({ respuesta: ok() });
+    expect((await enviar(descargarBorradorDeclaracion, undefined, { metodo: 'GET', sitio: 'same-origin' })).status).toBe(200);
+    expect((await enviar(descargarBorradorDeclaracion, undefined, { metodo: 'GET', sitio: 'none' })).status).toBe(200);
   });
 
   it.each(['no-es-uuid', '../x', '', undefined])('una versión con identificador %j es 404 y no llama a la API', async (id) => {

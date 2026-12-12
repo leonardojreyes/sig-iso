@@ -32,7 +32,7 @@ export { EvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export type { EstadoRevisionRiesgo, MotivoRevaluacion, TipoEvaluacionRiesgo } from './domain/evaluacion-riesgo.js';
 export { aDtoEvaluacionRiesgo, ListarEvaluacionesRiesgoUseCase, RegistrarEvaluacionesMigradasUseCase, RevaluarRiesgoUseCase, RevisarRiesgoUseCase, TOPE_EVALUACIONES, type EvaluacionRiesgoDto, type RiesgoEvaluadoDto } from './application/evaluaciones-riesgo.use-cases.js';
 export { ResumenRiesgosUseCase, calcularResumen, type ResumenRiesgosDto } from './application/resumen-riesgos.use-cases.js';
-export { sinTratamientoDe } from './application/riesgos.use-cases.js';
+export { sinTratamientoDe } from './domain/riesgo.js';
 export { CambiarRiesgoUseCase, CrearRiesgoUseCase, ListarRiesgosUseCase, ObtenerRiesgoUseCase, RetirarRiesgoUseCase, TOPE_RIESGOS, aDtoRiesgo, type CambiosRiesgoEntrada, type ControlDeRiesgoDto, type DatosRiesgoEntrada, type RiesgoDetalleDto, type RevisionDeRiesgoDto, type RiesgoDto, type RiesgoListadoDto, type TratamientoPrevistoDto } from './application/riesgos.use-cases.js';
 export { CORTES_NIVEL, DECISIONES_TRATAMIENTO, ESCALA_MAX, ESCALA_MIN, Riesgo, calcularNivel, codigoDeRiesgo, nombreDeNivel, numeroDeRiesgo, type DecisionTratamiento, type EstadoRiesgo, type NivelRiesgo } from './domain/riesgo.js';
 export { efectoDeRetirarRiesgo, type ControlSinMotivo } from './domain/declaracion.js';

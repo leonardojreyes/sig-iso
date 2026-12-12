@@ -1,4 +1,4 @@
-import { analisisVigenteDe, ultimoResidual, type EstadoAceptacion } from '../domain/aceptacion.js';
+import { ACEPTACION_VIGENTE, analisisVigenteDe, ultimoResidual } from '../domain/aceptacion.js';
 import type { AccionTratamiento } from '../domain/accion-tratamiento.js';
 import type { EvaluacionRiesgo } from '../domain/evaluacion-riesgo.js';
 import { estadoDelPlan, type AprobacionPlan, type FuncionHuella } from '../domain/plan.js';
@@ -39,7 +39,7 @@ const agrupar = <T extends { readonly riesgoId: string }>(filas: readonly T[]): 
   return m;
 };
 
-export const ACEPTACION_VIGENTE: ReadonlySet<EstadoAceptacion> = new Set(['vigente', 'excepcional', 'no_requiere']);
+
 
 /** Lo que se congela por cada riesgo vigente: evaluación inicial y residual, aceptación, conteo de acciones, criterios y activos. */
 export const armarAmpliada = (e: EntradaAmpliada): ReadonlyMap<string, AmpliadaRiesgo | null> => {
