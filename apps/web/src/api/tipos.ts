@@ -466,6 +466,7 @@ export interface EvaluacionRiesgo {
 /** Un riesgo de la lista, con cuánto tratamiento tiene. */
 export interface RiesgoListado extends Riesgo {
   readonly estadoRevision: EstadoRevisionRiesgo;
+  readonly accionesActivas: number;
   readonly controles: number;
   readonly tratamientosPrevistos: number;
   readonly sinTratamiento: boolean;

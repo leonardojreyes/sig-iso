@@ -17,7 +17,7 @@ const personas: OpcionPersona[] = [{ id: U, nombre: 'Laura Mena' }];
 
 const listado = (o: Partial<RiesgoListado> = {}): RiesgoListado => ({
   id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: 'Robo o extravío.', probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', version: 2, escenario: 'Robo en un viaje', proximaRevision: '2027-11-17', incompleto: true, estadoRevision: 'al_dia',
-  controles: 1, tratamientosPrevistos: 0, sinTratamiento: false, aceptacion: 'sin_evaluar', ...o,
+  controles: 1, tratamientosPrevistos: 0, accionesActivas: 0, sinTratamiento: false, aceptacion: 'sin_evaluar', ...o,
 });
 const lista = (): RiesgoListado[] => [
   listado(),

@@ -6,7 +6,7 @@ const R2 = 'eeeeeeee-2222-4222-8222-222222222222';
 const C1 = 'cccccccc-1111-4111-8111-111111111111';
 const U = '11111111-1111-4111-8111-1111111111a1';
 const riesgo = (o: Record<string, unknown> = {}) => ({ id: R1, codigo: 'R-001', titulo: 'Pérdida de portátiles', descripcion: 'Robo o extravío.', probabilidad: 3, impacto: 4, puntaje: 12, nivel: 'alto', decision: 'mitigar', responsableId: null, estado: 'vigente', version: 1, escenario: null, proximaRevision: null, incompleto: true, ...o });
-const listado = (o: Record<string, unknown> = {}) => ({ ...riesgo(), controles: 1, tratamientosPrevistos: 0, sinTratamiento: false, aceptacion: 'sin_evaluar', estadoRevision: 'sin_fecha', ...o });
+const listado = (o: Record<string, unknown> = {}) => ({ ...riesgo(), controles: 1, tratamientosPrevistos: 0, accionesActivas: 0, sinTratamiento: false, aceptacion: 'sin_evaluar', estadoRevision: 'sin_fecha', ...o });
 const detalle = (o: Record<string, unknown> = {}) => ({ ...riesgo(), estadoRevision: 'sin_fecha', controles: [{ id: C1, codigo: 'C-001', nombre: 'Cifrado de discos', estado: 'vigente' }], tratamientosPrevistos: [{ libreriaCodigo: 'iso-27001-2022-anexo-a', idEstable: 'a27-5-1', titulo: 'Políticas de seguridad' }], ...o });
 
 describe('validarRiesgos', () => {

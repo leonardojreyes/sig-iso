@@ -1013,7 +1013,7 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
     const r = objeto(item);
     if (
       !r ||
-      !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'sinTratamiento', 'estadoRevision', 'aceptacion']) ||
+      !claves(r, [...CAMPOS_RIESGO, 'controles', 'tratamientosPrevistos', 'accionesActivas', 'sinTratamiento', 'estadoRevision', 'aceptacion']) ||
       !riesgoValido(r) ||
       !revisionValida(r)
     )
@@ -1023,6 +1023,8 @@ export const validarRiesgos = (cuerpo: unknown): RiesgoListado[] | null => {
       r.controles > 50 ||
       !entero(r.tratamientosPrevistos) ||
       r.tratamientosPrevistos > 50 ||
+      !entero(r.accionesActivas) ||
+      r.accionesActivas > 500 ||
       typeof r.sinTratamiento !== 'boolean' ||
       !enLista(r.aceptacion, ESTADOS_ACEPTACION)
     )
