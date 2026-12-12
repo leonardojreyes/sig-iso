@@ -4,9 +4,9 @@
 
 ## Resumen (2026-12-09)
 
-- **Ahora:** Etapa A · **Gestión de riesgos completa**, **hito C cerrado** (tareas 31 a 39 hechas; PR #46 integrado, seguimiento en #48, verificación de extremo a extremo en #47). ADR 038 y 041 aprobados.
+- **Ahora:** Etapa A, **módulo «Gestión de riesgos completa» cerrado** (hito C, tareas 31 a 39; PR #46, #47 y #49 en `main`; el seguimiento #48 se cerró sin fusionar porque su contenido ya está en #49). ADR 038 y 041 aprobados. **La Etapa A NO está terminada:** faltan 3 módulos (no conformidades, indicadores y revisión por la dirección).
 - **Entorno local listo:** Keycloak 26.8.2 con el realm `sigiso` (instalado por `pnpm keycloak:install`, en `.local`); base de desarrollo migrada y con datos de prueba; `pnpm keycloak:verify`, `pnpm web:verify-login` y `pnpm web:verify-riesgos` en verde.
-- **Siguiente:** No conformidades y acciones correctivas (resto de la etapa A).
+- **Siguiente:** Etapa A · No conformidades y acciones correctivas (primero de los 3 módulos pendientes de la etapa A).
 - **Hecho en `main`:** corte 0.6, MVP de certificación (M1 a M7), Declaración justificada (#28), Control documental (#29), Auditoría interna (#31), Gestión de riesgos completa hitos A, B y C (#35, #36, #38, #46, #47), limpieza de accesibilidad (#25), registro de estado (#39) y numeraciones de la librería de ejemplo contra 9001 y 27001 (#40).
 - **Después:** No conformidades y acciones correctivas, Indicadores y objetivos, Revisión por la dirección (resto de la etapa A); luego la etapa B (9001 y 42001).
 - **Aplazados (fuera del MVP, se retoman con la integración con IA):** PR #13 y #14 (puerto de IA, paso 0.7); PR #16 (ADR 031); PR #17 (paquete de seguridad 0.9). Abiertos con comentario.
@@ -18,7 +18,7 @@
 
 ## Historial detallado
 
-- **Paso actual (2026-12-11):** **Etapa A · Gestión de riesgos completa · tarea 39 de 39 (fase 7 de 7: Cierre): hito C CERRADO.** Fuera de este hito, anotado: control de permisos por objeto (OpenFGA, ADR 029, pospuesto); verificador con identificadores reales en el aislamiento; el asesor legal sobre el ADR 028 y el ejemplar de ISO/IEC 42001 para la tarea 4.4 siguen como bloqueos externos.
+- **Paso actual (2026-12-12):** **Etapa A · Gestión de riesgos completa · tarea 39 de 39 (fase 7 de 7: Cierre): módulo CERRADO y en `main` (#49). La etapa A sigue abierta: faltan No conformidades, Indicadores y Revisión por la dirección.** Fuera de este hito, anotado: control de permisos por objeto (OpenFGA, ADR 029, pospuesto); verificador con identificadores reales en el aislamiento; el asesor legal sobre el ADR 028 y el ejemplar de ISO/IEC 42001 para la tarea 4.4 siguen como bloqueos externos.
 - **Pasos cerrados:** 0.1, 0.2, 0.3, 0.4 (#1 y #3), 0.5 (#4) y **0.6 (cerrado el 2026-11-09; PR #5 a #11)**. Siguen fuera del MVP: el resto del 0.7, el 0.8 y el 0.9.
 - **PR (2026-11-17):** `main` incluye los PR #1, #3 a #12, #15, #18 a #23 y #26 (**M7**, personas). El #2 se cerró a propósito (PR de prueba que viola las reglas). **Abiertos:** #13, #14, #16 y #17 (0.7, 0.8 y 0.9, fuera del MVP: ver «Pendiente del responsable»), #24 (la guardia común de formularios; **ya entró en `main` dentro del #26**, se cierra) y #25 (accesibilidad y contraste del _hover_; **sigue vigente**, solo choca en este archivo). La protección de `main` exige los **7 checks**, incluido `integracion`, y que la rama esté al día. Regla de trabajo: nada se confirma ni se empuja directo en `main`; cada tarea o grupo de tareas va en una rama `feature/…`, con PR y los 7 checks en verde, y el merge lo haces tú.
 - **Hitos del MVP integrados:** H1 y H2 (M1 a M3, #19 y #20), H3 (M4 a M6b, #21), elegir empresa al entrar y cerrar sesión (#22), accesibilidad de avisos y tablas (#23) y M7, personas (#26).
@@ -292,7 +292,7 @@ ADR 001–025, 027 y 029 aprobados; ADR 026 aprobado el 2026-11-08; ADR 028 apro
 
 ## Próximos pasos de la Fase 0
 
-0.1 a 0.6 cerrados → **MVP de certificación (M1 a M7 hechos) → Etapa A: Declaración justificada, control documental y auditoría interna hechas; sigue Gestión de riesgos completa** → resto del 0.7 → 0.8 → 0.9
+0.1 a 0.6 cerrados → **MVP de certificación (M1 a M7 hechos) → Etapa A: Declaración justificada, control documental, auditoría interna y gestión de riesgos completa hechas; siguen No conformidades, Indicadores y Revisión por la dirección** → resto del 0.7 → 0.8 → 0.9
 
 ## Paso 0.3 — notas
 
