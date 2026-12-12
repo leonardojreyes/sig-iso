@@ -82,6 +82,9 @@ const ESPERADO: Record<string, Partial<Record<RolBd, string[]>>> = {
   auditoria_item: { app: ["SELECT", "INSERT", "DELETE"] }, // UPDATE solo por columnas; el dominio solo quita filas «por evaluar» (migración 0025)
   auditoria_pregunta: { app: ["SELECT", "INSERT", "DELETE"] },
   hallazgo: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE: se anula
+  nc: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas (migración 0034), sin DELETE: se anula
+  nc_accion: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE
+  nc_verificacion: { app: ["SELECT", "INSERT"] }, // inmutable: ni UPDATE ni DELETE
   auditoria_informe: { app: ["SELECT", "INSERT"] }, // inmutable: ni UPDATE ni DELETE
   retencion_tipo: { app: ["SELECT", "INSERT"] }, // UPDATE solo por columnas, sin DELETE (migración 0022)
   bitacora: { app: ["SELECT"] }, // INSERT solo por columna (app y plataforma); ver la prueba de columnas de la bitácora
@@ -399,6 +402,9 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         // auditoría interna (0025): nunca la auditoría, la entrada fijada, el correlativo ni la autoría.
         auditoria_item: { si: ["resultado", "nota", "evaluado_por", "evaluado_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "auditoria_id", "libreria_codigo", "libreria_version", "id_estable", "creado_por", "creado_en"] },
         hallazgo: { si: ["tipo", "proceso_id", "libreria_codigo", "id_estable", "enunciado", "evidencia", "justificacion_gravedad", "estado", "anulacion_motivo", "anulado_por", "anulado_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "auditoria_id", "item_id", "numero", "codigo", "registrado_por", "creado_por", "creado_en"] },
+        // no conformidades (0034): nunca el origen del hallazgo, el correlativo, la autoría ni la verificación.
+        nc: { si: ["origen", "hallazgo_id", "gravedad", "descripcion", "causa_metodo", "causa_texto", "estado", "anulacion_motivo", "anulado_por", "anulado_en", "responsable_id", "registrado_por", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "numero", "codigo", "creado_por", "creado_en"] },
+        nc_accion: { si: ["descripcion", "responsable_id", "vencimiento", "estado", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "nc_id", "numero", "creado_por", "creado_en"] },
         // auditoría interna (0024): nunca el código, el año, el correlativo, el programa ni la autoría.
         programa_auditoria: { si: ["objetivo", "estado", "aprobado_por", "aprobado_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "anio", "creado_por", "creado_en"] },
         auditoria: { si: ["objetivo", "estado", "inicio", "fin", "reunion_apertura", "reunion_cierre", "reprogramaciones", "cancelacion_motivo", "cancelacion_nota", "informe_emitido_por", "informe_emitido_en", "cerrada_por", "cerrada_en", "version", "actualizado_por", "actualizado_en"], no: ["id", "empresa_id", "programa_id", "anio", "numero", "codigo", "creado_por", "creado_en"] },
@@ -438,6 +444,8 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
             "auditoria",
             "auditoria_item",
             "hallazgo",
+            "nc",
+            "nc_accion",
           ].includes(x),
       )) {
         const r = await sql<{
@@ -454,7 +462,7 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         relname: string;
         relrowsecurity: boolean;
         relforcerowsecurity: boolean;
-      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('accion_tratamiento', 'plan_aprobacion', 'alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_aceptacion', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
+      }>`select relname, relrowsecurity, relforcerowsecurity from pg_class where relname in ('accion_tratamiento', 'nc', 'nc_accion', 'nc_verificacion', 'plan_aprobacion', 'alcance', 'control', 'control_mapeo', 'declaracion_motivo', 'declaracion_riesgo', 'declaracion_fila_riesgo', 'declaracion_referencia', 'motivo_inclusion', 'referencia_tratamiento', 'riesgo', 'riesgo_aceptacion', 'riesgo_control', 'riesgo_entrada', 'declaracion_fila', 'declaracion_version', 'evidencia', 'empresa', 'empresa_activa', 'evaluacion', 'usuario', 'empresa_libreria', 'libreria', 'libreria_entrada', 'libreria_entrada_norma', 'solicitud_acceso', 'documento', 'documento_version', 'documento_destinatario', 'documento_lectura', 'documento_control', 'documento_entrada', 'retencion_tipo', 'proceso', 'persona_proceso', 'activo', 'riesgo_evaluacion', 'riesgo_activo', 'criterios_version', 'programa_auditoria', 'programa_norma', 'programa_exclusion', 'auditoria', 'auditoria_norma', 'auditoria_proceso', 'auditoria_capitulo', 'auditoria_equipo', 'auditoria_item', 'auditoria_pregunta', 'auditoria_informe', 'hallazgo') order by 1`.execute(
         owner(),
       );
       expect(r.rows.map((f) => f.relname)).toEqual([
@@ -494,6 +502,9 @@ describe.skipIf(!hayBase)("privilegios de los roles (PostgreSQL real)", () => {
         "libreria_entrada",
         "libreria_entrada_norma",
         "motivo_inclusion",
+        "nc",
+        "nc_accion",
+        "nc_verificacion",
         "persona_proceso",
         "plan_aprobacion",
         "proceso",
